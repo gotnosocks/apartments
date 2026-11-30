@@ -75,8 +75,8 @@ from .normal_walk import (  # noqa: F401  (the spec interface b0.main_run and b0
     cell_log_premiums,
     diagnostics,
     initial_values,
-    model,
     modal_contrasts,
+    model,
     prior_arrays,
     split_index,
 )
@@ -91,7 +91,12 @@ ATTRS = Path(
 )
 REGISTRY = EXTERNAL_ROOT / "registry" / "20261019-bcfbb52-extend" / "registry.parquet"
 REGISTRY_NJ = EXTERNAL_ROOT / "registry-nj" / "20261019-2d485c6" / "registry.parquet"
-PLUTO = EXTERNAL_ROOT / "pluto" / "20261017-2c61ff1-all-lots4" / "pluto.parquet"
+PLUTO = Path(
+    os.environ.get(
+        "FRONTIER_PLUTO",
+        EXTERNAL_ROOT / "pluto" / "20261017-2c61ff1-all-lots4" / "pluto.parquet",
+    )
+)
 NJ_PARCELS = EXTERNAL_ROOT / "njparcels" / "20261019-27c8149" / "parcels.parquet"
 FLOOR_REF = 5
 SHARE = 0.2
