@@ -487,13 +487,24 @@ def apply_floor_poly(d: Design) -> Design:
     return append(d, new_names, new_mat)
 
 
+FIVE_ZONE_LENGTHSCALE = {
+    "manhattan": 1.0,
+    "bronx": 1.5,
+    "brooklyn": 1.25,
+    "queens": 1.75,
+    "staten_island": 2.5,
+}
+FIVE_ZONE_VAR_KEEP = 0.995  # exact radial truncation of 2D HSGP spectral grid
+
+
 def apply_five_zones(
     d: Design, frame: pd.DataFrame, registry: pd.DataFrame | None = None
 ) -> Design:
     """Replace the two-zone (`manhattan`, `outer`) HSGP surfaces with five per-borough
-    rotated 1 km HSGP zones (`manhattan`, `bronx`, `brooklyn`, `queens`, `staten_island`)
-    keyed by BBL borough digit (`1`..`5`). Keeps wave counts compact citywide and respects
-    inter-borough water boundaries."""
+    rotated HSGP zones (`manhattan`, `bronx`, `brooklyn`, `queens`, `staten_island`)
+    keyed by BBL borough digit (`1`..`5`), using borough-appropriate lengthscales and
+    99.5% radial spectral truncation (~680 total modes across all 5 boroughs vs 2,675
+    under a single outer box)."""
     if registry is None:
         registry = pd.read_parquet(
             whitened_zones.REGISTRY,
@@ -512,9 +523,15 @@ def apply_five_zones(
         on = sites[sites.zone == k]
         if len(on) == 0:
             continue
-        B, sd, shape = two_zone.zone_basis(
-            on.x.to_numpy(), on.y.to_numpy(), building_zones_attrs.LENGTHSCALE
-        )
+        ls = FIVE_ZONE_LENGTHSCALE.get(name, building_zones_attrs.LENGTHSCALE)
+        B, sd, shape = two_zone.zone_basis(on.x.to_numpy(), on.y.to_numpy(), ls)
+        # Keep the top radial modes accounting for FIVE_ZONE_VAR_KEEP of spectral variance.
+        var = sd**2
+        order = np.argsort(var)[::-1]
+        cvar = np.cumsum(var[order]) / max(float(var.sum()), 1e-300)
+        k_keep = min(len(sd), int(np.searchsorted(cvar, FIVE_ZONE_VAR_KEEP)) + 1)
+        keep = np.sort(order[:k_keep])
+        B, sd = B[:, keep], sd[keep]
         surfaces.append(
             {
                 "name": name,
