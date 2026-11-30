@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "NYC Rents · StreetEasy Companion",
+  "version": "0.1.0",
+  "description": "See calibrated fair-rent ranges, deal scores, estimated days to lease, cautions, and building comps alongside any StreetEasy rental listing.",
+  "permissions": ["activeTab", "tabs", "scripting", "storage", "sidePanel"],
+  "host_permissions": [
+    "https://streeteasy.com/*",
+    "http://localhost:8600/*",
+    "http://127.0.0.1:8600/*",
+    "http://thelio.tail3983e0.ts.net:8600/*"
+  ],
+  "action": {
+    "default_title": "Open NYC Rents Companion"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
