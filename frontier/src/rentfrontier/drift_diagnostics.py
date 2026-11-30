@@ -515,17 +515,27 @@ def levels(run_dir: Path, record: dict, buildings) -> tuple[pd.DataFrame | None,
         paths[0], columns=["building", "bbl", "latitude", "longitude"]
     )
     nj = pd.read_parquet(paths[1], columns=["building", "latitude", "longitude"])
+    recorded = [
+        {"name": s["name"], "sites": s["sites"]} for s in record.get("surfaces", [])
+    ]
+    recorded_names = {s["name"] for s in recorded}
     frame = pd.DataFrame({"building": np.asarray(buildings)})
-    sites = whitened_zones.sites_of(frame, registry, nj)
+    if (
+        recorded_names
+        and recorded_names <= set(whitened_zones.FIVE_ZONES)
+        and (recorded_names - set(whitened_zones.ZONES))
+    ):
+        sites = whitened_zones.sites_of_five(frame, registry)
+        zone_order = whitened_zones.FIVE_ZONES
+    else:
+        sites = whitened_zones.sites_of(frame, registry, nj)
+        zone_order = whitened_zones.ZONES
     parts, surfaces = [], []
-    for k, name in enumerate(whitened_zones.ZONES):
+    for k, name in enumerate(zone_order):
         on = sites.index[(sites.zone == k).to_numpy()]
         if len(on):
             surfaces.append({"name": name, "sites": len(on)})
             parts.append(pd.DataFrame({"building": on, "zone": name}))
-    recorded = [
-        {"name": s["name"], "sites": s["sites"]} for s in record.get("surfaces", [])
-    ]
     draws = z["kept/bld"]
     if surfaces != recorded or sum(s["sites"] for s in surfaces) != draws.shape[-1]:
         return None, "the rebuilt order of the buildings does not match the run's zones"

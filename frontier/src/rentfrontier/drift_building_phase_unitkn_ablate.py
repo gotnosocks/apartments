@@ -59,6 +59,7 @@ import pandas as pd
 
 from . import (
     building_attrs,
+    building_zones_attrs,
     building_zones_floor,
     building_zones_floor_asof,
     building_zones_floor_asof3,
@@ -73,6 +74,7 @@ from . import (
     drift_building_phase_unitkn_unified_seg,
     drift_building_phase_year,
     two_zone,
+    whitened_zones,
 )
 from .building_zones_kitchen_sink import EXTERNAL_ROOT, append
 from .drift_building_phase_unitkn_level import (  # noqa: F401
@@ -181,6 +183,7 @@ ALL_TOKENS = (
     "attr_changes",
     "mark_sparse_photos",
     "mark_townhouse",
+    "five_zones",
     *BLD_STEP_TOKENS,
 )
 
@@ -484,6 +487,50 @@ def apply_floor_poly(d: Design) -> Design:
     return append(d, new_names, new_mat)
 
 
+def apply_five_zones(
+    d: Design, frame: pd.DataFrame, registry: pd.DataFrame | None = None
+) -> Design:
+    """Replace the two-zone (`manhattan`, `outer`) HSGP surfaces with five per-borough
+    rotated 1 km HSGP zones (`manhattan`, `bronx`, `brooklyn`, `queens`, `staten_island`)
+    keyed by BBL borough digit (`1`..`5`). Keeps wave counts compact citywide and respects
+    inter-borough water boundaries."""
+    if registry is None:
+        registry = pd.read_parquet(
+            whitened_zones.REGISTRY,
+            columns=["building", "bbl", "latitude", "longitude"],
+        )
+    sites = whitened_zones.sites_of_five(frame, registry)
+    unlocated = frame.building.map(sites.zone).isna().to_numpy()
+    if unlocated.any():
+        lost = frame.building[unlocated].unique()
+        raise ValueError(
+            f"{unlocated.sum()} rows in {len(lost)} buildings have no 5-borough NYC BBL/point,"
+            f" e.g. {list(lost[:5])}"
+        )
+    surfaces, first, index = [], 0, {}
+    for k, name in enumerate(whitened_zones.FIVE_ZONES):
+        on = sites[sites.zone == k]
+        if len(on) == 0:
+            continue
+        B, sd, shape = two_zone.zone_basis(
+            on.x.to_numpy(), on.y.to_numpy(), building_zones_attrs.LENGTHSCALE
+        )
+        surfaces.append(
+            {
+                "name": name,
+                "basis": B,
+                "sd": sd,
+                "first": first,
+                "sites": len(on),
+                **shape,
+            }
+        )
+        index |= dict(zip(on.index, range(first, first + len(on))))
+        first += len(on)
+    site = frame.building.map(index).to_numpy().astype(np.int64)
+    return dataclasses.replace(d, site=site, surfaces=surfaces)
+
+
 def apply_spatial_trunc(d: Design, per_zone: int) -> Design:
     """Keep only the top `per_zone` highest-sd spatial wave modes in each surface zone."""
     new_surfaces = []
@@ -498,12 +545,15 @@ def apply_spatial_trunc(d: Design, per_zone: int) -> Design:
 
 
 def _additive_path_indicators(d: Design) -> list[tuple[str, np.ndarray]]:
-    """4 additive market-segment indicators (`zone:outer`, `bed:studio`, `bed:2br`,
-    `bed:3br+`) relative to reference `manhattan` and `1br`."""
+    """Additive market-segment indicators (`zone:<name>` for every zone past the reference
+    first zone, plus `bed:studio`, `bed:2br`, `bed:3br+`) relative to reference `manhattan`
+    and `1br`."""
     zone_row = site_zone(d)[d.site]
     grp = np.asarray(d.group, int)
     cands = [
-        ("zone:outer", (zone_row == 1).astype(float)),
+        (f"zone:{s['name']}", (zone_row == k).astype(float))
+        for k, s in enumerate(d.surfaces[1:], start=1)
+    ] + [
         ("bed:studio", (grp == 0).astype(float)),
         ("bed:2br", (grp == 2).astype(float)),
         ("bed:3br+", (grp == 3).astype(float)),
@@ -1189,6 +1239,8 @@ def design(
     d = drift_building_phase_unitkn_level.design(
         frame, start, held=held, same_bed_first=("sbf" in tok), **kw
     )
+    if "five_zones" in tok:
+        d = apply_five_zones(d, frame, registry=kw.get("registry"))
     if "textflags_v2" in tok:
         x_new = d.x.copy()
         for f_col in ("income_restricted", "shared_space"):
@@ -1629,7 +1681,7 @@ def run(d: Design, priors: Priors, settings: Settings, log=print, checkpoint=Non
         settings = dataclasses.replace(settings, slow_within=0.001)
     if "seg_slow" in tok:
         add_cols = tuple(
-            c for c in ("seg:zone:outer:", "flag:") if c not in settings.slow_columns
+            c for c in ("seg:zone:", "flag:") if c not in settings.slow_columns
         )
         if add_cols:
             settings = dataclasses.replace(

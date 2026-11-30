@@ -333,8 +333,9 @@ def _extras(trace: dict) -> dict:
     """Whitened zones' extras, with each zone's building spread."""
     out = whitened_zones._extras(trace)
     bsd = np.asarray(trace["bld_sd"])
-    for k in range(bsd.shape[-1]):
-        out[f"bld_sd[{ZONES[k]}]"] = bsd[..., k]
+    znames = whitened_zones.zone_names(bsd.shape[-1])
+    for k, zname in enumerate(znames):
+        out[f"bld_sd[{zname}]"] = bsd[..., k]
     return out
 
 
@@ -364,8 +365,9 @@ def summarize(kept: dict, names) -> dict:
     the zone's location variance, var(b) / (var(F) + var(b)) over its rows."""
     out = whitened_zones.summarize(kept, names)
     bsd, vf, vb = (np.asarray(kept[k]) for k in ("bld_sd", "zone_var_f", "zone_var_b"))
-    for k in range(bsd.shape[-1]):
-        out["zones"][ZONES[k]] |= {
+    znames = whitened_zones.zone_names(bsd.shape[-1])
+    for k, zname in enumerate(znames):
+        out["zones"][zname] |= {
             "bld_sd": two_zone._q(bsd[..., k]),
             "bld_share": two_zone._q(vb[..., k] / (vf[..., k] + vb[..., k])),
         }

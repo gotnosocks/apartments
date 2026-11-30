@@ -93,6 +93,47 @@ NJ_REGISTRY = Path(
     )
 )
 ZONES = ("manhattan", "outer", "nj")
+# Five-borough NYC HSGP zones, indexed by BBL borough digit ("1".."5").
+FIVE_ZONES = ("manhattan", "bronx", "brooklyn", "queens", "staten_island")
+FIVE_ZONE_BORO = {
+    "1": 0,
+    "2": 1,
+    "3": 2,
+    "4": 3,
+    "5": 4,
+}
+
+
+def zone_names(
+    count: int, names: tuple[str, ...] | list[str] | None = None
+) -> tuple[str, ...]:
+    """Zone names for `count` surfaces: 2/3-zone historical names or 5-borough NYC names."""
+    if names is not None and len(names) == count:
+        return tuple(names)
+    if count == len(FIVE_ZONES):
+        return FIVE_ZONES
+    if count <= len(ZONES):
+        return ZONES[:count]
+    return tuple(f"zone_{k}" for k in range(count))
+
+
+def sites_of_five(frame: pd.DataFrame, registry: pd.DataFrame) -> pd.DataFrame:
+    """One row per NYC building in `frame`: its 5-borough zone index (0..4, None if unlocated)
+    and its position in km east and north of B0.4's origin."""
+    nyc = registry.drop_duplicates("building").set_index("building")
+    nyc = nyc[nyc.bbl.notna()]
+    out = pd.DataFrame(index=pd.Index(frame.building.unique(), name="building"))
+    out = out.join(nyc[["bbl", "latitude", "longitude"]])
+    boro = out.bbl.astype("string").str[0].fillna("")
+    zone = boro.map(FIVE_ZONE_BORO).astype(object)
+    located = out.latitude.notna() & out.longitude.notna() & zone.notna()
+    zone = zone.where(located, None)
+    out["zone"] = zone
+    out["x"] = (out.longitude - b0_4.LON0) * b0_4.KM_PER_LON
+    out["y"] = (out.latitude - b0_4.LAT0) * b0_4.KM_PER_LAT
+    return out[["zone", "x", "y"]]
+
+
 # The reference point of the whitening: about the two-zone-1k fit's medians of the noise
 # scales (0.178 to 0.194) and nu (7.3), and an amplitude of 1 for every zone. The data
 # precision of the waves is thousands of times their prior's, so the amplitude matters little.
@@ -320,17 +361,21 @@ def log_density(d: Design, priors: Priors):
 
 
 def _extras(trace: dict) -> dict:
-    """Each zone's amplitude and level, and each other zone's level against the outer zone's."""
+    """Each zone's amplitude and level, and each other zone's level against the reference zone."""
     amp = np.asarray(trace["amp"])
     level = np.asarray(trace["zone_level"])
+    znames = zone_names(amp.shape[-1])
     out = {}
-    for k in range(amp.shape[-1]):
-        out[f"amp[{ZONES[k]}]"] = amp[..., k]
-        out[f"zone_level[{ZONES[k]}]"] = level[..., k]
-    if level.shape[-1] >= 2:
+    for k, zname in enumerate(znames):
+        out[f"amp[{zname}]"] = amp[..., k]
+        out[f"zone_level[{zname}]"] = level[..., k]
+    if len(znames) in (2, 3):
         out["zone_gap"] = level[..., 0] - level[..., 1]
-    if level.shape[-1] == 3:
-        out["zone_gap[nj]"] = level[..., 2] - level[..., 1]
+        if len(znames) == 3:
+            out["zone_gap[nj]"] = level[..., 2] - level[..., 1]
+    elif len(znames) > 3:
+        for k in range(1, len(znames)):
+            out[f"zone_gap[{znames[k]}]"] = level[..., k] - level[..., 0]
     return out
 
 
@@ -357,25 +402,32 @@ def diagnostics(trace: dict, names) -> dict:
 
 
 def summarize(kept: dict, names) -> dict:
-    """The normal walk's summary, with each zone's amplitude, level and spread, and the
-    Manhattan and NJ levels against the outer zone's as % premiums."""
+    """The normal walk's summary, with each zone's amplitude, level and spread, and inter-zone
+    level gaps as % premiums."""
     out = normal_walk.summarize(kept, names)
     amp, level, sd = (np.asarray(kept[k]) for k in ("amp", "zone_level", "zone_sd"))
+    znames = zone_names(amp.shape[-1])
     out["zones"] = {
-        ZONES[k]: {
+        zname: {
             "amp": two_zone._q(amp[..., k]),
             "level": two_zone._q(level[..., k]),
             "sd": two_zone._q(sd[..., k]),
         }
-        for k in range(amp.shape[-1])
+        for k, zname in enumerate(znames)
     }
-    out["manhattan_over_outer_pct"] = two_zone._q(
-        100 * np.expm1(level[..., 0] - level[..., 1])
-    )
-    if level.shape[-1] == 3:
-        out["nj_over_outer_pct"] = two_zone._q(
-            100 * np.expm1(level[..., 2] - level[..., 1])
+    if len(znames) in (2, 3):
+        out["manhattan_over_outer_pct"] = two_zone._q(
+            100 * np.expm1(level[..., 0] - level[..., 1])
         )
+        if len(znames) == 3:
+            out["nj_over_outer_pct"] = two_zone._q(
+                100 * np.expm1(level[..., 2] - level[..., 1])
+            )
+    elif len(znames) > 3:
+        out["borough_vs_manhattan_pct"] = {
+            znames[k]: two_zone._q(100 * np.expm1(level[..., k] - level[..., 0]))
+            for k in range(1, len(znames))
+        }
     return out
 
 
