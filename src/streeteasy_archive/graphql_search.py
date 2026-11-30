@@ -200,6 +200,36 @@ REGIONS = {
     # Newport, and Hoboken, from the API's `areas` list (data/probes/nj-areas-20261019/). The
     # boxes of root_boxes cover them, since New York's box reaches west to -74.26.
     "nj-jersey-city-hoboken": ([1001150, 1001250, 1117007, 1004000], True),
+    # Whole-city NYC expansion (all remaining areas from data/probes/nj-areas-20261019/resp/areas_n.json):
+    # Roosevelt Island + Upper Manhattan outside East Harlem (155 is in manhattan-59th-110th).
+    "manhattan-upper": ([101, 147, 148, 149, 150, 153, 154, 226], True),
+    # South, central, and east Brooklyn outside prospect-park and north-crown-heights.
+    "brooklyn-south-east": (
+        [314, 323, 324, 329, 331, 332, 334, 336, 337, 338, 340, 341, 342, 343, 345]
+        + [346, 348, 349, 350, 354, 355, 358, 359, 360, 361, 362, 363, 365, 367, 370],
+        True,
+    ),
+    # Western Queens (Astoria, LIC, Sunnyside, Woodside, Jackson Heights through Forest Hills).
+    "queens-west": (
+        [401, 402, 403, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413, 414, 415],
+        True,
+    ),
+    # Central, eastern, and southern Queens (Flushing, Jamaica, Bayside, The Rockaways, etc.).
+    "queens-east": (
+        [416, 417, 418, 419, 420, 421, 422, 423, 424, 425, 426, 427, 428, 429, 430]
+        + [431, 432, 433, 434, 435, 436, 437, 438, 439, 442, 443, 444, 445, 446, 447]
+        + [449, 450, 451, 453, 454, 455, 459, 477, 479],
+        True,
+    ),
+    # All Bronx neighborhoods.
+    "bronx": (
+        [201, 202, 203, 204, 205, 207, 209, 210, 211, 212, 213, 214, 216, 218, 221]
+        + [224, 225, 228, 229, 231, 232, 233, 234, 236, 237, 238, 240, 241, 242, 243]
+        + [244, 245, 246, 248, 260, 265, 266, 270, 272, 273, 274, 276],
+        True,
+    ),
+    # All Staten Island regions (North, South, East, West Shore, and Mid-Island).
+    "staten-island": ([501, 502, 503, 504, 505], True),
 }
 
 # The fields of an ad page's listing object that the API gives (frag2.graphql in
