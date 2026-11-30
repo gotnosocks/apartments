@@ -118,7 +118,7 @@ capped() {
         echo "waiting for 7 GB of available memory"
         sleep 60
     done
-    (cd "$root/frontier" && systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 \
+    (cd "$root/frontier" && systemd-run --user --scope -q -p "MemoryMax=${CAPPED_MEM:-6G}" -p MemorySwapMax=0 \
         env PYTHONPATH=src JAX_PLATFORMS=cpu "$py" "$@")
 }
 
