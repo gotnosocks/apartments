@@ -249,7 +249,7 @@ extend-exclude = [
 ]
 
 # Lint rules (docs/coding-standards.md, Ben 2026-10-22): mistakes, not style.
-# ops/lint runs them; tests/test_lint.py checks the files a branch changes.
+# ops/lint runs them; tests/test_lint.py checks the whole repo.
 [lint]
 select = ["F", "E9", "I", "B006", "B904", "UP017"]
 

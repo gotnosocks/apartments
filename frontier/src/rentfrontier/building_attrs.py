@@ -75,8 +75,8 @@ from .normal_walk import (  # noqa: F401  (the spec interface b0.main_run and b0
     cell_log_premiums,
     diagnostics,
     initial_values,
-    model,
     modal_contrasts,
+    model,
     prior_arrays,
     split_index,
 )

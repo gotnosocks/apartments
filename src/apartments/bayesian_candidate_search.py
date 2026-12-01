@@ -4,14 +4,14 @@ Preferences determine ranking. Joint-posterior prices are separate in-sample
 diagnostics, never utilities or independent bargain estimates.
 """
 
-from copy import deepcopy
-from collections import Counter
 import json
+from collections import Counter
+from copy import deepcopy
 from pathlib import Path
 
 from threadpoolctl import threadpool_limits
 
-from . import pricing, main_analysis
+from . import main_analysis, pricing
 from .candidate_search import select_candidates
 from .corrections import canonical
 from .research_pipeline import digest, publish_bundle

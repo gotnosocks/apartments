@@ -2,11 +2,12 @@
 # Lint Python with the repo's pinned ruff (rules in ruff.toml, standards in
 # docs/coding-standards.md).
 #
-#   ops/lint                  check every Python file in the repo
+#   ops/lint                  check every Python file in the repo (what
+#                             tests/test_lint.py runs)
 #   ops/lint path/to/x.py     check only these paths
 #   ops/lint --changed        check only the tracked files changed since the merge
-#                             base with origin/master, committed or not (what
-#                             tests/test_lint.py runs); --base REF picks another base
+#                             base with origin/master, committed or not;
+#                             --base REF picks another base
 #   ops/lint --fix PATHS      apply ruff's safe fixes to these paths
 #   ops/lint --fix --changed  apply them to the changed files
 #

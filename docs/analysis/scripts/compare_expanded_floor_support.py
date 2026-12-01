@@ -7,7 +7,7 @@ from apartments import pricing
 from apartments.corrections import canonical
 from apartments.research_pipeline import _verified_bundle, digest, publish_bundle
 from models import amenity_rent_model as amenity
-from models.floor_elevator_support import summarize, ambiguity_sensitivity
+from models.floor_elevator_support import ambiguity_sensitivity, summarize
 
 SOURCES = {
     "reference": (

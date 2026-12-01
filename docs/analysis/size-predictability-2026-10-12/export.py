@@ -1,6 +1,8 @@
 from pathlib import Path
+
 import pandas as pd
-from rentfrontier import data, features, descriptions
+
+from rentfrontier import data, descriptions, features
 
 CR = "baths-ad-v3,bedrooms-ad-v3,fields-review-v3,quarantine-v12,unit-labels-v15,unit-reviews-v1,unit-splits-v4".split(
     ","

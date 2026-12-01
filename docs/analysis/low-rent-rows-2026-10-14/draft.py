@@ -1,4 +1,7 @@
-import numpy as np, pandas as pd, re
+import re
+
+import numpy as np
+import pandas as pd
 
 f = pd.read_parquet("/data1/apartments/tmp/suspect/lowrent/screen3.parquet")
 PLACE = {
