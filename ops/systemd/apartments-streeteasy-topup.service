@@ -4,8 +4,7 @@ Description=Read each region's current StreetEasy rental ads through the GraphQL
 [Service]
 Type=oneshot
 # Follow master first, so the script and the runtime it freezes are master's.
-ExecStartPre=-/usr/bin/git -C /data1/apartments/serve/master fetch -q origin master
-ExecStartPre=-/usr/bin/git -C /data1/apartments/serve/master checkout -q --force --detach origin/master
+ExecStartPre=-/data1/apartments/serve/master/ops/serve-master-sync
 # Oxylabs requests at 60 a minute, at most 150 a region. The script waits for any
 # other collection holding oxylabs.lock (a backfill) before it starts.
 ExecStart=/data1/apartments/serve/master/ops/streeteasy-collect topup

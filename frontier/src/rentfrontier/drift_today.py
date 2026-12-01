@@ -157,6 +157,7 @@ from . import (
     drift_building_phase_unitk,
     drift_building_phase_unitkn,
     drift_building_phase_unitkn_ablate,
+    drift_building_phase_unitkn_cost,
     drift_building_phase_unitkn_level,
     drift_building_phase_unitkn_segment,
     drift_building_phase_unitkn_unified,
@@ -303,8 +304,8 @@ COLUMNS = (
 def layout(site, unit, t, per_year: int | None, sites: int) -> dict:
     """Index arrays for training rows sorted by building, apartment and time: each
     apartment's rows by its count of rows (`ub`), and with a path (`per_year` steps a year)
-    each building's quarters with rows, its padded size in the building system and where
-    its rows, quarters and pairs of rows sit in the flat arrays `H` (P x P a building) and
+    each building's steps with rows, its padded size in the building system and where
+    its rows, steps and pairs of rows sit in the flat arrays `H` (P x P a building) and
     `h` (P a building). Each bucket of `ub` also holds its apartments' numbers (`unit`), and
     `unit` holds each row's, for the Student-t lasting levels' mixing scales."""
     site, unit, t = (np.asarray(v) for v in (site, unit, t))
@@ -404,9 +405,9 @@ def layout(site, unit, t, per_year: int | None, sites: int) -> dict:
 def with_lines(lay: dict, site, line, lines: int) -> dict:
     """`lay` with the sorted training rows' lines (`line`, of `lines`) and each line's
     building. With a path it also holds where the lines enter the building system, from
-    `drift_line.line_layout`. A pair there is a line with one of its building's quarters;
-    the pairs come grouped by line (`pair_start`, `pair_count`), each with its quarter's
-    place in the flat `h` (`pair_h`) and among its building's quarters (`pair_local`), and
+    `drift_line.line_layout`. A pair there is a line with one of its building's steps;
+    the pairs come grouped by line (`pair_start`, `pair_count`), each with its step's
+    place in the flat `h` (`pair_h`) and among its building's steps (`pair_local`), and
     `pp_a`, `pp_b` and `pp_H` hold every ordered pair of pairs of one line with their place
     in the flat `H`."""
     site = np.asarray(site, np.int64)
@@ -519,7 +520,7 @@ def apply_W(lay, Ws, v) -> np.ndarray:
 
 
 def ar_precision(bucket, s2, rho) -> np.ndarray:
-    """The stationary AR(1) path's precision at a bucket's quarters (as `cell_system`)."""
+    """The stationary AR(1) path's precision at a bucket's steps (as `cell_system`)."""
     gap = bucket["gap"]
     nb, P = gap.shape
     phi = np.where(gap > 0, rho ** np.maximum(gap, 1), 0.0)
@@ -563,7 +564,7 @@ def building_system(lay, Ws, s2, rho) -> tuple[np.ndarray, np.ndarray]:
 
 
 def apply_Qinv(lay, Qi, h) -> np.ndarray:
-    """Q^-1 h for a flat vector `h` over every building's quarters."""
+    """Q^-1 h for a flat vector `h` over every building's steps."""
     out = np.empty_like(h)
     for b in lay["buckets"]:
         nb, P = b["gap"].shape
@@ -584,7 +585,7 @@ def sigma_inv(lay, Ws, Qi, v) -> np.ndarray:
 
 
 def prior_draw(rng, lay, sc, line_rng=None, ukap=None) -> np.ndarray:
-    """A draw of the path at the rows' quarters plus each row's apartment level, and with
+    """A draw of the path at the rows' steps plus each row's apartment level, and with
     lines each row's line level, from their priors (`prior_parts`)."""
     return prior_parts(rng, lay, sc, line_rng, ukap)[0]
 
@@ -671,7 +672,7 @@ def kap_given(rng, s, ss, nu_u) -> np.ndarray:
 
 
 def pairs(site, q) -> tuple[np.ndarray, np.ndarray]:
-    """The distinct (building, quarter) pairs of the rows to predict, and each row's pair."""
+    """The distinct (building, step) pairs of the rows to predict, and each row's pair."""
     keys, inv = np.unique(np.stack([site, q], axis=1), axis=0, return_inverse=True)
     return keys, inv.ravel()
 
@@ -1198,6 +1199,57 @@ def log_factors(pmap: np.ndarray, phase_scale: np.ndarray) -> np.ndarray:
     return logf.T
 
 
+def building_steps_per_year(record: dict, groups=()) -> int | None:
+    """The building AR(1) path's steps per year from a saved run's `result.json`, or None
+    when the fit has no building path. `no_bld_ar` disables the path even when `local`
+    records it; explicit step tokens in `cost_variant` or `ablate_variant` take precedence
+    over `record["local"]["building"]["steps_per_year"]` (older runs could record stale
+    4); runs that had a building path without recording `steps_per_year` or `local` fall
+    back to 4 (quarterly). Non-building local-drift terms are refused."""
+    local = record.get("local")
+    if local is not None and not isinstance(local, dict):
+        raise SystemExit(f"unexpected local record: {local!r}")
+    if local and any(k != "building" for k in local):
+        other = sorted(k for k in local if k != "building")
+        raise SystemExit(f"local-drift terms {', '.join(other)} are not supported here")
+    if any(g != "building" for g in groups):
+        raise SystemExit("non-building local-drift terms are not supported here")
+    cost_variant = record.get("cost_variant") or ()
+    ablate_variant = record.get("ablate_variant") or ()
+    if "no_bld_ar" in cost_variant or "no_bld_ar" in ablate_variant:
+        return None
+    step_tokens = {
+        **drift_building_phase_unitkn_ablate.BLD_STEP_TOKENS,
+        **drift_building_phase_unitkn_cost.STEPS_PER_YEAR,
+    }
+    for variant in (cost_variant, ablate_variant):
+        hits = {step_tokens[t] for t in variant if t in step_tokens}
+        if len(hits) > 1:
+            bad = [t for t in variant if t in step_tokens]
+            raise SystemExit(f"conflicting building step tokens: {', '.join(bad)}")
+        if hits:
+            return next(iter(hits))
+    if "local" in record:
+        if local is None:
+            return None
+        bld = local.get("building")
+        if bld is None:
+            return None
+        if not isinstance(bld, dict):
+            raise SystemExit(f"unexpected local.building record: {bld!r}")
+        steps = bld.get("steps_per_year")
+        if steps is None:
+            return 4
+        if (
+            isinstance(steps, bool)
+            or not isinstance(steps, (int, np.integer))
+            or int(steps) <= 0
+        ):
+            raise SystemExit(f"invalid building steps_per_year: {steps!r}")
+        return int(steps)
+    return 4 if groups else None
+
+
 def load(run_dir: Path, draws: int = DRAWS, log=print) -> Fit:
     """Rebuild the run's design from its dataset and pick its kept draws."""
     record = json.loads((run_dir / "result.json").read_text())
@@ -1313,10 +1365,15 @@ def load(run_dir: Path, draws: int = DRAWS, log=print) -> Fit:
     order = np.lexsort((t_all[train], d.unit[train], d.site[train]))
     rows = train[order]
     groups = getattr(spec, "GROUPS", ())
-    if any(g != "building" for g in groups):
-        raise SystemExit(f"{name}'s local-drift terms are not supported here")
+    per_year = building_steps_per_year(record, groups)
+    has_ar_sd = "building_ar_sd" in kept
+    has_ar_rho = "building_ar_rho" in kept
+    if has_ar_sd != has_ar_rho:
+        raise SystemExit(f"{name} kept only one of building_ar_sd and building_ar_rho")
+    if (per_year is not None) != has_ar_sd:
+        raise SystemExit(f"{name}'s record and kept draws disagree on building AR(1)")
     sites = len(drift.site_zone(d))
-    lay = layout(d.site[rows], d.unit[rows], t_all[rows], 4 if groups else None, sites)
+    lay = layout(d.site[rows], d.unit[rows], t_all[rows], per_year, sites)
     if lines:
         lay = with_lines(lay, d.site[rows], d.line[rows], int(d.lines))
     Bc, _ = drift.wave_matrix(SimpleNamespace(site=d.site[train], surfaces=d.surfaces))
@@ -1447,13 +1504,18 @@ class Rows:
     line: np.ndarray | None = None
 
 
-def target_index(rows_list: list[Rows]) -> dict:
+def target_index(rows_list: list[Rows], per_year: int | None = 4) -> dict:
     """The rows of every set laid end to end, as `targets` reads them."""
     cat = lambda k: np.concatenate([getattr(rw, k) for rw in rows_list])  # noqa: E731
     unit, site = cat("unit").astype(np.int64), cat("site").astype(np.int64)
     t = (cat("week").astype(float) + cat("frac")) / drift.YEAR_WEEKS
-    q = np.floor(t * 4).astype(np.int64)
-    keys, pair = pairs(site, q)
+    if per_year is None:
+        q = np.zeros(len(t), np.int64)
+        keys = np.zeros((0, 2), np.int64)
+        pair = np.zeros(len(t), np.int64)
+    else:
+        q = np.floor(t * per_year).astype(np.int64)
+        keys, pair = pairs(site, q)
     out = dict(unit=unit, site=site, t=t, q=q, pair_keys=keys, pair=pair)
     if rows_list and all(rw.line is not None for rw in rows_list):
         out["line"] = cat("line").astype(np.int64)
@@ -1479,7 +1541,8 @@ def predict(
     """The predictive mixture of each set of rows in `rows_list`: a dict of `loc` and
     `usd` (components, rows), and the components' `nu`, `sigma` (components, groups) and
     `phase` factors, from KEEP sweeps of each kept draw."""
-    tg = target_index(rows_list)
+    per_year = fit.lay.get("per_year", 4) if fit.lay["path"] else None
+    tg = target_index(rows_list, per_year)
     _STATE.update(fit=fit, tg=tg)
     jobs = [(i, seed * 100_003 + i) for i in range(len(fit.pick))]
     sizes = [len(rw.unit) for rw in rows_list]

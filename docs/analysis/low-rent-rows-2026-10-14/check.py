@@ -1,4 +1,5 @@
-import numpy as np, pandas as pd
+import numpy as np
+import pandas as pd
 
 f = pd.read_parquet("/data1/apartments/tmp/suspect/lowrent/screen.parquet")
 f["unit"] = f.canonical_unit_url

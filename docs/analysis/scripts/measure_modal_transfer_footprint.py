@@ -10,11 +10,11 @@ import argparse
 import gzip
 import hashlib
 import json
-from pathlib import Path
 import platform
 import tarfile
 import time
 import zlib
+from pathlib import Path
 
 
 class CountingSink:
