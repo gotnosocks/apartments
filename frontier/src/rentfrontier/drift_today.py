@@ -157,6 +157,7 @@ from . import (
     drift_building_phase_unitk,
     drift_building_phase_unitkn,
     drift_building_phase_unitkn_ablate,
+    drift_building_phase_unitkn_cost,
     drift_building_phase_unitkn_level,
     drift_building_phase_unitkn_segment,
     drift_building_phase_unitkn_unified,
@@ -303,8 +304,8 @@ COLUMNS = (
 def layout(site, unit, t, per_year: int | None, sites: int) -> dict:
     """Index arrays for training rows sorted by building, apartment and time: each
     apartment's rows by its count of rows (`ub`), and with a path (`per_year` steps a year)
-    each building's quarters with rows, its padded size in the building system and where
-    its rows, quarters and pairs of rows sit in the flat arrays `H` (P x P a building) and
+    each building's steps with rows, its padded size in the building system and where
+    its rows, steps and pairs of rows sit in the flat arrays `H` (P x P a building) and
     `h` (P a building). Each bucket of `ub` also holds its apartments' numbers (`unit`), and
     `unit` holds each row's, for the Student-t lasting levels' mixing scales."""
     site, unit, t = (np.asarray(v) for v in (site, unit, t))
@@ -404,9 +405,9 @@ def layout(site, unit, t, per_year: int | None, sites: int) -> dict:
 def with_lines(lay: dict, site, line, lines: int) -> dict:
     """`lay` with the sorted training rows' lines (`line`, of `lines`) and each line's
     building. With a path it also holds where the lines enter the building system, from
-    `drift_line.line_layout`. A pair there is a line with one of its building's quarters;
-    the pairs come grouped by line (`pair_start`, `pair_count`), each with its quarter's
-    place in the flat `h` (`pair_h`) and among its building's quarters (`pair_local`), and
+    `drift_line.line_layout`. A pair there is a line with one of its building's steps;
+    the pairs come grouped by line (`pair_start`, `pair_count`), each with its step's
+    place in the flat `h` (`pair_h`) and among its building's steps (`pair_local`), and
     `pp_a`, `pp_b` and `pp_H` hold every ordered pair of pairs of one line with their place
     in the flat `H`."""
     site = np.asarray(site, np.int64)
@@ -519,7 +520,7 @@ def apply_W(lay, Ws, v) -> np.ndarray:
 
 
 def ar_precision(bucket, s2, rho) -> np.ndarray:
-    """The stationary AR(1) path's precision at a bucket's quarters (as `cell_system`)."""
+    """The stationary AR(1) path's precision at a bucket's steps (as `cell_system`)."""
     gap = bucket["gap"]
     nb, P = gap.shape
     phi = np.where(gap > 0, rho ** np.maximum(gap, 1), 0.0)
@@ -563,7 +564,7 @@ def building_system(lay, Ws, s2, rho) -> tuple[np.ndarray, np.ndarray]:
 
 
 def apply_Qinv(lay, Qi, h) -> np.ndarray:
-    """Q^-1 h for a flat vector `h` over every building's quarters."""
+    """Q^-1 h for a flat vector `h` over every building's steps."""
     out = np.empty_like(h)
     for b in lay["buckets"]:
         nb, P = b["gap"].shape
@@ -584,7 +585,7 @@ def sigma_inv(lay, Ws, Qi, v) -> np.ndarray:
 
 
 def prior_draw(rng, lay, sc, line_rng=None, ukap=None) -> np.ndarray:
-    """A draw of the path at the rows' quarters plus each row's apartment level, and with
+    """A draw of the path at the rows' steps plus each row's apartment level, and with
     lines each row's line level, from their priors (`prior_parts`)."""
     return prior_parts(rng, lay, sc, line_rng, ukap)[0]
 
@@ -671,7 +672,7 @@ def kap_given(rng, s, ss, nu_u) -> np.ndarray:
 
 
 def pairs(site, q) -> tuple[np.ndarray, np.ndarray]:
-    """The distinct (building, quarter) pairs of the rows to predict, and each row's pair."""
+    """The distinct (building, step) pairs of the rows to predict, and each row's pair."""
     keys, inv = np.unique(np.stack([site, q], axis=1), axis=0, return_inverse=True)
     return keys, inv.ravel()
 
@@ -1200,9 +1201,11 @@ def log_factors(pmap: np.ndarray, phase_scale: np.ndarray) -> np.ndarray:
 
 def building_steps_per_year(record: dict, groups=()) -> int | None:
     """The building AR(1) path's steps per year from a saved run's `result.json`, or None
-    when the fit has no building path. `record["local"]["building"]["steps_per_year"]` is
-    authoritative; older runs that had a building path without recording `steps_per_year`
-    (or `local`) fall back to 4 (quarterly). Non-building local-drift terms are refused."""
+    when the fit has no building path. `no_bld_ar` disables the path even when `local`
+    records it; explicit step tokens in `cost_variant` or `ablate_variant` take precedence
+    over `record["local"]["building"]["steps_per_year"]` (older runs could record stale
+    4); runs that had a building path without recording `steps_per_year` or `local` fall
+    back to 4 (quarterly). Non-building local-drift terms are refused."""
     local = record.get("local")
     if local is not None and not isinstance(local, dict):
         raise SystemExit(f"unexpected local record: {local!r}")
@@ -1211,9 +1214,21 @@ def building_steps_per_year(record: dict, groups=()) -> int | None:
         raise SystemExit(f"local-drift terms {', '.join(other)} are not supported here")
     if any(g != "building" for g in groups):
         raise SystemExit("non-building local-drift terms are not supported here")
-    variant = record.get("ablate_variant") or ()
-    if "no_bld_ar" in variant:
+    cost_variant = record.get("cost_variant") or ()
+    ablate_variant = record.get("ablate_variant") or ()
+    if "no_bld_ar" in cost_variant or "no_bld_ar" in ablate_variant:
         return None
+    step_tokens = {
+        **drift_building_phase_unitkn_ablate.BLD_STEP_TOKENS,
+        **drift_building_phase_unitkn_cost.STEPS_PER_YEAR,
+    }
+    for variant in (cost_variant, ablate_variant):
+        hits = {step_tokens[t] for t in variant if t in step_tokens}
+        if len(hits) > 1:
+            bad = [t for t in variant if t in step_tokens]
+            raise SystemExit(f"conflicting building step tokens: {', '.join(bad)}")
+        if hits:
+            return next(iter(hits))
     if "local" in record:
         if local is None:
             return None

@@ -1282,12 +1282,85 @@ def test_building_steps_per_year_extraction():
     assert dt.building_steps_per_year({}, ()) is None
     assert dt.building_steps_per_year({"local": {}}, ("building",)) is None
     assert dt.building_steps_per_year({"local": None}, ("building",)) is None
-    # `ablate` runs with `no_bld_ar` have no building path even if `local.building` is present.
+    # `ablate` and `cost` runs with `no_bld_ar` have no building path even if `local.building` is present.
     no_ar = {
         "ablate_variant": ["layrng", "no_bld_ar"],
         "local": {"building": {"steps_per_year": 4}},
     }
     assert dt.building_steps_per_year(no_ar, ("building",)) is None
+    assert (
+        dt.building_steps_per_year(
+            {
+                "cost_variant": ["no_bld_ar"],
+                "local": {"building": {"steps_per_year": 4}},
+            },
+            ("building",),
+        )
+        is None
+    )
+    # `cost_variant` step tokens override stale `local.building.steps_per_year: 4` (as in ca-bld-annual / ca-bld-semi).
+    for tok, want in (("bld_annual", 1), ("bld_semi", 2)):
+        assert (
+            dt.building_steps_per_year(
+                {
+                    "ablate_variant": ["layrng", "size", "sv_gp_mo", "marks"],
+                    "cost_variant": [tok],
+                    "local": {"building": {"groups": 13378, "steps_per_year": 4}},
+                },
+                ("building",),
+            )
+            == want
+        )
+    assert (
+        dt.building_steps_per_year(
+            {
+                "ablate_variant": ["layrng"],
+                "cost_variant": ["no_slow"],
+                "local": {"building": {"groups": 13378, "steps_per_year": 4}},
+            },
+            ("building",),
+        )
+        == 4
+    )
+    # `ablate_variant` step tokens work when `local.building.steps_per_year` is missing or stale.
+    for tok, want in (("bld_bimonthly", 6), ("bld_monthly", 12)):
+        assert (
+            dt.building_steps_per_year(
+                {
+                    "ablate_variant": ["layrng", tok],
+                    "local": {"building": {"groups": 50}},
+                },
+                ("building",),
+            )
+            == want
+        )
+        assert (
+            dt.building_steps_per_year(
+                {
+                    "ablate_variant": ["layrng", tok],
+                    "local": {"building": {"steps_per_year": 4}},
+                },
+                ("building",),
+            )
+            == want
+        )
+        assert dt.building_steps_per_year({"ablate_variant": [tok]}) == want
+    # `cost_variant` takes precedence over `ablate_variant`, and conflicting tokens in one variant fail.
+    assert (
+        dt.building_steps_per_year(
+            {
+                "ablate_variant": ["bld_monthly"],
+                "cost_variant": ["bld_semi"],
+                "local": {"building": {"steps_per_year": 4}},
+            },
+            ("building",),
+        )
+        == 2
+    )
+    with pytest.raises(SystemExit, match="conflicting building step tokens"):
+        dt.building_steps_per_year({"ablate_variant": ["bld_monthly", "bld_bimonthly"]})
+    with pytest.raises(SystemExit, match="conflicting building step tokens"):
+        dt.building_steps_per_year({"cost_variant": ["bld_annual", "bld_semi"]})
     # Non-building local terms and invalid step counts are refused.
     with pytest.raises(SystemExit, match="nbhd"):
         dt.building_steps_per_year(
