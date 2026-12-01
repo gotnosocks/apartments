@@ -129,9 +129,9 @@ uv run --locked python -m apartments.archive_verify \
   --check-unexpected
 ```
 
-The receiver is enabled at boot and skips once the cutover marker exists. It
-resumes verified bundles if thelio reboots before completion. Download and final
-validation run independently of the laptop; the laptop only supplies browser access.
+During the transfer, the receiver was enabled at boot (skipping once the cutover marker
+existed) and resumed verified bundles if thelio rebooted before completion. Download and
+final validation ran independently of the laptop; the laptop only supplied browser access.
 
 The transfer ran as `apartments-migration.service`, followed on success by a
 finalize step. It reconciled manifest/file/byte counts, checked the canonical
