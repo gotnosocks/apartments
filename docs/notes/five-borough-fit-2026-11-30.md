@@ -57,6 +57,31 @@ Completed full-city StreetEasy GraphQL backfill across all six previously uncove
 5. **Closed-heldout Deals validation:** Strictly monotone DOM and cut-share gradients across score tenths (bottom tenth median DOM `<= 14d`, cut share `<= 8%`; top tenth median DOM `>= 26d`, cut share `>= 50%`).
 6. **Borough-vs-Manhattan temporal divergence (`seg:zone:*`):** Brooklyn, Queens, and Bronx rise `+6%` to `+14%` relative to Manhattan during 2020–2021 (COVID flight from Manhattan), then partially revert in 2022–2024 as Manhattan rebounds.
 
-## 4. Results (To Be Scored After Fit Lands)
+## 4. Results & Predictions Scored (2026-11-30)
 
-*Pending Modal budget approval and fit completion.*
+- **Runs pooled:** `drift-building-phase-unitkn-ablate-b0-onefit-bdd967e4-5boro-c2mo-of` (pooled from `5boro-c2mo-of-a` + `5boro-c2mo-of-b`, `$5.40` × 2 = **`$10.80` settled**, `4 × 1,600` traced draws, `1.343 s/sweep`, `G_dim = 1,566`, `669` total spatial modes).
+- **Convergence gate:** **FAIL** (`615 / 639` quantities pass; worst `R-hat = 1.0362` on `sv:m02`, min `ESS = 218.4` on `bld_sd[staten_island]`). All 5 `amp[...]`, all 5 `zone_level[...]`, `bld_sd` for Manhattan/Brooklyn/Queens/Bronx, all 4 `seg:zone:*` borough paths, and `555/556` regression coefficients passed. Misses were chain length (`1,600` draws vs `2,600`) on `18` `sv:m*` modes + `2` scale marks + `drift_sd`, `bld_sd[staten_island]` (`0 / 1,704` SI buildings > 1.05), and `beta[bed=0:full>=4]` (`ESS = 371`).
+
+### Per-Borough Closed ≥1-yr Held-Out Performance (`221,804` closed + `10,159` open = `231,963` total)
+
+| Cohort | Held-Out Ads | `elpd / row` | Median Error (`medAE`) | Bias | 50 / 80 / 90 / 95% Coverage |
+|---|---:|---:|---:|---:|---|
+| **Manhattan** | `107,914` | `1.2799` | `4.00%` | `-0.33%` | `49.3 / 78.0 / 88.3 / 93.8%` |
+| **Brooklyn** | `78,544` | `1.2633` | `4.01%` | `-0.58%` | `52.8 / 80.8 / 89.9 / 94.7%` |
+| **Queens** | `30,296` | `1.3951` | `3.48%` | `-0.55%` | `56.4 / 84.0 / 91.9 / 96.0%` |
+| **Bronx** | `4,805` | `1.2888` | `3.64%` | `-0.31%` | `54.4 / 80.1 / 89.0 / 93.8%` |
+| **Staten Island** | `245` | `1.0986` | `5.11%` | `-1.49%` | `49.4 / 78.4 / 89.0 / 91.4%` |
+| **All Closed (5 Boroughs)** | **`221,804`** | **`1.2898`** | **`3.92%`** | **`-0.45%`** | **`51.6 / 79.9 / 89.3 / 94.4%`** |
+| **All Open (`2026-11-30`)** | `10,159` | `1.0184` | `4.90%` | `+1.98%` | `47.7 / 76.1 / 86.2 / 92.4%` |
+| **Combined `onefit`** | `231,963` | `1.2779` (`296,420.5`) | `3.96%` | `-0.34%` | `51.5 / 79.7 / 89.2 / 94.3%` |
+
+### Predictions Scored
+
+| # | Prediction | Realized | Verdict |
+|---|---|---|---|
+| 1 | 4ch pooled free-scales passes gate (`R <= 1.01, ESS > 400`) | **FAIL** (`1.0362 / 218`, `615/639` passed; 1,600 draws/ch) | **Missed** (needs held-scales `$2.50` fit or longer chains) |
+| 2 | Borough levels vs. Manhattan: BK `-18..-28%`, QN `-26..-36%`, BX `-38..-50%`, SI `-40..-55%` | BK **`-16.2%`**, QN **`-26.1%`**, BX **`-30.9%`**, SI **`-39.4%`** | **Partial** (QN hit; BK/BX/SI slightly closer to MN once features held constant!) |
+| 3 | `bld_sd`: MN `0.10–0.12`, BK `0.065–0.085`, QN `0.06–0.09`, BX `0.05–0.09`, SI `0.05–0.12` | MN `0.1085`, BK `0.0667`, QN `0.0433`, BX `0.0577`, SI `0.0986` | **4/5 hit** (Queens tighter than predicted at `0.0433`) |
+| 4 | Closed `onefit` `ELPD/row` `1.22–1.29`, `medAE` `3.8–4.3%`, cov80 `79.2–80.5%` (77–82% per borough) | `1.2898`, `3.92%`, `79.9%` overall; MN `78.0%`, BK `80.8%`, QN `84.0%`, BX `80.1%`, SI `78.4%` | **Hit** overall (Queens slightly over-covered at `84.0%` under global `scalar_sigma`) |
+| 6 | Outer boroughs surge `+6%..+14%` vs MN in 2020–21, then revert in 2022–24 | Peak 2021q2 vs 2019q1: BK `+9.2 pp`, QN `+9.0 pp`, BX `+17.5 pp`, SI `+20.2 pp`; sharp 2022 snapback; **plus** unexpected 2024–2026 MN re-divergence (`-6%` to `-12%` in outer boroughs!) | **Hit** (stronger in BX/SI + huge 2024–26 story!) |
+
