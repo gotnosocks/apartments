@@ -24,42 +24,29 @@ Oxylabs Realtime API, and reads hundreds of ads in a request
      the collector cuts the most ads it puts in a request to three quarters of that read, no
      lower than 100, for the rest of the invocation. Each record is the `RentalListing`
      object of the ad's page. Besides the search hits, the collector reads the latest ad of
-     each ad's unit and, in history regions, each ad of the unit's history at or above the
-     collection policy's ID cutoff. Each round of reads can find new IDs, so it goes up to
-     four rounds.
+     each ad's unit and, in history regions, each ad of the unit's history at or above
+     `MIN_LISTING_ID` (1,210,000, or an existing archive's configured cutoff in `metadata`).
+     Each round of reads can find new IDs, so it goes up to four rounds.
   3. Read each ad's building with `buildingsByIds`, 50 to a field, for its slug and its
      attributes.
-  4. Write the records into the archive with no further requests, in the steps a page
-     crawl follows for its pages (store.record and collection_policy.annotate). Then
-     the collection audit reads the archive as it reads a crawl's.
-     The collector records each building at its page's URL, then each unit from its latest
-     ad, then the ads:
-       - The unit page shows the unit's latest ad, so that ad's record stands in for the
-         unit page. collection_policy.reuse_unit_capture then retires the ad's own route
-         as superseded by the unit.
-       - Each older ad goes in under /rental/ID with its own record.
-       - An ad with no record from the API gets a gap observation.
-     An ad waits until its unit's capture is written, and the policy excludes ads with no
-     unit membership, as in a crawl. The collector commits these writes 500 rows at a
-     time. A stop loses the open batch, and the next run writes its rows again.
 
-Ad bodies come from apartments.graphql_listing.listing_body and building bodies from
-building_body. The raw response of each request also goes into the archive's bodies, and
-the `graphql_search_*` tables keep each run's counts, hits, reads and calls.
+The raw response of each ad and building request and its query URL go into the archive's
+`bodies/` store, and the `graphql_search_*` tables keep each run's counts, hits, reads,
+latest ad/building metadata, and calls for `streeteasy_archive.graphql_export`. The collector
+does not write to the retired page-crawl tables (`observations`, `snapshots`, `frontier`,
+`scope_urls`, `scope_buildings`, `collection_memberships`, `collection_exclusions`,
+`url_aliases`) or per-ad/per-building `bodies/` duplicates.
 
 Every region writes into a single archive, ARCHIVE, under one collection generation, and
 each run is a row of graphql_search_runs carrying its region. Every ad a run reads, with a
 record or without one, joins the run's region in graphql_search_members, and an ad stays in
 each region whose runs read it, as an ad in a child area of two regions' areas would. When
 a run picks the units, histories and buildings to read, it starts from its region's ads.
-The write step records whatever any run has read and left unwritten, since it sends no
-requests.
 
 With --active-only the search keeps ACTIVE ads only. A top-up run in this mode reads the
 region's current ads and re-reads the region's ads with a status other than RENTED,
-NO_LONGER_AVAILABLE or DELISTED. Those ads get a new observation on each read, and the
-snapshot table gains a row only when a record changes, since an unchanged record gives the
-same body bytes.
+NO_LONGER_AVAILABLE or DELISTED. Each answer is saved as a raw batch response in `bodies/`
+and `graphql_search_responses`, and `graphql_search_ads` keeps the latest record hash.
 
 The collector sends at most --rate requests a minute, never more than 64, and stops at
 --max-requests. It stops earlier on an Oxylabs credential or billing refusal, a StreetEasy
@@ -74,12 +61,8 @@ so a newer collector can count and read the bands from its finer split. --new-ru
 fresh run.
 
 Limits:
-  - About 12% of NoMad's ads have no `slug` in their record. With no canonical unit page,
-    the policy excludes them.
-  - A unit's capture holds the record of its latest ad, as the unit page does.
-  - Buildings are read once and never refreshed, and their records have no `pageTitle`.
-  - building_field_recovery and the model audits read page captures only.
-  - The collector writes no building inventory rows.
+  - Buildings are read once per generation and never refreshed, and their records have no
+    `pageTitle`.
   - Some ads match the price filter of more than one band, and an ad on the edge between
     two boxes can match both, so a band's halves can hold more ads between them than the
     band, and most of the report's gaps are negative.
@@ -89,8 +72,6 @@ Limits:
   - When more than 1,000 ads of a band share a box a microdegree across, the collector
     reads the box from both ends of the listing-date order and misses some of the ads
     between them. The report lists such bands as truncated.
-  - When the API has no record for a unit's latest ad, the policy excludes the unit's other
-    ads for a missing unit membership.
 """
 
 from __future__ import annotations
@@ -105,7 +86,6 @@ import time
 import urllib.parse
 from collections import Counter, deque
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
-from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from itertools import islice
@@ -113,20 +93,9 @@ from pathlib import Path
 
 import requests
 
-from apartments.graphql_listing import (
-    SOURCE,
-    building_body,
-    building_document,
-    canonical_link,
-    listing_body,
-)
-
-from . import collection_policy as policy
 from .capture import redact
 from .crawler import is_challenge
-from .extract import VERSION, canonical_url, kind_for
 from .graphql_inventory import API_HOST, MAX_URL, build_payload
-from .listing_identity import listing_key
 from .oxylabs import (
     API_URL,
     MAX_BODY,
@@ -137,7 +106,7 @@ from .oxylabs import (
 from .store import ArchiveStore
 
 SEARCH_VERSION = "graphql-search-v1"
-# The collection policy's cutoff for new archives: ads below it mostly lack a canonical unit.
+# Ads below this ID mostly lack a canonical unit.
 MIN_LISTING_ID = 1_210_000
 PRICE = 1.14 / 1000  # dollars per Oxylabs request
 CAP = 1000  # searchRentals answers offset + perPage <= 1,000
@@ -151,7 +120,6 @@ FIELDS_PER_REQUEST = 5
 MAX_BATCH = IDS_PER_FIELD * FIELDS_PER_REQUEST
 BUILDINGS_PER_FIELD = 50
 BUILDINGS_PER_REQUEST = 250
-WRITE_BATCH = 500  # rows the write phase commits at once
 # On Oct 15, with four requests running at once, the listing service answered 148 of 152
 # Manhattan reads of about 500 ads (about 4 MB) with GATEWAY_TIMEOUT, against 1 of 299
 # smaller reads. Probe reads of 375 ads (about 3 MB) all came back.
@@ -403,30 +371,6 @@ def children(node, areas):
 ROOTS = root_boxes()
 
 
-def history_links(record):
-    """A link to each ad in the record's property history."""
-    history = record.get("propertyHistory") if isinstance(record, dict) else None
-    ids = [
-        str(episode.get("listingId"))
-        for episode in history or []
-        if isinstance(episode, dict) and str(episode.get("listingId", "")).isdigit()
-    ]
-    return [
-        {"url": f"https://streeteasy.com/rental/{ad}", "kind": "listing"}
-        for ad in dict.fromkeys(ids)
-    ]
-
-
-def _unit_route(url):
-    """The URL when it is a unit page in the frontier's own spelling, else None."""
-    from apartments.unit_canonical import unit_page
-
-    page = unit_page(url) if url else None
-    if not page or canonical_url(page) != page or listing_key(page):
-        return None
-    return page
-
-
 def _sha256(data):
     return hashlib.sha256(data.encode() if isinstance(data, str) else data).hexdigest()
 
@@ -451,7 +395,7 @@ def _iso(seconds):
 
 
 class Stop(RuntimeError):
-    """A refusal, a block or repeated failures: the run stops and writes what it read."""
+    """A refusal, a block or repeated failures: the run stops."""
 
 
 class Budget(RuntimeError):
@@ -647,9 +591,11 @@ class Collector:
         self.generation = store.current_generation() or store.new_generation(
             "graphql-search"
         )
-        if not policy.enabled(store, self.generation):
-            policy.setup(store, self.generation, min_listing_id=MIN_LISTING_ID)
-        self.cutoff = policy.min_listing_id(store, self.generation)
+        cutoff_row = self.db.execute(
+            "SELECT value FROM metadata WHERE key=?",
+            (f"collection_policy_min_listing_id:{self.generation}",),
+        ).fetchone()
+        self.cutoff = int(cutoff_row[0]) if cutoff_row else MIN_LISTING_ID
         self.invoked = time.time()
         areas_json = json.dumps(self.areas)
         row = self.db.execute(
@@ -698,7 +644,6 @@ class Collector:
         self.tries = Counter()
         self.failed_in_a_row = 0
         self.retry = deque()
-        self._cached = (None, None, {})
 
     def _add_band_columns(self):
         """Rebuild band tables from before the area or box split, giving old bands each
@@ -1017,7 +962,7 @@ class Collector:
         ).fetchone()
         if old and old["response_id"] is not None and old["record_sha256"] == sha:
             if old["status"] in FINAL:
-                # A final record that has not changed needs no new observation.
+                # An unchanged final record keeps its earlier response_id and only bumps read and run.
                 self.db.execute(
                     "UPDATE graphql_search_ads SET read=?, run=? WHERE generation=? AND listing_id=?",
                     (fetched, self.run, self.generation, listing_id),
@@ -1249,335 +1194,9 @@ class Collector:
         ]
         self._run("buildings", ids, BUILDINGS_PER_REQUEST)
 
-    # Writing
-
-    def _record(self, response_id, item_id):
-        """The response row and the item's record in it; the latest response stays parsed."""
-        if self._cached[0] != response_id:
-            row = self.db.execute(
-                "SELECT * FROM graphql_search_responses WHERE id=?", (response_id,)
-            ).fetchone()
-            doc = json.loads(self.store.get_body(row["sha256"]))
-            items = {}
-            for value in (doc.get("data") or {}).values():
-                for item in value if isinstance(value, list) else []:
-                    if isinstance(item, dict) and item.get("id") is not None:
-                        items[str(item["id"])] = item
-            self._cached = (response_id, row, items)
-        _, row, items = self._cached
-        return row, items.get(str(item_id))
-
-    def _capture(self, response):
-        return {
-            "transport": "oxylabs",
-            "provider": json.loads(response["capture"]),
-            "graphql_search": {
-                "run": response["run"],
-                "response_id": response["id"],
-                "response_sha256": response["sha256"],
-                "query_url_sha256": response["query_sha256"],
-                "entries": response["entries"],
-            },
-        }
-
-    def _extracted(self, url, record, listing_id, building_id, response):
-        return {
-            "extraction_version": VERSION,
-            "url": url,
-            "links": history_links(record),
-            "graphql_search": {
-                "source": SOURCE,
-                "listing_id": str(listing_id),
-                "building_id": building_id,
-                "response_id": response["id"],
-                "run": self.run,
-            },
-        }
-
-    def _scope(self, url, what):
-        """Scope a URL for this region; the caller holds the transaction."""
-        self.db.execute(
-            "INSERT OR IGNORE INTO scope_urls VALUES(?,?,?)",
-            (self.generation, url, f"{SEARCH_VERSION} {self.region} {what}"),
-        )
-
-    def _record_listing(self, url, listing_id, building, record, response):
-        """Record an ad body at `url` in the steps a crawl takes for a listing page."""
-        g = self.generation
-        body = listing_body(listing_id, building, record)
-        data = self._extracted(url, record, listing_id, building["id"], response)
-        policy.annotate(self.store, g, data, body, url, persist=False)
-        digest = self.store.record(
-            g,
-            url,
-            200,
-            {},
-            body,
-            "application/json",
-            data,
-            fetched=response["fetched"],
-            capture=self._capture(response),
-        )
-        policy.annotate(self.store, g, data, body, url, body_hash=digest)
-
-    @staticmethod
-    def _building(building_id, slug):
-        page = f"https://streeteasy.com/building/{slug}" if slug else None
-        return {"id": building_id, "slug": slug, "page": page}
-
-    def _write_buildings(self, counts):
-        g = self.generation
-        rows = self.db.execute(
-            """SELECT * FROM graphql_search_buildings WHERE generation=?
-            AND response_id IS NOT NULL AND written_run IS NULL ORDER BY response_id""",
-            (g,),
-        ).fetchall()
-        for row in rows:
-            self._tick()
-            response, record = self._record(row["response_id"], row["building_id"])
-            url = self._building(row["building_id"], row["slug"])["page"]
-            if (
-                record is None
-                or not url
-                or canonical_url(url) != url
-                or kind_for(url) != "building"
-            ):
-                counts["buildings_without_page"] += 1
-            else:
-                body = building_body(row["building_id"], record)
-                with self.store._tx():
-                    self.store._enqueue(g, [{"url": url, "kind": "building"}])
-                    self._scope(url, "building")
-                    self.db.execute(
-                        "INSERT OR IGNORE INTO scope_buildings VALUES(?,?)", (g, url)
-                    )
-                self.store.record(
-                    g,
-                    url,
-                    200,
-                    {},
-                    body,
-                    "application/json",
-                    {
-                        "extraction_version": VERSION,
-                        "url": url,
-                        "links": [],
-                        "json": building_document(body),
-                    },
-                    fetched=response["fetched"],
-                    capture=self._capture(response),
-                )
-                counts["buildings_written"] += 1
-            with self.store._tx():
-                self.db.execute(
-                    "UPDATE graphql_search_buildings SET written_run=? WHERE generation=? AND building_id=?",
-                    (self.run, g, row["building_id"]),
-                )
-
-    def _write_units(self, counts):
-        """Record each unit from its latest ad, whose record its page shows."""
-        g = self.generation
-        rows = self.db.execute(
-            """SELECT a.listing_id, a.building_id, a.response_id, b.slug,
-            b.building_id IS NOT NULL AS building_read
-            FROM graphql_search_ads a LEFT JOIN graphql_search_buildings b
-            ON b.generation=a.generation AND b.building_id=a.building_id
-            WHERE a.generation=? AND a.latest_id=a.listing_id AND a.response_id IS NOT NULL
-            AND a.unit_written IS NULL ORDER BY a.response_id""",
-            (g,),
-        ).fetchall()
-        for row in rows:
-            self._tick()
-            if row["building_id"] is not None and not row["building_read"]:
-                counts["units_waiting_for_building"] += 1
-                continue
-            response, record = self._record(row["response_id"], row["listing_id"])
-            building = self._building(row["building_id"], row["slug"])
-            unit = _unit_route(canonical_link(building, record)) if record else None
-            if unit is None:
-                counts["units_without_page"] += 1
-            else:
-                with self.store._tx():
-                    self.store._enqueue(g, [{"url": unit, "kind": "listing"}])
-                    self._scope(unit, "unit")
-                self._record_listing(
-                    unit, row["listing_id"], building, record, response
-                )
-                counts["units_written"] += 1
-            with self.store._tx():
-                self.db.execute(
-                    "UPDATE graphql_search_ads SET unit_written=? WHERE generation=? AND listing_id=?",
-                    (self.run, g, row["listing_id"]),
-                )
-
-    def _write_ads(self, counts):
-        """Record, supersede, exclude or mark as a gap each ad not yet written."""
-        g = self.generation
-        rows = self.db.execute(
-            """SELECT a.listing_id, a.building_id, a.response_id, a.latest_id, b.slug,
-            b.building_id IS NOT NULL AS building_read,
-            l.listing_id AS latest_row, l.latest_id AS latest_latest,
-            l.response_id AS latest_response, l.unit_written AS latest_unit_written
-            FROM graphql_search_ads a
-            LEFT JOIN graphql_search_buildings b
-              ON b.generation=a.generation AND b.building_id=a.building_id
-            LEFT JOIN graphql_search_ads l
-              ON l.generation=a.generation AND l.listing_id=a.latest_id
-            LEFT JOIN frontier f
-              ON f.generation=a.generation AND f.url='https://streeteasy.com/rental/'||a.listing_id
-            WHERE a.generation=? AND (a.written_run IS NULL OR f.state='pending')
-            ORDER BY a.response_id, a.listing_id""",
-            (g,),
-        ).fetchall()
-        for row in rows:
-            self._tick()
-            latest = row["latest_id"]
-            if (
-                latest is not None
-                and latest >= self.cutoff
-                and row["latest_row"] is None
-            ):
-                counts["ads_waiting_for_latest"] += 1
-                continue
-            if (
-                row["latest_row"] is not None
-                and row["latest_latest"] == row["latest_row"]
-                and row["latest_response"] is not None
-                and row["latest_unit_written"] is None
-            ):
-                counts["ads_waiting_for_unit"] += 1
-                continue
-            if row["response_id"] is not None and row["building_id"] is not None:
-                if not row["building_read"]:
-                    counts["ads_waiting_for_building"] += 1
-                    continue
-            url = f"https://streeteasy.com/rental/{row['listing_id']}"
-            with self.store._tx():
-                self.store._enqueue(g, [{"url": url, "kind": "listing"}])
-                self._scope(url, "follow-up read")
-                reason = policy.exclusion_reason(self.store, g, url)
-                if reason:
-                    policy.exclude(self.store, g, url, reason)
-                    action = "excluded"
-                elif row["response_id"] is None:
-                    action = "gap"
-                else:
-                    frontier = self.db.execute(
-                        "SELECT * FROM frontier WHERE generation=? AND url=?", (g, url)
-                    ).fetchone()
-                    superseded = policy.reuse_unit_capture(self.store, g, frontier)
-                    action = "superseded" if superseded else "record"
-            if action == "gap":
-                self.store.record_gap(
-                    g,
-                    url,
-                    None,
-                    {},
-                    "API gave no record",
-                    capture={
-                        "transport": "oxylabs",
-                        "graphql_search": {"run": self.run},
-                    },
-                )
-            elif action == "record":
-                response, record = self._record(row["response_id"], row["listing_id"])
-                building = self._building(row["building_id"], row["slug"])
-                self._record_listing(url, row["listing_id"], building, record, response)
-            counts["ads_" + action] += 1
-            with self.store._tx():
-                self.db.execute(
-                    "UPDATE graphql_search_ads SET written_run=? WHERE generation=? AND listing_id=?",
-                    (self.run, g, row["listing_id"]),
-                )
-
-    def _close_scope(self, counts):
-        """Exclude scoped ads below the cutoff and count the rest the run has not read."""
-        g = self.generation
-        rows = self.db.execute(
-            """SELECT s.url FROM scope_urls s LEFT JOIN frontier f USING(generation,url)
-            WHERE s.generation=? AND f.url IS NULL
-            AND s.url LIKE 'https://streeteasy.com/rental/%'""",
-            (g,),
-        ).fetchall()
-        for (url,) in rows:
-            self._tick()
-            key = listing_key(url)
-            ad = int(key.split(":")[1]) if key else None
-            if ad is not None and ad < self.cutoff:
-                with self.store._tx():
-                    self.store._enqueue(g, [{"url": url, "kind": "listing"}])
-                    policy.exclude(self.store, g, url, "before_min_listing_id")
-                counts["scoped_ads_before_cutoff"] += 1
-            else:
-                counts["scoped_ads_unread"] += 1
-
-    @contextmanager
-    def _batched(self):
-        """Hold a transaction open over the write phase, and commit it every WRITE_BATCH rows.
-
-        While the batch is open, each store._tx block runs as a savepoint. When a step fails,
-        its savepoint undoes that step alone. When an error leaves the phase, the open batch
-        rolls back, and the next run writes its rows again.
-        """
-        db = self.db
-
-        @contextmanager
-        def savepoint():
-            db.execute("SAVEPOINT step")
-            try:
-                yield
-            except BaseException:
-                # After a full disk or an I/O error, SQLite rolls back the whole transaction
-                # itself, and the savepoint is gone.
-                if db.in_transaction:
-                    db.execute("ROLLBACK TO step")
-                    db.execute("RELEASE step")
-                raise
-            db.execute("RELEASE step")
-
-        db.execute("BEGIN IMMEDIATE")
-        self.store._tx, self._rows = savepoint, 0
-        try:
-            yield
-        except BaseException:
-            db.rollback()
-            raise
-        else:
-            db.commit()
-        finally:
-            del self.store._tx
-
-    def _tick(self):
-        """Count a row of the write phase, and commit the batch at every WRITE_BATCH rows."""
-        self._rows += 1
-        if self._rows % WRITE_BATCH == 0:
-            self.db.commit()
-            self.db.execute("BEGIN IMMEDIATE")
-
-    def write(self):
-        """Write what the run has read into the archive, with no requests."""
-        counts = Counter()
-        with self._batched():
-            self._write_buildings(counts)
-            with self.store._tx():
-                self.db.execute(
-                    """INSERT OR IGNORE INTO scope_urls SELECT ?, 'https://streeteasy.com/rental/'
-                    || listing_id, ? FROM graphql_search_hits WHERE run=?""",
-                    (
-                        self.generation,
-                        f"{SEARCH_VERSION} {self.region} area search",
-                        self.run,
-                    ),
-                )
-            self._write_units(counts)
-            self._write_ads(counts)
-            self._close_scope(counts)
-        self._cached = (None, None, {})
-        return dict(sorted(counts.items()))
-
     # The whole run
 
-    def report(self, writes, stopped):
+    def report(self, stopped):
         g, run = self.generation, self.run
         tree = self.tree()
         calls = dict(
@@ -1636,7 +1255,6 @@ class Collector:
             },
             "ads_read_this_run": statuses,
             "buildings": {"known": buildings[0], "no_record": buildings[1]},
-            "write": writes,
         }
 
     def collect(self):
@@ -1647,8 +1265,7 @@ class Collector:
             self.read_buildings()
         except (Stop, Budget) as exc:
             stopped = exc
-        writes = self.write()
-        report = self.report(writes, stopped)
+        report = self.report(stopped)
         with self.store._tx():
             self.db.execute(
                 "UPDATE graphql_search_runs SET report=?, finished=? WHERE id=?",
