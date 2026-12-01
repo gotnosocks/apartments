@@ -16,7 +16,6 @@ never mixes files from two publishes.
 from __future__ import annotations
 
 import datetime as dt
-import hashlib
 import json
 import math
 import threading
@@ -26,6 +25,7 @@ from pathlib import Path
 import duckdb
 from markupsafe import Markup, escape
 
+from . import diagnostics_store
 from .charts import embed_json
 
 FOLDER = "diagnostics"
@@ -574,11 +574,21 @@ class Table:
         history_path: Path,
         meta: dict,
         stamp: tuple | None = None,
+        *,
+        store: diagnostics_store.DiagnosticsStore | None = None,
     ):
         self.ads_path = ads_path
         self.history_path = history_path
         self.meta = meta
         self.stamp = stamp
+        self._store = store
+        self._closed = False
+        if store is not None:
+            self._lock = store.lock
+            self._connection = store.connection
+            self.ad_columns = list(store.ad_types)
+            self.history_columns = list(store.history_types)
+            return
         self._lock = threading.Lock()
         self._connection = duckdb.connect()
         self._connection.execute("SET threads = 1")
@@ -602,9 +612,19 @@ class Table:
             ).description
         ]
 
+    @property
+    def is_closed(self) -> bool:
+        if self._store is not None:
+            return self._store.closed
+        return self._closed
+
     def close(self) -> None:
+        if self._store is not None:
+            return
         with self._lock:
-            self._connection.close()
+            if not self._closed:
+                self._closed = True
+                self._connection.close()
 
     def _rows(self, sql: str, params: list) -> list[dict]:
         with self._lock:
@@ -863,33 +883,11 @@ def about_summary(meta: dict) -> dict:
 
 _open: dict[tuple, Table] = {}
 _open_lock = threading.Lock()
-_refused: set[tuple] = set()
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def expected_sha(meta: dict, stem: str, filename: str) -> str | None:
     """The sha256 recorded in `meta` for `filename` (`ads.parquet` or `ads`)."""
-    shas = meta.get("sha256")
-    if isinstance(shas, dict):
-        found = shas.get(filename) or shas.get(stem)
-        if isinstance(found, str):
-            return found
-    direct = meta.get(f"{stem}_sha256")
-    if isinstance(direct, str):
-        return direct
-    files = meta.get("files")
-    if isinstance(files, dict):
-        found = files.get(filename) or files.get(stem)
-        if isinstance(found, str):
-            return found
-    return None
+    return diagnostics_store.expected_sha(meta, stem, filename)
 
 
 def load(root: Path) -> Table | None:
@@ -917,28 +915,18 @@ def load(root: Path) -> Table | None:
     )
     with _open_lock:
         found = _open.get(stamp)
-        if found is not None:
+        if found is not None and not found.is_closed:
             return found
-        refused = Refused(
-            "The published diagnostics do not match their record, so they are not "
-            "shown until the next publish."
-        )
-        if stamp in _refused:
-            raise refused
         try:
-            meta = json.loads(meta_path.read_text())
-        except (OSError, ValueError):
+            store = diagnostics_store.open_store(Path(root), ("ads", "history"))
+        except diagnostics_store.Refused as refused:
+            raise Refused(str(refused)) from refused
+        if store is None:
             return None
-        if not isinstance(meta, dict):
-            return None
-        ads_ok = expected_sha(meta, "ads", ADS_TABLE) == _sha256(ads_path)
-        hist_ok = expected_sha(meta, "history", HISTORY_TABLE) == _sha256(history_path)
-        if not (ads_ok and hist_ok):
-            _refused.clear()
-            _refused.add(stamp)
-            raise refused
         for old in _open.values():
             old.close()
         _open.clear()
-        found = _open[stamp] = Table(ads_path, history_path, meta, stamp=stamp)
+        found = _open[stamp] = Table(
+            ads_path, history_path, store.meta, stamp=stamp, store=store
+        )
         return found

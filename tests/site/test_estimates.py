@@ -209,6 +209,56 @@ def test_load_reads_a_new_publish(tmp_path, write_estimates, estimate_row):
     assert second.count(estimates.Choice()) == 1
 
 
+def test_load_closes_replaced_connection_on_republish(
+    tmp_path, monkeypatch, write_estimates, estimate_row
+):
+    class ConnSpy:
+        def __init__(self, inner):
+            self._inner = inner
+            self.close_calls = 0
+
+        def close(self):
+            self.close_calls += 1
+            self._inner.close()
+
+        def __getattr__(self, name):
+            return getattr(self._inner, name)
+
+    monkeypatch.setattr(estimates, "_open", {})
+    monkeypatch.setattr(estimates, "_refused", set())
+    conns: list[ConnSpy] = []
+    real_connect = estimates.duckdb.connect
+
+    def spy_connect(*args, **kwargs):
+        proxy = ConnSpy(real_connect(*args, **kwargs))
+        conns.append(proxy)
+        return proxy
+
+    root = tmp_path / "site"
+    write_estimates(root)
+    monkeypatch.setattr(estimates.duckdb, "connect", spy_connect)
+    first = estimates.load(root)
+    assert first is not None and len(conns) == 1
+    assert conns[0].close_calls == 0
+
+    monkeypatch.setattr(estimates.duckdb, "connect", real_connect)
+    write_estimates(
+        root,
+        [
+            estimate_row(
+                "9", "z", "market", "b", "", "", 1.0, "2026-11-09", 1.0, 1.0, 0.5, 0
+            )
+        ],
+    )
+    monkeypatch.setattr(estimates.duckdb, "connect", spy_connect)
+    second = estimates.load(root)
+    assert second is not None and second is not first
+    assert len(conns) == 2
+    assert conns[0].close_calls == 1
+    assert conns[1].close_calls == 0
+    second.close()
+
+
 def test_areas_by_value_name_and_borough():
     hoods = {"chelsea": 3, "west-village": 1, "Williamsburg": 2}
     assert estimates.areas("Chelsea", hoods) == ["chelsea"]

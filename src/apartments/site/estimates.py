@@ -286,6 +286,7 @@ class Table:
     def __init__(self, path: Path, meta: dict):
         self.path, self.meta = path, meta
         self._lock = threading.Lock()
+        self._closed = False
         self._connection = duckdb.connect()
         self._connection.execute("SET threads = 1")
         self._connection.execute("SET memory_limit = '256MB'")
@@ -296,6 +297,12 @@ class Table:
         described = self._connection.execute("SELECT * FROM estimates LIMIT 0")
         self.columns = [d[0] for d in described.description]
         self._hoods = None
+
+    def close(self) -> None:
+        with self._lock:
+            if not self._closed:
+                self._closed = True
+                self._connection.close()
 
     def _rows(self, sql: str, params: list) -> list[dict]:
         with self._lock:
@@ -460,9 +467,12 @@ def load(root: Path) -> Table | None:
             _refused.clear()
             _refused.add(stamp)
             raise refused
+        new_table = Table(path, meta)
+        for old in _open.values():
+            old.close()
         _open.clear()
-        found = _open[stamp] = Table(path, meta)
-        return found
+        _open[stamp] = new_table
+        return new_table
 
 
 def held_out(meta: dict) -> dict | None:

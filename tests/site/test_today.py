@@ -203,3 +203,44 @@ def test_parse_query():
     }
     assert today.parse_query("10 Bank St") == {"text": "10 Bank St"}
     assert today.unit_key("#6-B") == "6b"
+
+
+def test_load_closes_replaced_connection_on_republish(tmp_path, monkeypatch):
+    class ConnSpy:
+        def __init__(self, inner):
+            self._inner = inner
+            self.close_calls = 0
+
+        def close(self):
+            self.close_calls += 1
+            self._inner.close()
+
+        def __getattr__(self, name):
+            return getattr(self._inner, name)
+
+    monkeypatch.setattr(today, "_open", {})
+    monkeypatch.setattr(today, "_refused", set())
+    conns: list[ConnSpy] = []
+    real_connect = today.duckdb.connect
+
+    def spy_connect(*args, **kwargs):
+        proxy = ConnSpy(real_connect(*args, **kwargs))
+        conns.append(proxy)
+        return proxy
+
+    root = tmp_path / "site"
+    write(root)
+    monkeypatch.setattr(today.duckdb, "connect", spy_connect)
+    first = today.load(root)
+    assert first is not None and len(conns) == 1
+    assert conns[0].close_calls == 0
+
+    monkeypatch.setattr(today.duckdb, "connect", real_connect)
+    write(root, rows=ROWS[:2])
+    monkeypatch.setattr(today.duckdb, "connect", spy_connect)
+    second = today.load(root)
+    assert second is not None and second is not first
+    assert len(conns) == 2
+    assert conns[0].close_calls == 1
+    assert conns[1].close_calls == 0
+    second.close()

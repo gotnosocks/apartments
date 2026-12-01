@@ -31,9 +31,7 @@ from __future__ import annotations
 import csv
 import dataclasses
 import datetime as dt
-import hashlib
 import io
-import json
 import logging
 import math
 import re
@@ -46,7 +44,7 @@ import duckdb
 from flask import Flask, Response, abort, render_template, request, url_for
 from markupsafe import Markup, escape
 
-from . import boroughs, charts, facts, tags
+from . import boroughs, charts, diagnostics_store, facts, tags
 from .deals import LISTING, hood_label
 
 log = logging.getLogger("apartments.site.workbench")
@@ -1044,68 +1042,84 @@ def building_history_scatter(rows: list[dict]) -> Markup:
 class Diagnostics:
     """Read-only DuckDB views and query methods over a `diagnostics/` folder."""
 
-    def __init__(self, folder: Path, meta: dict):
+    def __init__(
+        self,
+        folder: Path,
+        meta: dict,
+        *,
+        store: diagnostics_store.DiagnosticsStore | None = None,
+    ):
         self.folder = folder
         self.meta = meta
-        self._lock = threading.Lock()
-        self._connection = duckdb.connect()
-        self._connection.execute("SET threads = 1")
-        self._connection.execute("SET memory_limit = '256MB'")
-
-        for name in FILES:
-            quoted = str((folder / f"{name}.parquet").resolve()).replace("'", "''")
-            self._connection.execute(
-                f"CREATE VIEW {name}_raw AS SELECT * FROM read_parquet('{quoted}')"
-            )
-
-        # Normalize `flags` on `ads` if a fixture wrote strings instead of VARCHAR[].
-        ad_desc = self._connection.execute("DESCRIBE ads_raw").fetchall()
-        raw_ad_types = {row[0]: str(row[1]) for row in ad_desc}
-        flag_type = raw_ad_types.get("flags", "").upper()
-        if "[]" in flag_type or "LIST" in flag_type:
-            self._connection.execute("CREATE VIEW ads AS SELECT * FROM ads_raw")
-        elif "VARCHAR" in flag_type:
-            self._connection.execute(
-                "CREATE VIEW ads AS SELECT * REPLACE ("
-                "CASE WHEN flags IS NULL OR trim(flags) = '' THEN []::VARCHAR[] "
-                "WHEN starts_with(trim(flags), '[') "
-                "THEN from_json(flags, '[\"VARCHAR\"]') "
-                "ELSE list_filter(string_split(flags, ','), x -> x <> '') END AS flags"
-                ") FROM ads_raw"
-            )
+        self._store = store
+        self._closed = False
+        if store is not None:
+            self._lock = store.lock
+            self._connection = store.connection
+            self.ad_types = dict(store.ad_types)
+            self.building_types = dict(store.building_types)
+            self.history_types = dict(store.history_types)
         else:
-            self._connection.execute(
-                "CREATE VIEW ads AS SELECT *, []::VARCHAR[] AS flags FROM ads_raw"
+            self._lock = threading.Lock()
+            self._connection = duckdb.connect()
+            self._connection.execute("SET threads = 1")
+            self._connection.execute("SET memory_limit = '256MB'")
+
+            for name in FILES:
+                quoted = str((folder / f"{name}.parquet").resolve()).replace("'", "''")
+                self._connection.execute(
+                    f"CREATE VIEW {name}_raw AS SELECT * FROM read_parquet('{quoted}')"
+                )
+
+            # Normalize `flags` on `ads` if a fixture wrote strings instead of VARCHAR[].
+            ad_desc = self._connection.execute("DESCRIBE ads_raw").fetchall()
+            raw_ad_types = {row[0]: str(row[1]) for row in ad_desc}
+            flag_type = raw_ad_types.get("flags", "").upper()
+            if "[]" in flag_type or "LIST" in flag_type:
+                self._connection.execute("CREATE VIEW ads AS SELECT * FROM ads_raw")
+            elif "VARCHAR" in flag_type:
+                self._connection.execute(
+                    "CREATE VIEW ads AS SELECT * REPLACE ("
+                    "CASE WHEN flags IS NULL OR trim(flags) = '' THEN []::VARCHAR[] "
+                    "WHEN starts_with(trim(flags), '[') "
+                    "THEN from_json(flags, '[\"VARCHAR\"]') "
+                    "ELSE list_filter(string_split(flags, ','), x -> x <> '') END AS flags"
+                    ") FROM ads_raw"
+                )
+            else:
+                self._connection.execute(
+                    "CREATE VIEW ads AS SELECT *, []::VARCHAR[] AS flags FROM ads_raw"
+                )
+
+            bld_desc = self._connection.execute("DESCRIBE buildings_raw").fetchall()
+            raw_bld_types = {row[0]: str(row[1]) for row in bld_desc}
+            extra_bld = []
+            if "zone" not in raw_bld_types:
+                extra_bld.append("NULL::VARCHAR AS zone")
+            if "level" not in raw_bld_types:
+                extra_bld.append("NULL::DOUBLE AS level")
+            if "level_sd" not in raw_bld_types:
+                extra_bld.append("NULL::DOUBLE AS level_sd")
+            bld_select = (
+                "SELECT *, " + ", ".join(extra_bld) + " FROM buildings_raw"
+                if extra_bld
+                else "SELECT * FROM buildings_raw"
             )
+            self._connection.execute(f"CREATE VIEW buildings AS {bld_select}")
+            self._connection.execute("CREATE VIEW history AS SELECT * FROM history_raw")
 
-        bld_desc = self._connection.execute("DESCRIBE buildings_raw").fetchall()
-        raw_bld_types = {row[0]: str(row[1]) for row in bld_desc}
-        extra_bld = []
-        if "zone" not in raw_bld_types:
-            extra_bld.append("NULL::VARCHAR AS zone")
-        if "level" not in raw_bld_types:
-            extra_bld.append("NULL::DOUBLE AS level")
-        if "level_sd" not in raw_bld_types:
-            extra_bld.append("NULL::DOUBLE AS level_sd")
-        bld_select = (
-            "SELECT *, " + ", ".join(extra_bld) + " FROM buildings_raw"
-            if extra_bld
-            else "SELECT * FROM buildings_raw"
-        )
-        self._connection.execute(f"CREATE VIEW buildings AS {bld_select}")
-        self._connection.execute("CREATE VIEW history AS SELECT * FROM history_raw")
-
-        self.ad_types = {
-            r[0]: str(r[1]) for r in self._connection.execute("DESCRIBE ads").fetchall()
-        }
-        self.building_types = {
-            r[0]: str(r[1])
-            for r in self._connection.execute("DESCRIBE buildings").fetchall()
-        }
-        self.history_types = {
-            r[0]: str(r[1])
-            for r in self._connection.execute("DESCRIBE history").fetchall()
-        }
+            self.ad_types = {
+                r[0]: str(r[1])
+                for r in self._connection.execute("DESCRIBE ads").fetchall()
+            }
+            self.building_types = {
+                r[0]: str(r[1])
+                for r in self._connection.execute("DESCRIBE buildings").fetchall()
+            }
+            self.history_types = {
+                r[0]: str(r[1])
+                for r in self._connection.execute("DESCRIBE history").fetchall()
+            }
 
         self.features: list[dict] = []
         self.features_by_name: dict[str, dict] = {}
@@ -1145,9 +1159,19 @@ class Diagnostics:
         self._building_hoods: dict[str, int] | None = None
         self._valid_flags: set[str] | None = None
 
+    @property
+    def is_closed(self) -> bool:
+        if self._store is not None:
+            return self._store.closed
+        return self._closed
+
     def close(self) -> None:
+        if self._store is not None:
+            return
         with self._lock:
-            self._connection.close()
+            if not self._closed:
+                self._closed = True
+                self._connection.close()
 
     def _rows(self, sql: str, params: list | tuple = ()) -> list[dict]:
         with self._lock:
@@ -2260,33 +2284,6 @@ class Diagnostics:
 
 _open: dict[tuple, Diagnostics] = {}
 _open_lock = threading.Lock()
-_refused: set[tuple] = set()
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def _expected_sha(meta: dict, stem: str) -> str | None:
-    """Read the expected SHA-256 for `<stem>.parquet` from `meta.json`."""
-    sha_map = meta.get("sha256")
-    if isinstance(sha_map, dict):
-        val = sha_map.get(stem) or sha_map.get(f"{stem}.parquet")
-        if isinstance(val, str) and val:
-            return val
-    direct = meta.get(f"{stem}_sha256")
-    if isinstance(direct, str) and direct:
-        return direct
-    files_map = meta.get("files")
-    if isinstance(files_map, dict):
-        val = files_map.get(f"{stem}.parquet") or files_map.get(stem)
-        if isinstance(val, str) and val:
-            return val
-    return None
 
 
 def load(root: Path) -> Diagnostics | None:
@@ -2316,30 +2313,18 @@ def load(root: Path) -> Diagnostics | None:
     )
     with _open_lock:
         found = _open.get(stamp)
-        if found is not None:
+        if found is not None and not found.is_closed:
             return found
-        refused = Refused(
-            "The published diagnostics do not match their record, so they are not "
-            "shown until the next publish."
-        )
-        if stamp in _refused:
-            raise refused
         try:
-            meta = json.loads(meta_path.read_text())
-        except (OSError, ValueError):
+            store = diagnostics_store.open_store(Path(root), FILES)
+        except diagnostics_store.Refused as refused:
+            raise Refused(str(refused)) from refused
+        if store is None:
             return None
-        if not isinstance(meta, dict):
-            return None
-        for stem, path in paths.items():
-            expected = _expected_sha(meta, stem)
-            if not expected or expected != _sha256(path):
-                _refused.clear()
-                _refused.add(stamp)
-                raise refused
         for old in _open.values():
             old.close()
         _open.clear()
-        found = _open[stamp] = Diagnostics(folder, meta)
+        found = _open[stamp] = Diagnostics(folder, store.meta, store=store)
         return found
 
 
