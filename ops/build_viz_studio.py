@@ -163,25 +163,26 @@ def build_coastline_paths(bjson: list[dict]) -> dict[str, list[str]]:
 def _points_in_ring(
     xs: np.ndarray, ys: np.ndarray, ring: list[list[float]]
 ) -> np.ndarray:
-    """Vectorized ray-casting point-in-ring test."""
+    """Chunked vectorized ray-casting point-in-ring test (~4 MB peak RAM)."""
     poly = np.asarray(ring, dtype=float)
     poly_next = np.roll(poly, -1, axis=0)
     x1, y1 = poly[:, 0], poly[:, 1]
     x2, y2 = poly_next[:, 0], poly_next[:, 1]
-    # Bounding box pre-filter
     xmin, xmax = float(poly[:, 0].min()), float(poly[:, 0].max())
     ymin, ymax = float(poly[:, 1].min()), float(poly[:, 1].max())
-    cand = (xs >= xmin) & (xs <= xmax) & (ys >= ymin) & (ys <= ymax)
+    cand_idx = np.flatnonzero((xs >= xmin) & (xs <= xmax) & (ys >= ymin) & (ys <= ymax))
     inside = np.zeros(len(xs), dtype=bool)
-    if not cand.any():
+    if not len(cand_idx):
         return inside
-    cx, cy = xs[cand][:, None], ys[cand][:, None]
-    cond = (y1[None, :] > cy) != (y2[None, :] > cy)
-    xint = (x2[None, :] - x1[None, :]) * (cy - y1[None, :]) / (
-        y2[None, :] - y1[None, :] + 1e-18
-    ) + x1[None, :]
-    crossings = cond & (cx < xint)
-    inside[cand] = (crossings.sum(axis=1) % 2) == 1
+    chunk = max(128, 3_000_000 // max(1, len(x1)))
+    for start in range(0, len(cand_idx), chunk):
+        sl = cand_idx[start : start + chunk]
+        cx, cy = xs[sl][:, None], ys[sl][:, None]
+        cond = (y1[None, :] > cy) != (y2[None, :] > cy)
+        xint = (x2[None, :] - x1[None, :]) * (cy - y1[None, :]) / (
+            y2[None, :] - y1[None, :] + 1e-18
+        ) + x1[None, :]
+        inside[sl] = ((cond & (cx < xint)).sum(axis=1) % 2) == 1
     return inside
 
 

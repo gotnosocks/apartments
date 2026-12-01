@@ -51,6 +51,7 @@ Supported variant tokens (all strictly leak-free):
 from __future__ import annotations
 
 import dataclasses
+import math
 import sys
 from pathlib import Path
 
@@ -185,6 +186,8 @@ ALL_TOKENS = (
     "mark_townhouse",
     "five_zones",
     "mbq_zones",
+    "st_surface",
+    "bed_spatial",
     *BLD_STEP_TOKENS,
 )
 
@@ -575,6 +578,152 @@ def apply_mbq_zones(
         whitened_zones.MBQ_ZONE_BORO,
         registry=registry,
     )
+
+
+ST_SURFACE_SPATIAL_MODES = 10
+ST_SURFACE_TIME_MODES = 6
+ST_SURFACE_AMP = 0.08  # ~8% SD intra-borough neighborhood drift over a decade
+ST_SURFACE_LS_YR = 2.0
+BED_SPATIAL_MODES = 10
+BED_SPATIAL_AMP = 0.06  # ~6% SD spatial variation in bed-group premiums
+
+
+def _coarse_zone_spatial_modes(
+    d: Design, train: np.ndarray, max_modes: int
+) -> list[tuple[str, np.ndarray, np.ndarray, np.ndarray]]:
+    """Top `max_modes` highest-variance HSGP spatial modes per zone, centered against each
+    zone's training-row mean so borough intercepts and `seg:zone:*` paths stay orthogonal.
+    Returns `(zone_name, row_mask, weighted_row_basis, norm_sds)`."""
+    out = []
+    site = np.asarray(d.site, int)
+    tr = np.asarray(train, bool)
+    for s in d.surfaces:
+        sd = np.asarray(s["sd"], float)
+        basis = np.asarray(s["basis"], float)
+        k = min(max_modes, len(sd))
+        if k == 0:
+            continue
+        top = np.argsort(sd)[::-1][:k]
+        top.sort()
+        first, n_sites = int(s["first"]), int(s["sites"])
+        in_zone = (site >= first) & (site < first + n_sites)
+        if not (in_zone & tr).any():
+            continue
+        local_site = site[in_zone] - first
+        B_row = basis[local_site][:, top]
+        sd_top = sd[top]
+        # Normalize spectral weights so sum(sd_norm^2) = 1 (prior variance controlled by amp).
+        sd_norm = sd_top / max(math.sqrt(float(np.sum(sd_top**2))), 1e-12)
+        tr_in = tr[in_zone]
+        B_centered = B_row - B_row[tr_in].mean(axis=0, keepdims=True)
+        out.append((str(s["name"]), in_zone, B_centered, sd_norm))
+    return out
+
+
+def st_surface_paths(
+    d: Design,
+    train: np.ndarray,
+    *,
+    max_spatial: int = ST_SURFACE_SPATIAL_MODES,
+    max_time: int = ST_SURFACE_TIME_MODES,
+    amp: float = ST_SURFACE_AMP,
+    ls_yr: float = ST_SURFACE_LS_YR,
+) -> Design:
+    """Separable tensor-product spatiotemporal HSGP `F_st(s, t)` inside `d.x`.
+
+    Combines each borough's top `max_spatial` centered HSGP modes with the top `max_time`
+    Matérn-3/2 temporal eigenmodes anchored at `2024-01-01 = 0`. Gives joint Bayesian
+    posterior draws of intra-borough neighborhood rent evolution across 2014-2026 with zero
+    extra GP hyperparameters or sampler steps.
+    """
+    q = drift_building_phase_segment.quarter_starts(d)
+    knots = np.asarray((q - pd.Timestamp(d.start)).days, float) / (
+        drift_building_phase_segment.YEAR_DAYS
+    )
+    t_yr = (q - drift_building_phase_segment.REFERENCE).days.to_numpy(float) / (
+        drift_building_phase_segment.YEAR_DAYS
+    )
+    ref_idx = int(np.argmin(np.abs(t_yr)))
+    r = np.abs(t_yr[:, None] - t_yr[None, :])
+    u = math.sqrt(3.0) * r / ls_yr
+    K = (1.0 + u) * np.exp(-u)
+    k_ref = K[:, ref_idx]
+    K_cond = K - np.outer(k_ref, k_ref) / max(float(K[ref_idx, ref_idx]), 1e-12)
+    K_cond = 0.5 * (K_cond + K_cond.T)
+    evals, evecs = np.linalg.eigh(K_cond)
+    order = np.argsort(evals)[::-1]
+    evals, evecs = evals[order], evecs[:, order]
+    pos = evals > 1e-8
+    kt = min(max_time, int(pos.sum()))
+    if kt == 0:
+        return d
+    H = drift_building_phase_segment.hat_weights(years(d), knots)
+    # (N, kt) temporal basis scaled by sqrt(eval_m)
+    T_row = (H @ evecs[:, :kt]) * np.sqrt(evals[:kt])[None, :]
+
+    cols: list[str] = []
+    blocks: list[np.ndarray] = []
+    n_rows = len(d.y)
+    scale_fac = amp / SEG_LR_PRIOR_SD
+    for zname, in_zone, B_c, sd_norm in _coarse_zone_spatial_modes(
+        d, train, max_spatial
+    ):
+        ks = B_c.shape[1]
+        T_z = T_row[in_zone]  # (n_z, kt)
+        # Tensor product (n_z, ks * kt) scaled by sd_norm * scale_fac
+        mat_z = (
+            (B_c * (sd_norm * scale_fac)[None, :])[:, :, None] * T_z[:, None, :]
+        ).reshape(len(T_z), ks * kt)
+        full = np.zeros((n_rows, ks * kt), dtype=float)
+        full[in_zone] = mat_z
+        blocks.append(full)
+        cols.extend(
+            f"st:{zname}:s{j:02d}:t{m:02d}" for j in range(ks) for m in range(kt)
+        )
+    if not cols:
+        return d
+    return append(d, cols, np.hstack(blocks))
+
+
+def bed_spatial_paths(
+    d: Design,
+    train: np.ndarray,
+    *,
+    max_spatial: int = BED_SPATIAL_MODES,
+    amp: float = BED_SPATIAL_AMP,
+) -> Design:
+    """Bedroom-stratified spatial surfaces `F_bed(s, group)` relative to 1-bedrooms.
+
+    Allows Studio, 2BR, and 3+BR spatial rent gradients to differ within each borough
+    (e.g., family-sized 3BR premiums in Park Slope/UWS vs studio premiums in FiDi/Midtown),
+    centered against `level:{boro}:{bgrp}` with zero extra sampler steps.
+    """
+    grp = np.asarray(d.group, int)
+    contrasts = (("studio", 0), ("2br", 2), ("3br+", 3))
+    cols: list[str] = []
+    blocks: list[np.ndarray] = []
+    n_rows = len(d.y)
+    tr = np.asarray(train, bool)
+    scale_fac = amp / SEG_LR_PRIOR_SD
+    for zname, in_zone, B_c, sd_norm in _coarse_zone_spatial_modes(
+        d, train, max_spatial
+    ):
+        ks = B_c.shape[1]
+        grp_z = grp[in_zone]
+        tr_z = tr[in_zone]
+        for bname, gcode in contrasts:
+            in_bg = grp_z == gcode
+            if not (in_bg & tr_z).any():
+                continue
+            B_bg = B_c[in_bg] - B_c[in_bg & tr_z].mean(axis=0, keepdims=True)
+            full = np.zeros((n_rows, ks), dtype=float)
+            row_idx = np.flatnonzero(in_zone)[in_bg]
+            full[row_idx] = B_bg * (sd_norm * scale_fac)[None, :]
+            blocks.append(full)
+            cols.extend(f"bedsp:{zname}:{bname}:s{j:02d}" for j in range(ks))
+    if not cols:
+        return d
+    return append(d, cols, np.hstack(blocks))
 
 
 def apply_spatial_trunc(d: Design, per_zone: int) -> Design:
@@ -1644,6 +1793,12 @@ def design(
         d = lowrank_segment_paths(d, additive=True, max_modes=12)
     elif "seg_lr16" in tok:
         d = lowrank_segment_paths(d, additive=False, max_modes=16)
+
+    # 7. Spatiotemporal evolution F_st(s, t) and bedroom-stratified spatial surfaces F_bed(s, g)
+    if "st_surface" in tok:
+        d = st_surface_paths(d, train)
+    if "bed_spatial" in tok:
+        d = bed_spatial_paths(d, train)
     return d
 
 
