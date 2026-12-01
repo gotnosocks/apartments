@@ -5,23 +5,28 @@ import math
 import re
 import urllib.parse
 
+import pyarrow.parquet as pq
 import pytest
 import requests
 
-from apartments import graphql_listing
-from apartments.graphql_listing import api_document, parse_capture
+from streeteasy_archive import collection_policy as policy
+from streeteasy_archive import graphql_export as ge
 from streeteasy_archive import graphql_search as gs
 from streeteasy_archive.graphql_search import Budget, Client, Collector, Stop
 from streeteasy_archive.store import ArchiveStore
 
 SLUG = "demo-500-west-43-street-new_york"
-BUILDING_PAGE = f"https://streeteasy.com/building/{SLUG}"
-UNIT_12B = f"{BUILDING_PAGE}/12b"
-UNIT_4A = f"{BUILDING_PAGE}/4a"
 
-
-def rental(url):
-    return f"https://streeteasy.com/rental/{url}"
+LEGACY_TABLES = (
+    "observations",
+    "snapshots",
+    "frontier",
+    "scope_urls",
+    "scope_buildings",
+    "collection_memberships",
+    "collection_exclusions",
+    "url_aliases",
+)
 
 
 def record(ad, unit, status, price, beds, history, latest, building="17503"):
@@ -240,105 +245,91 @@ def reads(api, root="rentalsByListingIds"):
     }
 
 
-def frontier(c):
+def assert_legacy_tables_empty(db):
+    existing = {
+        r[0]
+        for r in db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        ).fetchall()
+    }
+    for table in LEGACY_TABLES:
+        if table in existing:
+            assert db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] == 0, table
+
+
+def ads_state(c):
     return {
-        r["url"]: r["state"]
+        r["listing_id"]: (
+            r["building_id"],
+            r["latest_id"],
+            r["status"],
+            r["history"],
+            r["record_sha256"],
+        )
+        for r in c.db.execute("SELECT * FROM graphql_search_ads ORDER BY listing_id")
+    }
+
+
+def buildings_state(c):
+    return {
+        r["building_id"]: r["slug"]
         for r in c.db.execute(
-            "SELECT url, state FROM frontier WHERE generation=?", (c.generation,)
+            "SELECT building_id, slug FROM graphql_search_buildings ORDER BY building_id"
         )
     }
 
 
-def observations(c, url):
-    return c.db.execute(
-        "SELECT * FROM observations WHERE generation=? AND url=? ORDER BY id",
-        (c.generation, url),
-    ).fetchall()
-
-
-def snapshots(c, url):
-    return c.db.execute(
-        "SELECT * FROM snapshots WHERE generation=? AND url=? ORDER BY id",
-        (c.generation, url),
-    ).fetchall()
-
-
-def test_backfill_writes_buildings_units_and_ads(tmp_path):
+def test_backfill_collects_ads_buildings_and_raw_bodies_only(tmp_path):
     api = make_api()
     c = make_collector(tmp_path / "archive", api)
     report = c.collect()
 
     assert report["invocation"]["stopped"] is None
+    assert "write" not in report
     assert report["enumeration"]["total"] == 4 and report["enumeration"]["hits"] == 4
-    assert frontier(c) == {
-        BUILDING_PAGE: "done",
-        UNIT_12B: "done",
-        UNIT_4A: "done",
-        rental(1300005): "superseded",
-        rental(1300007): "superseded",
-        rental(1300001): "done",
-        rental(1300003): "done",
-        rental(1199999): "excluded",
-        rental(1300010): "excluded",
+    assert_legacy_tables_empty(c.db)
+
+    # Ads at or above MIN_LISTING_ID (including unit history) are stored; 1199999 is skipped.
+    ads = {
+        r["listing_id"]: dict(r)
+        for r in c.db.execute("SELECT * FROM graphql_search_ads ORDER BY listing_id")
     }
-    # The unit page holds its latest ad's record, and the latest ad's route points at it.
-    building = {"id": "17503", "slug": SLUG, "page": BUILDING_PAGE}
-    (unit,) = observations(c, UNIT_12B)
-    body = c.store.get_body(unit["body_hash"])
-    assert body == graphql_listing.listing_body(1300005, building, api.ads["1300005"])
-    row, events = parse_capture(body, UNIT_12B)
-    assert row["parse_status"] == "ok" and row["canonical_unit_url"] == UNIT_12B
-    assert row["listing_id"] == "1300005" and len(events) == 4
-    alias = c.db.execute(
-        "SELECT * FROM url_aliases WHERE url=?", (rental(1300005),)
-    ).fetchone()
-    assert alias["target_url"] == UNIT_12B
-    # An older ad goes in under its own route with its own record.
-    (older,) = observations(c, rental(1300001))
-    assert (
-        api_document(c.store.get_body(older["body_hash"]))["record"]["status"]
-        == "RENTED"
-    )
-    (gap,) = observations(c, rental(1300003))
-    assert gap["error"] == "API gave no record" and gap["body_hash"] is None
-    exclusions = dict(
-        c.db.execute(
-            "SELECT url, reason FROM collection_exclusions WHERE generation=?",
-            (c.generation,),
+    assert set(ads) == {1300001, 1300003, 1300005, 1300007, 1300010}
+    assert ads[1300003]["response_id"] is None
+    for lid in (1300001, 1300005, 1300007, 1300010):
+        assert ads[lid]["response_id"] is not None
+        assert ads[lid]["written_run"] is None
+        assert ads[lid]["unit_written"] is None
+    assert ads[1300005]["status"] == "ACTIVE"
+    assert ads[1300001]["status"] == "RENTED"
+    assert json.loads(ads[1300005]["history"]) == HISTORY_12B
+
+    buildings = {
+        r["building_id"]: dict(r)
+        for r in c.db.execute(
+            "SELECT * FROM graphql_search_buildings ORDER BY building_id"
         )
-    )
-    assert exclusions == {
-        rental(1199999): "before_min_listing_id",
-        rental(1300010): "missing_canonical_unit_association",
     }
-    memberships = dict(
-        c.db.execute(
-            "SELECT listing_key, unit_url FROM collection_memberships WHERE generation=?",
-            (c.generation,),
-        )
-    )
-    assert memberships == {
-        "rental:1300005:detail": UNIT_12B,
-        "rental:1300003:detail": UNIT_12B,
-        "rental:1300001:detail": UNIT_12B,
-        "rental:1199999:detail": UNIT_12B,
-        "rental:1300007:detail": UNIT_4A,
+    assert set(buildings) == {"17503", "17504"}
+    assert buildings["17503"]["slug"] == SLUG
+    assert buildings["17504"]["slug"] is None
+    assert buildings["17503"]["written_run"] is None
+
+    members = {
+        r["listing_id"]
+        for r in c.db.execute("SELECT listing_id FROM graphql_search_members")
     }
-    (page,) = snapshots(c, BUILDING_PAGE)
-    data = json.loads(page["extracted"])
-    assert data["json"]["source"] == "buildingsByIds"
-    assert graphql_listing.export_building(data)["latitude"] == 40.76
-    assert report["write"] == {
-        "ads_excluded": 1,
-        "ads_gap": 1,
-        "ads_record": 1,
-        "ads_superseded": 2,
-        "buildings_without_page": 1,
-        "buildings_written": 1,
-        "scoped_ads_before_cutoff": 1,
-        "units_without_page": 1,
-        "units_written": 2,
-    }
+    assert members == {1300001, 1300003, 1300005, 1300007, 1300010}
+
+    # Only raw batch response bodies and query URLs live in bodies/ (no per-ad/building copies).
+    responses = c.db.execute(
+        "SELECT sha256, query_sha256, kind FROM graphql_search_responses ORDER BY id"
+    ).fetchall()
+    assert [r["kind"] for r in responses] == ["ads", "ads", "buildings"]
+    expected_hashes = {h for r in responses for h in (r["sha256"], r["query_sha256"])}
+    stored_hashes = {r[0] for r in c.db.execute("SELECT hash FROM bodies")}
+    assert stored_hashes == expected_hashes
+
     # Counts and ID reads go in one request each, ads in two rounds, buildings in one.
     kinds = [
         "count"
@@ -350,7 +341,64 @@ def test_backfill_writes_buildings_units_and_ads(tmp_path):
     ]
     assert kinds == ["count", "slice", "ArchiveRe", "ArchiveRe", "ArchiveBu"]
     assert report["run_requests"] == {"ads": 2, "buildings": 1, "count": 1, "slice": 1}
-    assert (tmp_path / "archive" / "graphql-search" / f"run-{c.run}.json").is_file()
+    run_file = tmp_path / "archive" / "graphql-search" / f"run-{c.run}.json"
+    assert run_file.is_file()
+    assert json.loads(run_file.read_text()) == report
+
+
+def test_collect_on_existing_archive_leaves_legacy_tables_untouched_and_exports(
+    tmp_path,
+):
+    archive = tmp_path / "archive"
+    store = ArchiveStore(archive)
+    g = store.new_generation("graphql-search")
+    # Simulate an existing archive with policy tables and a custom cutoff above MIN_LISTING_ID.
+    custom_cutoff = 1_300_002
+    assert custom_cutoff > gs.MIN_LISTING_ID
+    policy.setup(store, g, min_listing_id=custom_cutoff)
+    store.close()
+
+    api = make_api()
+    c = make_collector(archive, api)
+    assert c.cutoff == custom_cutoff
+    report = c.collect()
+    assert report["invocation"]["stopped"] is None
+    assert_legacy_tables_empty(c.db)
+    # 1300001 is above gs.MIN_LISTING_ID but below custom_cutoff, so only >= custom_cutoff are read.
+    assert reads(api) == {1300003, 1300005, 1300007, 1300010}
+    stored_ads = {
+        r[0] for r in c.db.execute("SELECT listing_id FROM graphql_search_ads")
+    }
+    assert stored_ads == {1300003, 1300005, 1300007, 1300010}
+    c.store.close()
+
+    # End-to-end export reads the raw batch replies and produces Parquet tables cleanly.
+    export_report = ge.Export(archive).run()
+    out = archive / "export"
+    assert (out / "manifest.ndjson").is_file()
+    exported_ads = [
+        row
+        for path in sorted((out / "ads").glob("run-*/*.parquet"))
+        for row in pq.read_table(path).to_pylist()
+    ]
+    exported_buildings = [
+        row
+        for path in sorted((out / "buildings").glob("run-*/*.parquet"))
+        for row in pq.read_table(path).to_pylist()
+    ]
+    assert {r["listing_id"] for r in exported_ads if r["outcome"] == "record"} == {
+        1300005,
+        1300007,
+        1300010,
+    }
+    assert {r["listing_id"] for r in exported_ads if r["outcome"] == "missing"} == {
+        1300003
+    }
+    assert {
+        r["building_id"] for r in exported_buildings if r["outcome"] == "record"
+    } == {"17503", "17504"}
+    assert export_report["ads"]["rows"] == len(exported_ads)
+    assert export_report["buildings"]["rows"] == len(exported_buildings)
 
 
 def test_resume_after_budget_matches_one_run(tmp_path):
@@ -366,62 +414,11 @@ def test_resume_after_budget_matches_one_run(tmp_path):
     assert second.run == first.run
     report = second.collect()
     assert report["invocation"]["stopped"] is None
-    assert frontier(second) == frontier(whole)
+    assert ads_state(second) == ads_state(whole)
+    assert buildings_state(second) == buildings_state(whole)
+    assert_legacy_tables_empty(second.db)
     # The resumed invocation reads only what the first one left.
     assert len(api.queries) == 5
-
-
-def test_a_failed_write_rolls_back_its_batch_and_the_rerun_matches(
-    tmp_path, monkeypatch
-):
-    whole = make_collector(tmp_path / "whole", make_api())
-    whole.collect()
-
-    monkeypatch.setattr(gs, "WRITE_BATCH", 2)
-    real, recorded = Collector._record_listing, []
-
-    def fail_after_the_second(self, url, *args):
-        real(self, url, *args)
-        recorded.append(url)
-        if len(recorded) == 2:
-            raise RuntimeError("stopped after recording, before the written mark")
-
-    monkeypatch.setattr(Collector, "_record_listing", fail_after_the_second)
-    api = make_api()
-    first = make_collector(tmp_path / "parts", api)
-    with pytest.raises(RuntimeError):
-        first.collect()
-    assert not first.db.in_transaction and "_tx" not in vars(first.store)
-    # The second record went in with the open batch, so the rollback took it back out.
-    assert observations(first, recorded[0]) and not observations(first, recorded[1])
-    first.store.close()
-
-    monkeypatch.setattr(Collector, "_record_listing", real)
-    queries = len(api.queries)
-    second = make_collector(tmp_path / "parts", api)
-    assert second.run == first.run
-    assert second.collect()["invocation"]["stopped"] is None
-    # A new invocation asks again only for the ad the API gave no record for.
-    asked = [re.findall(r"ids: \[([\d ]*)\]", q) for q in api.queries[queries:]]
-    assert asked == [["1300003"]]
-    assert frontier(second) == frontier(whole)
-    for url in frontier(whole):
-        assert len(observations(second, url)) == len(observations(whole, url))
-
-
-def test_a_failed_step_in_a_batch_rolls_back_alone(tmp_path):
-    c = make_collector(tmp_path / "archive", make_api())
-    with c._batched():
-        with c.store._tx():
-            c.db.execute("INSERT INTO metadata VALUES('kept', '1')")
-        with pytest.raises(ValueError), c.store._tx():
-            c.db.execute("INSERT INTO metadata VALUES('dropped', '1')")
-            raise ValueError
-    assert not c.db.in_transaction and "_tx" not in vars(c.store)
-    rows = c.db.execute(
-        "SELECT key FROM metadata WHERE key IN ('kept', 'dropped')"
-    ).fetchall()
-    assert [r[0] for r in rows] == ["kept"]
 
 
 def test_enumeration_splits_bands_down_to_bedrooms(tmp_path, monkeypatch):
@@ -623,9 +620,14 @@ def test_reopen_splits_a_finished_runs_truncated_band_in_an_old_archive(
     assert "DESCENDING" not in sliced[0]
     assert all(f"areas: [{a}]" in sliced[0] for a in (105, 106, 107))
     assert reads(api) == {1300103, 1300104}
-    assert {f"{BUILDING_PAGE}/{i - 1300000}a" for i in ids} <= {
-        url for url, state in frontier(again).items() if state == "done"
+    saved = {
+        r[0]
+        for r in again.db.execute(
+            "SELECT listing_id FROM graphql_search_ads WHERE response_id IS NOT NULL"
+        )
     }
+    assert set(ids) <= saved
+    assert_legacy_tables_empty(again.db)
     finished = again.db.execute(
         "SELECT finished FROM graphql_search_runs WHERE id=?", (again.run,)
     ).fetchone()[0]
@@ -696,8 +698,12 @@ def test_failed_batches_split_and_single_ads_give_up(tmp_path):
         for r in c.db.execute("SELECT error FROM graphql_search_calls WHERE kind='ads'")
     ]
     assert errors.count("StreetEasy HTTP 400") == 5
-    assert frontier(c)[rental(1300001)] == "done"
-    assert frontier(c)[UNIT_12B] == "done"
+    saved = {
+        r["listing_id"]: r["response_id"]
+        for r in c.db.execute("SELECT listing_id, response_id FROM graphql_search_ads")
+    }
+    assert saved[1300001] is not None and saved[1300005] is not None
+    assert saved[1300007] is None
 
 
 def test_six_failures_in_a_row_stop_the_run(tmp_path):
@@ -806,7 +812,9 @@ def test_topup_run_rereads_live_ads_and_finds_new_ones(tmp_path):
     api = make_api()
     c = make_collector(tmp_path / "archive", api)
     c.collect()
-    unit_snapshots = len(snapshots(c, UNIT_12B))
+    before_12b = c.db.execute(
+        "SELECT response_id, record_sha256, read FROM graphql_search_ads WHERE listing_id=1300005"
+    ).fetchone()
     rented_read = c.db.execute(
         "SELECT read FROM graphql_search_ads WHERE listing_id=1300001"
     ).fetchone()[0]
@@ -830,30 +838,29 @@ def test_topup_run_rereads_live_ads_and_finds_new_ones(tmp_path):
     reads = [q for q in api.queries if "rentalsByListingIds" in q]
     read_ids = {int(i) for q in reads for i in re.findall(r"\d{7}", q)}
     assert read_ids == {1300005, 1300007, 1300010, 1300020}
-    # The unchanged latest ad gets a new observation of its unit and no new snapshot.
-    assert len(observations(topup, UNIT_12B)) == 2
-    assert len(snapshots(topup, UNIT_12B)) == unit_snapshots
-    # The new ad takes over the unit page, and the old one is recorded under its own route.
-    assert (
-        api_document(
-            topup.store.get_body(observations(topup, UNIT_4A)[-1]["body_hash"])
-        )["listing_id"]
-        == "1300020"
-    )
-    assert frontier(topup)[rental(1300020)] == "superseded"
-    assert frontier(topup)[rental(1300007)] == "done"
-    (own,) = observations(topup, rental(1300007))
-    assert (
-        api_document(topup.store.get_body(own["body_hash"]))["record"]["status"]
-        == "RENTED"
-    )
-    assert len(observations(topup, rental(1300001))) == 1
+    # The unchanged ACTIVE ad is re-read into a new response while keeping its record hash.
+    after_12b = topup.db.execute(
+        "SELECT response_id, record_sha256, read FROM graphql_search_ads WHERE listing_id=1300005"
+    ).fetchone()
+    assert after_12b["response_id"] > before_12b["response_id"]
+    assert after_12b["record_sha256"] == before_12b["record_sha256"]
+    assert after_12b["read"] > before_12b["read"]
+    # The new ad is saved and the old one updates to RENTED with latest_id pointing to it.
+    ad_4a_new = topup.db.execute(
+        "SELECT status, latest_id FROM graphql_search_ads WHERE listing_id=1300020"
+    ).fetchone()
+    assert tuple(ad_4a_new) == ("ACTIVE", 1300020)
+    ad_4a_old = topup.db.execute(
+        "SELECT status, latest_id FROM graphql_search_ads WHERE listing_id=1300007"
+    ).fetchone()
+    assert tuple(ad_4a_old) == ("RENTED", 1300020)
     assert (
         topup.db.execute(
             "SELECT read FROM graphql_search_ads WHERE listing_id=1300001"
         ).fetchone()[0]
         == rented_read
     )
+    assert_legacy_tables_empty(topup.db)
 
 
 def test_an_ad_gone_from_the_api_keeps_its_last_record(tmp_path):
@@ -920,7 +927,7 @@ def test_regions_share_an_archive_and_read_only_their_own_ads(tmp_path):
     assert resumed.run == first.run and report["invocation"]["stopped"] is None
     assert reads(api) == {1300003, 1300012}
     assert reads(api, "buildingsByIds") == {17504}
-    assert not [k for k in report["write"] if "waiting" in k]
+    assert "write" not in report
     resumed.store.close()
 
     # Each top-up run re-reads its own region's live ads.
