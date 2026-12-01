@@ -35,9 +35,28 @@ sys.path.insert(0, str(HERE))
 import cap  # noqa: E402
 import fit  # noqa: E402
 
-REGISTRY = (
-    "/data1/apartments/external/registry/20261110-f1fc080-extend/registry.parquet"
-)
+_DEFAULT_REGISTRY_ROOT = Path("/data1/apartments/external/registry")
+REGISTRY_ROOT = _DEFAULT_REGISTRY_ROOT
+
+
+def newest_registry(registry_root: Path | None = None) -> Path:
+    """Return the newest *-extend*/registry.parquet snapshot by file mtime."""
+    if registry_root is not None:
+        root = Path(registry_root)
+    elif REGISTRY_ROOT != _DEFAULT_REGISTRY_ROOT:
+        root = Path(REGISTRY_ROOT)
+    elif env_root := os.environ.get("REGISTRY_ROOT"):
+        root = Path(env_root)
+    else:
+        root = _DEFAULT_REGISTRY_ROOT
+    candidates = sorted(
+        (p for p in root.glob("*-extend*/registry.parquet") if p.is_file()),
+        key=lambda p: (p.stat().st_mtime_ns, str(p)),
+        reverse=True,
+    )
+    if not candidates:
+        sys.exit(f"no *-extend*/registry.parquet under {root}")
+    return candidates[0]
 
 
 def parse(argv):
@@ -46,7 +65,10 @@ def parse(argv):
     p.add_argument("run", help="a served run under FRONTIER_OUTPUT_ROOT/runs")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--day", help="the day to price (default: today in New York)")
-    p.add_argument("--registry", default=REGISTRY)
+    p.add_argument(
+        "--registry",
+        help="building registry parquet (default: newest *-extend*/registry.parquet under REGISTRY_ROOT)",
+    )
     p.add_argument(
         "--outside-budget",
         action="store_true",
@@ -131,13 +153,22 @@ def main(argv):
     ).stdout.strip()
     day = args.day or str(datetime.datetime.now(ZoneInfo("America/New_York")).date())
     dataset, extra = inputs(run_dir)
+    if args.registry is not None:
+        if not args.registry.strip():
+            sys.exit("--registry must be a non-empty file path")
+        registry_path = Path(args.registry)
+        if not registry_path.is_file():
+            sys.exit(f"registry not found or not a file: {args.registry}")
+    else:
+        registry_path = newest_registry()
+    registry = str(registry_path.resolve())
     spec = {
         "name": args.run,
         "commit": sha,
         "dataset": dataset,
-        "inputs": [dataset, *fit.INPUTS, *extra, str(Path(args.registry).resolve())],
+        "inputs": [dataset, *fit.INPUTS, *extra, registry],
         "day": day,
-        "registry": str(Path(args.registry).resolve()),
+        "registry": registry,
     }
     fit.STATE.mkdir(parents=True, exist_ok=True)
     lock = open(fit.STATE / "launch.lock", "a")

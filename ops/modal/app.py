@@ -387,6 +387,7 @@ def _publish(spec):
     summary failed is skipped, and so is every step left once spec["publish_seconds"] or the
     container's timeout runs out. The exit is 0 only if every step succeeded."""
     started = time.time()
+    volume.reload()
     _stage(spec)
     name = spec["name"]
     src = Path("/vol/out") / name
@@ -690,6 +691,7 @@ def _design(spec):
     commit and leave the pickle under /vol/out/<name>-design/design/ for the download, with
     the log and a design.json record."""
     started = time.time()
+    volume.reload()
     _stage(spec)
     name = spec["name"]
     (RUNS / name).mkdir(parents=True, exist_ok=True)
@@ -757,6 +759,7 @@ def _today(spec):
     at the spec's commit and leave today.parquet and meta.json under /vol/out/<name>-today/
     for the download, with the log and a today.json record."""
     started = time.time()
+    volume.reload()
     _stage(spec)
     out = Path("/vol/out") / f"{spec['name']}-today"
     # An earlier launch's outputs, left by a failed download, must not come down as this one's.
