@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import itertools
 import json
 import re
 from pathlib import Path
@@ -909,3 +910,165 @@ def test_legend_sort_label_and_chip_tooltips(client, site_root):
         r'<span class="chip[^"]*"[^>]*title="([^"]+)"[^>]*>price/ft²', html
     )
     assert flag and "square foot" in flag.group(1)
+
+
+def _synthetic_deal_row(
+    idx: int,
+    *,
+    area_fail: bool = False,
+    suspect_fail: bool = False,
+    cautioned_fail: bool = False,
+    tagged_fail: bool = False,
+    peers_fail: bool = False,
+    omit_optional: bool = False,
+    **overrides,
+) -> dict:
+    row: dict = {
+        "listing_id": str(idx),
+        "ask": 3000.0,
+        "below_share": 0.05,
+        "model_median": 3600.0,
+        "cautious_saving": 0.1,
+        "gap_pct": 16.7,
+        "days_on_market": 5.0,
+        "neighbourhood": "chelsea",
+        "hood_label": "Chelsea",
+        "bedrooms": 1.0,
+        "square_feet": 700.0,
+        "floor": 4.0,
+        "basis": "area" if area_fail else ("unit" if idx % 2 == 0 else "building"),
+        "suspect": suspect_fail,
+        "cautions": ["income-restricted"] if cautioned_fail else [],
+    }
+    if not omit_optional or tagged_fail:
+        row["ruled_out"] = tagged_fail
+    if not omit_optional or peers_fail:
+        row["peer_caution"] = "asks about the same as peers" if peers_fail else None
+    row.update(overrides)
+    return row
+
+
+def test_hidden_counts_matches_choose_for_all_32_toggle_combinations():
+    rows: list[dict] = []
+    idx = 0
+    # Include all 2^5 failure combinations with distinct multiplicities so bucket
+    # swaps or double-counting cannot cancel out.
+    for mask, flags in enumerate(itertools.product((False, True), repeat=5)):
+        area_f, suspect_f, cautioned_f, tagged_f, peers_f = flags
+        copies = 1 + (mask % 3)
+        for copy in range(copies):
+            idx += 1
+            rows.append(
+                _synthetic_deal_row(
+                    idx,
+                    area_fail=area_f,
+                    suspect_fail=suspect_f,
+                    cautioned_fail=cautioned_f,
+                    tagged_fail=tagged_f,
+                    peers_fail=peers_f,
+                    omit_optional=(copy == 0),
+                )
+            )
+
+    # Add rows that fail each attribute filter (hood, beds, max_rent, min_sqft, min_floor)
+    # across single-toggle failures to verify attribute filters exclude them from counts.
+    attr_mismatches = [
+        {"neighbourhood": "harlem", "hood_label": "Harlem"},
+        {"neighbourhood": None, "hood_label": ""},
+        {"bedrooms": 3.0},
+        {"bedrooms": None},
+        {"ask": 5000.0},
+        {"square_feet": 400.0},
+        {"square_feet": None},
+        {"floor": 1.0},
+        {"floor": None},
+    ]
+    for mismatch in attr_mismatches:
+        for flag_name in (
+            "area_fail",
+            "suspect_fail",
+            "cautioned_fail",
+            "tagged_fail",
+            "peers_fail",
+        ):
+            idx += 1
+            rows.append(_synthetic_deal_row(idx, **{flag_name: True}, **mismatch))
+
+    base_choices = [
+        deals.Choice(),
+        deals.Choice(
+            hood=["Chelsea"],
+            beds=["1"],
+            max_rent=4000.0,
+            min_sqft=600.0,
+            min_floor=3,
+        ),
+    ]
+    toggle_keys = ("area", "suspect", "cautioned", "tagged", "peers")
+    for base in base_choices:
+        for values in itertools.product((False, True), repeat=5):
+            c = deals.Choice(
+                hood=list(base.hood),
+                beds=list(base.beds),
+                max_rent=base.max_rent,
+                min_sqft=base.min_sqft,
+                min_floor=base.min_floor,
+                area=values[0],
+                suspect=values[1],
+                cautioned=values[2],
+                tagged=values[3],
+                peers=values[4],
+            )
+            shown = deals.choose(rows, c)
+            expected = {
+                key: (
+                    0
+                    if getattr(c, key)
+                    else len(deals.choose(rows, c, **{key: True})) - len(shown)
+                )
+                for key in toggle_keys
+            }
+            assert deals.hidden_counts(rows, c, len(shown)) == expected
+            assert deals.hidden_counts(rows, c) == expected
+
+
+def test_hidden_counts_single_pass_without_calling_choose(monkeypatch):
+    rows = [
+        _synthetic_deal_row(1),
+        _synthetic_deal_row(2, area_fail=True),
+        _synthetic_deal_row(3, suspect_fail=True),
+        _synthetic_deal_row(4, cautioned_fail=True),
+        _synthetic_deal_row(5, tagged_fail=True),
+        _synthetic_deal_row(6, peers_fail=True),
+        _synthetic_deal_row(7, area_fail=True, suspect_fail=True),
+    ]
+
+    def fail_choose(*args, **kwargs):
+        raise AssertionError("hidden_counts should not call choose()")
+
+    monkeypatch.setattr(deals, "choose", fail_choose)
+
+    assert deals.hidden_counts([], deals.Choice(), 0) == {
+        "area": 0,
+        "suspect": 0,
+        "cautioned": 0,
+        "tagged": 0,
+        "peers": 0,
+    }
+    assert deals.hidden_counts(rows, deals.Choice(), 1) == {
+        "area": 1,
+        "suspect": 1,
+        "cautioned": 1,
+        "tagged": 1,
+        "peers": 1,
+    }
+    all_on = deals.Choice(
+        area=True, suspect=True, cautioned=True, tagged=True, peers=True
+    )
+    assert deals.hidden_counts(rows, all_on, len(rows)) == {
+        "area": 0,
+        "suspect": 0,
+        "cautioned": 0,
+        "tagged": 0,
+        "peers": 0,
+    }
