@@ -4,8 +4,8 @@ Description=Copy the city's bulk records of lots and buildings into the dated ar
 [Service]
 Type=oneshot
 # The script needs only the standard library, so it runs on the system's Python. Before each
-# run the service moves /data1/apartments/serve/master to master, as the dashboard build and the
-# Modal cleanup do, and then runs the script from there. When the fetch fails, the run goes on
+# run the service moves /data1/apartments/serve/master to master, as the Modal cleanup does,
+# and then runs the script from there. When the fetch fails, the run goes on
 # with the copy as it was. Python loads the script once as it starts. The script reads
 # pluto_releases.csv when it comes to MapPLUTO, so a checkout during a fetch can change at most
 # that table.
