@@ -6,8 +6,8 @@ main-selection change is performed.
 """
 
 import argparse
-from pathlib import Path
 import json
+from pathlib import Path
 
 from apartments import source_issues
 from apartments.research_pipeline import _verified_bundle, digest

@@ -6,29 +6,27 @@ are additive posterior mean log terms, not causal premiums or dollar allocations
 
 from __future__ import annotations
 
-from collections import OrderedDict
-from copy import deepcopy
 import hashlib
 import json
 import math
+from collections import OrderedDict
+from copy import deepcopy
 from pathlib import Path
 from threading import RLock
-
-from threadpoolctl import threadpool_limits
 
 import numpy as np
 import pandas as pd
 import xarray as xr
+from threadpoolctl import threadpool_limits
 
 from apartments import pricing
 from models import bayesian_feature_report as report
 from models import bayesian_location_terms_v2 as location_terms
 from models.bayesian_feature_design_v2 import load_design
 from models.bayesian_source_sensitivity import (
-    verify_design,
     reconstruction_dependencies,
+    verify_design,
 )
-
 
 _RECONSTRUCTION_LOCK = RLock()
 

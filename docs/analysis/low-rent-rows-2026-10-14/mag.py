@@ -1,4 +1,6 @@
-import duckdb, numpy as np, pandas as pd
+import duckdb
+import numpy as np
+import pandas as pd
 
 base = "/data1/apartments/archive/datasets/"
 dss = [

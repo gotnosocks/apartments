@@ -7,24 +7,11 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _has_base() -> bool:
-    result = subprocess.run(
-        ["git", "-C", ROOT, "merge-base", "HEAD", "origin/master"],
-        capture_output=True,
-    )
-    return result.returncode == 0
-
-
 @pytest.mark.skipif(shutil.which("uvx") is None, reason="uvx not installed")
-@pytest.mark.skipif(not _has_base(), reason="no merge base with origin/master")
-def test_changed_python_passes_lint():
-    # Only the branch's changed files, so older code that predates the lint
-    # rules (docs/coding-standards.md) doesn't fail an unrelated branch.
-    result = subprocess.run(
-        [ROOT / "ops/lint", "--changed"], capture_output=True, text=True
-    )
+def test_python_passes_lint():
+    result = subprocess.run([ROOT / "ops/lint"], capture_output=True, text=True)
     assert result.returncode == 0, (
-        "Run ops/lint --fix --changed, or fix these by hand:\n"
+        "Run ops/lint --fix --changed (or ops/lint --fix <paths>), or fix these by hand:\n"
         + result.stdout
         + result.stderr
     )
