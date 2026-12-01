@@ -6,9 +6,11 @@ the dataset topped up on a schedule. He agreed at 22:57 ET that the collector ma
 unit's history from the API in place of fetching unit pages. `streeteasy_archive.graphql_search`
 enumerates an area's ads with StreetEasy's `searchRentals` query, reads hundreds of ads in a
 request with `rentalsByListingIds` and reads buildings with `buildingsByIds`, all on
-api-v6.streeteasy.com through the Oxylabs Realtime API. It then writes the records into an
-archive in the same steps a page crawl follows, so the collection audit reads the archive as
-it reads a crawl's. The module docstring gives the steps and their limits.
+api-v6.streeteasy.com through the Oxylabs Realtime API. Originally it also wrote the records
+into the archive's page-crawl tables so the collection audit could read them like a page crawl;
+once the pipeline moved onto the [raw export](#raw-export), that page-crawl write phase was
+removed, and the collector now writes only its own `graphql_search_*` tables and raw batch
+response/query `bodies/`. The module docstring gives the steps and their limits.
 
 ## NoMad, offline against the page crawl (Oct 15)
 
@@ -453,7 +455,9 @@ ops/streeteasy-collect topup
   finished run also wrote its region's ACTIVE ads as a current-listings capture under
   `crawls/api/current-listings/REGION/`, and those captures stay there.
 - Each run's report is in `crawls/api/graphql-search/run-N.json`, and the script logs a line
-  for each region in `crawls/streeteasy-collect.log`.
+  for each region in `crawls/streeteasy-collect.log`. The collector writes only
+  `graphql_search_*` tables and raw batch response/query `bodies/`, leaving the legacy
+  page-crawl tables untouched.
 - After the last region, still holding the lock, the script runs the [raw export](#raw-export)
   from the same runtime and logs its exit status. A failed export makes the script exit 1. A
   backfill stopped by a failed region exits before the export, and the next invocation exports
