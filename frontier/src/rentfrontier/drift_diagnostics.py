@@ -522,6 +522,15 @@ def levels(run_dir: Path, record: dict, buildings) -> tuple[pd.DataFrame | None,
     frame = pd.DataFrame({"building": np.asarray(buildings)})
     if (
         recorded_names
+        and recorded_names <= set(whitened_zones.MBQ_ZONES)
+        and (recorded_names - set(whitened_zones.ZONES))
+    ):
+        sites = whitened_zones.sites_of_zones(
+            frame, registry, whitened_zones.MBQ_ZONE_BORO
+        )
+        zone_order = whitened_zones.MBQ_ZONES
+    elif (
+        recorded_names
         and recorded_names <= set(whitened_zones.FIVE_ZONES)
         and (recorded_names - set(whitened_zones.ZONES))
     ):

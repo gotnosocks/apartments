@@ -93,7 +93,7 @@ NJ_REGISTRY = Path(
     )
 )
 ZONES = ("manhattan", "outer", "nj")
-# Five-borough NYC HSGP zones, indexed by BBL borough digit ("1".."5").
+# Five-borough and three-borough (MBQ) NYC HSGP zones, indexed by BBL borough digit.
 FIVE_ZONES = ("manhattan", "bronx", "brooklyn", "queens", "staten_island")
 FIVE_ZONE_BORO = {
     "1": 0,
@@ -102,14 +102,25 @@ FIVE_ZONE_BORO = {
     "4": 3,
     "5": 4,
 }
+MBQ_ZONES = ("manhattan", "brooklyn", "queens")
+MBQ_ZONE_BORO = {
+    "1": 0,
+    "3": 1,
+    "4": 2,
+}
+# Optional active zone names set by borough-zone models (`five_zones`, `mbq_zones`) or `drift_pool`.
+ACTIVE_ZONES: tuple[str, ...] | None = None
 
 
 def zone_names(
     count: int, names: tuple[str, ...] | list[str] | None = None
 ) -> tuple[str, ...]:
-    """Zone names for `count` surfaces: 2/3-zone historical names or 5-borough NYC names."""
+    """Zone names for `count` surfaces: explicit/active names, 5-borough NYC names, or
+    historical 2/3-zone names (`manhattan`, `outer`, `nj`)."""
     if names is not None and len(names) == count:
         return tuple(names)
+    if ACTIVE_ZONES is not None and len(ACTIVE_ZONES) == count:
+        return tuple(ACTIVE_ZONES)
     if count == len(FIVE_ZONES):
         return FIVE_ZONES
     if count <= len(ZONES):
@@ -117,21 +128,29 @@ def zone_names(
     return tuple(f"zone_{k}" for k in range(count))
 
 
-def sites_of_five(frame: pd.DataFrame, registry: pd.DataFrame) -> pd.DataFrame:
-    """One row per NYC building in `frame`: its 5-borough zone index (0..4, None if unlocated)
-    and its position in km east and north of B0.4's origin."""
+def sites_of_zones(
+    frame: pd.DataFrame, registry: pd.DataFrame, boro_map: dict[str, int]
+) -> pd.DataFrame:
+    """One row per NYC building in `frame`: its borough zone index (None if unlocated or
+    outside `boro_map`) and its position in km east and north of B0.4's origin."""
     nyc = registry.drop_duplicates("building").set_index("building")
     nyc = nyc[nyc.bbl.notna()]
     out = pd.DataFrame(index=pd.Index(frame.building.unique(), name="building"))
     out = out.join(nyc[["bbl", "latitude", "longitude"]])
     boro = out.bbl.astype("string").str[0].fillna("")
-    zone = boro.map(FIVE_ZONE_BORO).astype(object)
+    zone = boro.map(boro_map).astype(object)
     located = out.latitude.notna() & out.longitude.notna() & zone.notna()
     zone = zone.where(located, None)
     out["zone"] = zone
     out["x"] = (out.longitude - b0_4.LON0) * b0_4.KM_PER_LON
     out["y"] = (out.latitude - b0_4.LAT0) * b0_4.KM_PER_LAT
     return out[["zone", "x", "y"]]
+
+
+def sites_of_five(frame: pd.DataFrame, registry: pd.DataFrame) -> pd.DataFrame:
+    """One row per NYC building in `frame`: its 5-borough zone index (0..4, None if unlocated)
+    and its position in km east and north of B0.4's origin."""
+    return sites_of_zones(frame, registry, FIVE_ZONE_BORO)
 
 
 # The reference point of the whitening: about the two-zone-1k fit's medians of the noise
@@ -369,11 +388,11 @@ def _extras(trace: dict) -> dict:
     for k, zname in enumerate(znames):
         out[f"amp[{zname}]"] = amp[..., k]
         out[f"zone_level[{zname}]"] = level[..., k]
-    if len(znames) in (2, 3):
+    if znames in (ZONES[:2], ZONES):
         out["zone_gap"] = level[..., 0] - level[..., 1]
         if len(znames) == 3:
             out["zone_gap[nj]"] = level[..., 2] - level[..., 1]
-    elif len(znames) > 3:
+    elif len(znames) >= 2:
         for k in range(1, len(znames)):
             out[f"zone_gap[{znames[k]}]"] = level[..., k] - level[..., 0]
     return out
@@ -415,7 +434,7 @@ def summarize(kept: dict, names) -> dict:
         }
         for k, zname in enumerate(znames)
     }
-    if len(znames) in (2, 3):
+    if znames in (ZONES[:2], ZONES):
         out["manhattan_over_outer_pct"] = two_zone._q(
             100 * np.expm1(level[..., 0] - level[..., 1])
         )
@@ -423,7 +442,7 @@ def summarize(kept: dict, names) -> dict:
             out["nj_over_outer_pct"] = two_zone._q(
                 100 * np.expm1(level[..., 2] - level[..., 1])
             )
-    elif len(znames) > 3:
+    elif len(znames) >= 2:
         out["borough_vs_manhattan_pct"] = {
             znames[k]: two_zone._q(100 * np.expm1(level[..., k] - level[..., 0]))
             for k in range(1, len(znames))

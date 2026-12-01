@@ -983,9 +983,17 @@ def make_sampler(
         and d.names[j].startswith(settings.slow_columns)
         and k not in held
     }
-    slow = np.array(
-        [k for k, share in named.items() if share >= settings.slow_within], dtype=int
-    )
+    slow_set = {k for k, share in named.items() if share >= settings.slow_within}
+    if slow_gps and slow_set:
+        # Never let `slow_within` trim split a GP block in half: keep the whole block if any
+        # of its columns were selected into `slow`.
+        for pos, _, _, _ in gps:
+            pos_list = [int(p) for p in pos]
+            if any(p in slow_set for p in pos_list) and all(
+                p in named for p in pos_list
+            ):
+                slow_set.update(pos_list)
+    slow = np.array(sorted(slow_set), dtype=int)
     slow_shares = {d.names[others[k]]: share for k, share in named.items()}
     # Map any GP blocks wholly contained inside `slow` so `update_slow` includes their exact GP prior.
     slow_pos = {int(k): idx for idx, k in enumerate(slow)}

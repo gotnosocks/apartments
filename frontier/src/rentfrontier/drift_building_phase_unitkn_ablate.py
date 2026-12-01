@@ -184,6 +184,7 @@ ALL_TOKENS = (
     "mark_sparse_photos",
     "mark_townhouse",
     "five_zones",
+    "mbq_zones",
     *BLD_STEP_TOKENS,
 )
 
@@ -497,35 +498,36 @@ FIVE_ZONE_LENGTHSCALE = {
 FIVE_ZONE_VAR_KEEP = 0.995  # exact radial truncation of 2D HSGP spectral grid
 
 
-def apply_five_zones(
-    d: Design, frame: pd.DataFrame, registry: pd.DataFrame | None = None
+def apply_borough_zones(
+    d: Design,
+    frame: pd.DataFrame,
+    zones: tuple[str, ...],
+    boro_map: dict[str, int],
+    registry: pd.DataFrame | None = None,
 ) -> Design:
-    """Replace the two-zone (`manhattan`, `outer`) HSGP surfaces with five per-borough
-    rotated HSGP zones (`manhattan`, `bronx`, `brooklyn`, `queens`, `staten_island`)
-    keyed by BBL borough digit (`1`..`5`), using borough-appropriate lengthscales and
-    99.5% radial spectral truncation (~680 total modes across all 5 boroughs vs 2,675
-    under a single outer box)."""
+    """Replace the two-zone (`manhattan`, `outer`) HSGP surfaces with per-borough rotated
+    HSGP zones keyed by BBL borough digit, using borough-appropriate lengthscales and
+    99.5% radial spectral truncation."""
     if registry is None:
         registry = pd.read_parquet(
             whitened_zones.REGISTRY,
             columns=["building", "bbl", "latitude", "longitude"],
         )
-    sites = whitened_zones.sites_of_five(frame, registry)
+    sites = whitened_zones.sites_of_zones(frame, registry, boro_map)
     unlocated = frame.building.map(sites.zone).isna().to_numpy()
     if unlocated.any():
         lost = frame.building[unlocated].unique()
         raise ValueError(
-            f"{unlocated.sum()} rows in {len(lost)} buildings have no 5-borough NYC BBL/point,"
+            f"{unlocated.sum()} rows in {len(lost)} buildings have no BBL/point in {zones},"
             f" e.g. {list(lost[:5])}"
         )
     surfaces, first, index = [], 0, {}
-    for k, name in enumerate(whitened_zones.FIVE_ZONES):
+    for k, name in enumerate(zones):
         on = sites[sites.zone == k]
         if len(on) == 0:
             continue
         ls = FIVE_ZONE_LENGTHSCALE.get(name, building_zones_attrs.LENGTHSCALE)
         B, sd, shape = two_zone.zone_basis(on.x.to_numpy(), on.y.to_numpy(), ls)
-        # Keep the top radial modes accounting for FIVE_ZONE_VAR_KEEP of spectral variance.
         var = sd**2
         order = np.argsort(var)[::-1]
         cvar = np.cumsum(var[order]) / max(float(var.sum()), 1e-300)
@@ -545,7 +547,34 @@ def apply_five_zones(
         index |= dict(zip(on.index, range(first, first + len(on))))
         first += len(on)
     site = frame.building.map(index).to_numpy().astype(np.int64)
+    whitened_zones.ACTIVE_ZONES = tuple(s["name"] for s in surfaces)
     return dataclasses.replace(d, site=site, surfaces=surfaces)
+
+
+def apply_five_zones(
+    d: Design, frame: pd.DataFrame, registry: pd.DataFrame | None = None
+) -> Design:
+    """Replace two-zone surfaces with five NYC borough rotated HSGP zones."""
+    return apply_borough_zones(
+        d,
+        frame,
+        whitened_zones.FIVE_ZONES,
+        whitened_zones.FIVE_ZONE_BORO,
+        registry=registry,
+    )
+
+
+def apply_mbq_zones(
+    d: Design, frame: pd.DataFrame, registry: pd.DataFrame | None = None
+) -> Design:
+    """Replace two-zone surfaces with Manhattan + Brooklyn + Queens rotated HSGP zones."""
+    return apply_borough_zones(
+        d,
+        frame,
+        whitened_zones.MBQ_ZONES,
+        whitened_zones.MBQ_ZONE_BORO,
+        registry=registry,
+    )
 
 
 def apply_spatial_trunc(d: Design, per_zone: int) -> Design:
@@ -1256,8 +1285,19 @@ def design(
     d = drift_building_phase_unitkn_level.design(
         frame, start, held=held, same_bed_first=("sbf" in tok), **kw
     )
+    if "five_zones" in tok and "mbq_zones" in tok:
+        raise ValueError(
+            "at most one borough-zone token may be set (five_zones vs mbq_zones)"
+        )
     if "five_zones" in tok:
         d = apply_five_zones(d, frame, registry=kw.get("registry"))
+    elif "mbq_zones" in tok:
+        d = apply_mbq_zones(d, frame, registry=kw.get("registry"))
+    # Drop ultra-rare studio >=4 bath step (<30 training rows) introduced by outer-borough backfills.
+    if ("five_zones" in tok or "mbq_zones" in tok) and "bed=0:full>=4" in d.names:
+        idx_rare = d.names.index("bed=0:full>=4")
+        if int((d.x[train, idx_rare] != 0).sum()) < 30:
+            d = drift.drop_columns(d, {"bed=0:full>=4"})
     if "textflags_v2" in tok:
         x_new = d.x.copy()
         for f_col in ("income_restricted", "shared_space"):
@@ -1633,11 +1673,35 @@ def _ablate_gp_extras(arrs: dict, names: list[str]) -> dict:
     return out
 
 
+def _infer_active_zones(arrs: dict, names: list[str]) -> tuple[str, ...] | None:
+    if "amp" not in arrs:
+        return None
+    nz = int(np.asarray(arrs["amp"]).shape[-1])
+    if nz == len(whitened_zones.FIVE_ZONES):
+        return whitened_zones.FIVE_ZONES
+    if nz == len(whitened_zones.MBQ_ZONES) and (
+        "mbq_zones" in ACTIVE_VARIANT
+        or (
+            any(n.startswith("seg:zone:brooklyn:") for n in names)
+            and any(n.startswith("seg:zone:queens:") for n in names)
+        )
+    ):
+        return whitened_zones.MBQ_ZONES
+    return None
+
+
 def diagnostics(trace: dict, names: list[str]) -> dict:
     """Convergence diagnostics adapting to active floor/segment GPs (including zero GPs)."""
     from .run import ESS_GATE, RHAT_GATE, ess, split_rhat
 
-    out = drift.diagnostics(trace, names)
+    prev_zones = whitened_zones.ACTIVE_ZONES
+    inferred = _infer_active_zones(trace, names)
+    if inferred is not None:
+        whitened_zones.ACTIVE_ZONES = inferred
+    try:
+        out = drift.diagnostics(trace, names)
+    finally:
+        whitened_zones.ACTIVE_ZONES = prev_zones
     extras = _ablate_gp_extras(trace, names)
     if not extras:
         return out
@@ -1658,7 +1722,14 @@ def diagnostics(trace: dict, names: list[str]) -> dict:
 
 def summarize(kept: dict, names: list[str]) -> dict:
     """Summarize the noise factors and any active floor/segment GP scales."""
-    out = drift.summarize(kept, names)
+    prev_zones = whitened_zones.ACTIVE_ZONES
+    inferred = _infer_active_zones(kept, names)
+    if inferred is not None:
+        whitened_zones.ACTIVE_ZONES = inferred
+    try:
+        out = drift.summarize(kept, names)
+    finally:
+        whitened_zones.ACTIVE_ZONES = prev_zones
     extras = _ablate_gp_extras(kept, names)
     if extras:
         out["segment_gp"] = {n: two_zone._q(x) for n, x in extras.items()}

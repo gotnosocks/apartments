@@ -139,6 +139,15 @@ def record(name: str, records: list[dict], arrays: dict) -> dict:
     seconds = {
         k: sum(r["seconds"].get(k, 0.0) for r in records) for k in first["seconds"]
     }
+    from . import whitened_zones
+
+    prev_zones = whitened_zones.ACTIVE_ZONES
+    if first.get("surfaces"):
+        whitened_zones.ACTIVE_ZONES = tuple(s["name"] for s in first["surfaces"])
+    try:
+        pooled_diag = model_diagnostics(first)(trace, [str(n) for n in arrays["names"]])
+    finally:
+        whitened_zones.ACTIVE_ZONES = prev_zones
     return first | {
         "name": name,
         "started_at": min(r["started_at"] for r in records),
@@ -149,9 +158,7 @@ def record(name: str, records: list[dict], arrays: dict) -> dict:
             if any(r.get("cost_usd") is None for r in records)
             else sum(r["cost_usd"] for r in records)
         ),
-        "diagnostics": model_diagnostics(first)(
-            trace, [str(n) for n in arrays["names"]]
-        ),
+        "diagnostics": pooled_diag,
         "log": [f"{r['name']}: {line}" for r in records for line in r.get("log", [])],
         "pooled_from": [
             {
