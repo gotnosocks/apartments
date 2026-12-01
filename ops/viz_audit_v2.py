@@ -22,14 +22,13 @@ import duckdb
 import numpy as np
 
 from ops.viz_audit import (
-    BOROUGHS_JSON,
     RUN_DIR,
     contrast_ratio,
+    hex_to_srgb,
     linear_srgb_to_oklab,
     oklab_dist,
     simulate_deuteranopia,
     srgb_to_linear,
-    hex_to_srgb,
 )
 
 STUDIO_V2 = Path("docs/notes/viz-studio-v2-2026-11-30.html")
