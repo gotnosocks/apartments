@@ -19,6 +19,7 @@ import datetime as dt
 import json
 import math
 import threading
+import weakref
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -581,50 +582,53 @@ class Table:
         self.history_path = history_path
         self.meta = meta
         self.stamp = stamp
-        self._store = store
-        self._closed = False
         if store is not None:
-            self._lock = store.lock
-            self._connection = store.connection
-            self.ad_columns = list(store.ad_types)
-            self.history_columns = list(store.history_types)
+            if self.stamp is None:
+                self.stamp = store.stamp_for(("ads", "history"))
+            self._shared = True
+            self._handle = store.handle
+            self._lock = self._handle.lock
+            self._connection = self._handle.connection
+            with self._lock:
+                self.ad_columns = list(store.ad_types)
+                self.history_columns = list(store.history_types)
             return
+        self._shared = False
         self._lock = threading.Lock()
-        self._connection = duckdb.connect()
-        self._connection.execute("SET threads = 1")
-        self._connection.execute("SET memory_limit = '256MB'")
-        ads_quoted = str(ads_path).replace("'", "''")
-        hist_quoted = str(history_path).replace("'", "''")
-        self._connection.execute(
-            f"CREATE VIEW ads AS SELECT * FROM read_parquet('{ads_quoted}')"
-        )
-        self._connection.execute(
-            f"CREATE VIEW history AS SELECT * FROM read_parquet('{hist_quoted}')"
-        )
-        self.ad_columns = [
-            d[0]
-            for d in self._connection.execute("SELECT * FROM ads LIMIT 0").description
-        ]
-        self.history_columns = [
-            d[0]
-            for d in self._connection.execute(
-                "SELECT * FROM history LIMIT 0"
-            ).description
-        ]
+        connection = duckdb.connect()
+        self._handle = diagnostics_store.ConnectionHandle(connection, self._lock)
+        self._connection = connection
+        try:
+            connection.execute("SET threads = 1")
+            connection.execute("SET memory_limit = '256MB'")
+            ads_quoted = str(ads_path).replace("'", "''")
+            hist_quoted = str(history_path).replace("'", "''")
+            connection.execute(
+                f"CREATE VIEW ads AS SELECT * FROM read_parquet('{ads_quoted}')"
+            )
+            connection.execute(
+                f"CREATE VIEW history AS SELECT * FROM read_parquet('{hist_quoted}')"
+            )
+            self.ad_columns = [
+                d[0]
+                for d in connection.execute("SELECT * FROM ads LIMIT 0").description
+            ]
+            self.history_columns = [
+                d[0]
+                for d in connection.execute("SELECT * FROM history LIMIT 0").description
+            ]
+        except Exception:
+            self._handle.close()
+            raise
 
     @property
     def is_closed(self) -> bool:
-        if self._store is not None:
-            return self._store.closed
-        return self._closed
+        return self._handle.closed
 
     def close(self) -> None:
-        if self._store is not None:
+        if self._shared:
             return
-        with self._lock:
-            if not self._closed:
-                self._closed = True
-                self._connection.close()
+        self._handle.close()
 
     def _rows(self, sql: str, params: list) -> list[dict]:
         with self._lock:
@@ -881,7 +885,9 @@ def about_summary(meta: dict) -> dict:
     }
 
 
-_open: dict[tuple, Table] = {}
+_open: weakref.WeakKeyDictionary[diagnostics_store.DiagnosticsStore, Table] = (
+    weakref.WeakKeyDictionary()
+)
 _open_lock = threading.Lock()
 
 
@@ -893,40 +899,25 @@ def expected_sha(meta: dict, stem: str, filename: str) -> str | None:
 def load(root: Path) -> Table | None:
     """Open the published `diagnostics/` tables, or return `None` when absent.
     Raises `Refused` when a parquet file does not match its sha256 in `meta.json`."""
-    folder = Path(root) / FOLDER
-    ads_path = folder / ADS_TABLE
-    history_path = folder / HISTORY_TABLE
-    meta_path = folder / META
     try:
-        ads_stat = ads_path.stat()
-        hist_stat = history_path.stat()
-        meta_stat = meta_path.stat()
-    except OSError:
+        store = diagnostics_store.open_store(Path(root), ("ads", "history"))
+    except diagnostics_store.Refused as refused:
+        raise Refused(str(refused)) from refused
+    if store is None:
         return None
 
-    stamp = (
-        str(folder.resolve()),
-        ads_stat.st_mtime_ns,
-        ads_stat.st_size,
-        hist_stat.st_mtime_ns,
-        hist_stat.st_size,
-        meta_stat.st_mtime_ns,
-        meta_stat.st_size,
-    )
+    stamp = store.stamp_for(("ads", "history"))
     with _open_lock:
-        found = _open.get(stamp)
-        if found is not None and not found.is_closed:
+        found = _open.get(store)
+        if found is not None and not found.is_closed and found.stamp == stamp:
             return found
-        try:
-            store = diagnostics_store.open_store(Path(root), ("ads", "history"))
-        except diagnostics_store.Refused as refused:
-            raise Refused(str(refused)) from refused
-        if store is None:
-            return None
-        for old in _open.values():
-            old.close()
         _open.clear()
-        found = _open[stamp] = Table(
-            ads_path, history_path, store.meta, stamp=stamp, store=store
+        found = Table(
+            store.folder / ADS_TABLE,
+            store.folder / HISTORY_TABLE,
+            store.meta,
+            stamp=stamp,
+            store=store,
         )
+        _open[store] = found
         return found

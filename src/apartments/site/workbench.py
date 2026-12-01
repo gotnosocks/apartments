@@ -36,6 +36,7 @@ import logging
 import math
 import re
 import threading
+import weakref
 from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import urlencode
@@ -1048,78 +1049,92 @@ class Diagnostics:
         meta: dict,
         *,
         store: diagnostics_store.DiagnosticsStore | None = None,
+        stamp: tuple | None = None,
     ):
         self.folder = folder
         self.meta = meta
-        self._store = store
-        self._closed = False
+        self._stamp = stamp
         if store is not None:
-            self._lock = store.lock
-            self._connection = store.connection
-            self.ad_types = dict(store.ad_types)
-            self.building_types = dict(store.building_types)
-            self.history_types = dict(store.history_types)
+            if self._stamp is None:
+                self._stamp = store.stamp_for(FILES)
+            self._shared = True
+            self._handle = store.handle
+            self._lock = self._handle.lock
+            self._connection = self._handle.connection
+            with self._lock:
+                self.ad_types = dict(store.ad_types)
+                self.building_types = dict(store.building_types)
+                self.history_types = dict(store.history_types)
         else:
+            self._shared = False
             self._lock = threading.Lock()
-            self._connection = duckdb.connect()
-            self._connection.execute("SET threads = 1")
-            self._connection.execute("SET memory_limit = '256MB'")
+            connection = duckdb.connect()
+            self._handle = diagnostics_store.ConnectionHandle(connection, self._lock)
+            self._connection = connection
+            try:
+                connection.execute("SET threads = 1")
+                connection.execute("SET memory_limit = '256MB'")
 
-            for name in FILES:
-                quoted = str((folder / f"{name}.parquet").resolve()).replace("'", "''")
-                self._connection.execute(
-                    f"CREATE VIEW {name}_raw AS SELECT * FROM read_parquet('{quoted}')"
+                for name in FILES:
+                    quoted = str((folder / f"{name}.parquet").resolve()).replace(
+                        "'", "''"
+                    )
+                    connection.execute(
+                        f"CREATE VIEW {name}_raw AS SELECT * FROM read_parquet('{quoted}')"
+                    )
+
+                # Normalize `flags` on `ads` if a fixture wrote strings instead of VARCHAR[].
+                ad_desc = connection.execute("DESCRIBE ads_raw").fetchall()
+                raw_ad_types = {row[0]: str(row[1]) for row in ad_desc}
+                flag_type = raw_ad_types.get("flags", "").upper()
+                if "[]" in flag_type or "LIST" in flag_type:
+                    connection.execute("CREATE VIEW ads AS SELECT * FROM ads_raw")
+                elif "VARCHAR" in flag_type:
+                    connection.execute(
+                        "CREATE VIEW ads AS SELECT * REPLACE ("
+                        "CASE WHEN flags IS NULL OR trim(flags) = '' THEN []::VARCHAR[] "
+                        "WHEN starts_with(trim(flags), '[') "
+                        "THEN from_json(flags, '[\"VARCHAR\"]') "
+                        "ELSE list_filter(string_split(flags, ','), x -> x <> '') END AS flags"
+                        ") FROM ads_raw"
+                    )
+                else:
+                    connection.execute(
+                        "CREATE VIEW ads AS SELECT *, []::VARCHAR[] AS flags FROM ads_raw"
+                    )
+
+                bld_desc = connection.execute("DESCRIBE buildings_raw").fetchall()
+                raw_bld_types = {row[0]: str(row[1]) for row in bld_desc}
+                extra_bld = []
+                if "zone" not in raw_bld_types:
+                    extra_bld.append("NULL::VARCHAR AS zone")
+                if "level" not in raw_bld_types:
+                    extra_bld.append("NULL::DOUBLE AS level")
+                if "level_sd" not in raw_bld_types:
+                    extra_bld.append("NULL::DOUBLE AS level_sd")
+                bld_select = (
+                    "SELECT *, " + ", ".join(extra_bld) + " FROM buildings_raw"
+                    if extra_bld
+                    else "SELECT * FROM buildings_raw"
                 )
+                connection.execute(f"CREATE VIEW buildings AS {bld_select}")
+                connection.execute("CREATE VIEW history AS SELECT * FROM history_raw")
 
-            # Normalize `flags` on `ads` if a fixture wrote strings instead of VARCHAR[].
-            ad_desc = self._connection.execute("DESCRIBE ads_raw").fetchall()
-            raw_ad_types = {row[0]: str(row[1]) for row in ad_desc}
-            flag_type = raw_ad_types.get("flags", "").upper()
-            if "[]" in flag_type or "LIST" in flag_type:
-                self._connection.execute("CREATE VIEW ads AS SELECT * FROM ads_raw")
-            elif "VARCHAR" in flag_type:
-                self._connection.execute(
-                    "CREATE VIEW ads AS SELECT * REPLACE ("
-                    "CASE WHEN flags IS NULL OR trim(flags) = '' THEN []::VARCHAR[] "
-                    "WHEN starts_with(trim(flags), '[') "
-                    "THEN from_json(flags, '[\"VARCHAR\"]') "
-                    "ELSE list_filter(string_split(flags, ','), x -> x <> '') END AS flags"
-                    ") FROM ads_raw"
-                )
-            else:
-                self._connection.execute(
-                    "CREATE VIEW ads AS SELECT *, []::VARCHAR[] AS flags FROM ads_raw"
-                )
-
-            bld_desc = self._connection.execute("DESCRIBE buildings_raw").fetchall()
-            raw_bld_types = {row[0]: str(row[1]) for row in bld_desc}
-            extra_bld = []
-            if "zone" not in raw_bld_types:
-                extra_bld.append("NULL::VARCHAR AS zone")
-            if "level" not in raw_bld_types:
-                extra_bld.append("NULL::DOUBLE AS level")
-            if "level_sd" not in raw_bld_types:
-                extra_bld.append("NULL::DOUBLE AS level_sd")
-            bld_select = (
-                "SELECT *, " + ", ".join(extra_bld) + " FROM buildings_raw"
-                if extra_bld
-                else "SELECT * FROM buildings_raw"
-            )
-            self._connection.execute(f"CREATE VIEW buildings AS {bld_select}")
-            self._connection.execute("CREATE VIEW history AS SELECT * FROM history_raw")
-
-            self.ad_types = {
-                r[0]: str(r[1])
-                for r in self._connection.execute("DESCRIBE ads").fetchall()
-            }
-            self.building_types = {
-                r[0]: str(r[1])
-                for r in self._connection.execute("DESCRIBE buildings").fetchall()
-            }
-            self.history_types = {
-                r[0]: str(r[1])
-                for r in self._connection.execute("DESCRIBE history").fetchall()
-            }
+                self.ad_types = {
+                    r[0]: str(r[1])
+                    for r in connection.execute("DESCRIBE ads").fetchall()
+                }
+                self.building_types = {
+                    r[0]: str(r[1])
+                    for r in connection.execute("DESCRIBE buildings").fetchall()
+                }
+                self.history_types = {
+                    r[0]: str(r[1])
+                    for r in connection.execute("DESCRIBE history").fetchall()
+                }
+            except Exception:
+                self._handle.close()
+                raise
 
         self.features: list[dict] = []
         self.features_by_name: dict[str, dict] = {}
@@ -1161,17 +1176,12 @@ class Diagnostics:
 
     @property
     def is_closed(self) -> bool:
-        if self._store is not None:
-            return self._store.closed
-        return self._closed
+        return self._handle.closed
 
     def close(self) -> None:
-        if self._store is not None:
+        if self._shared:
             return
-        with self._lock:
-            if not self._closed:
-                self._closed = True
-                self._connection.close()
+        self._handle.close()
 
     def _rows(self, sql: str, params: list | tuple = ()) -> list[dict]:
         with self._lock:
@@ -2282,7 +2292,9 @@ class Diagnostics:
         }
 
 
-_open: dict[tuple, Diagnostics] = {}
+_open: weakref.WeakKeyDictionary[diagnostics_store.DiagnosticsStore, Diagnostics] = (
+    weakref.WeakKeyDictionary()
+)
 _open_lock = threading.Lock()
 
 
@@ -2292,39 +2304,21 @@ def load(root: Path) -> Diagnostics | None:
     Raises `Refused` when `ads.parquet`, `buildings.parquet`, or `history.parquet`
     fails to match the SHA-256 recorded in `meta.json`.
     """
-    folder = Path(root) / FOLDER
-    meta_path = folder / META
-    paths = {stem: folder / f"{stem}.parquet" for stem in FILES}
     try:
-        meta_stat = meta_path.stat()
-        stats = {stem: p.stat() for stem, p in paths.items()}
-    except OSError:
+        store = diagnostics_store.open_store(Path(root), FILES)
+    except diagnostics_store.Refused as refused:
+        raise Refused(str(refused)) from refused
+    if store is None:
         return None
 
-    stamp = (
-        str(folder.resolve()),
-        meta_stat.st_mtime_ns,
-        meta_stat.st_size,
-        *(
-            item
-            for stem in FILES
-            for item in (stats[stem].st_mtime_ns, stats[stem].st_size)
-        ),
-    )
+    stamp = store.stamp_for(FILES)
     with _open_lock:
-        found = _open.get(stamp)
-        if found is not None and not found.is_closed:
+        found = _open.get(store)
+        if found is not None and not found.is_closed and found._stamp == stamp:
             return found
-        try:
-            store = diagnostics_store.open_store(Path(root), FILES)
-        except diagnostics_store.Refused as refused:
-            raise Refused(str(refused)) from refused
-        if store is None:
-            return None
-        for old in _open.values():
-            old.close()
         _open.clear()
-        found = _open[stamp] = Diagnostics(folder, store.meta, store=store)
+        found = Diagnostics(store.folder, store.meta, store=store, stamp=stamp)
+        _open[store] = found
         return found
 
 

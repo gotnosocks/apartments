@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import threading
+import weakref
 from pathlib import Path
 
 import duckdb
@@ -57,6 +58,26 @@ def expected_sha(meta: dict, stem: str, filename: str | None = None) -> str | No
     return None
 
 
+def _close_connection(conn: duckdb.DuckDBPyConnection, lock: threading.Lock) -> None:
+    """Close a DuckDB connection safely under its query lock."""
+    with lock:
+        conn.close()
+
+
+class ConnectionHandle:
+    """Ref-counted DuckDB connection owner with a cycle-free finalizer."""
+
+    def __init__(self, connection: duckdb.DuckDBPyConnection, lock: threading.Lock):
+        self.connection = connection
+        self.lock = lock
+        self.closed = False
+        self._finalizer = weakref.finalize(self, _close_connection, connection, lock)
+
+    def close(self) -> None:
+        self.closed = True
+        self._finalizer()
+
+
 class DiagnosticsStore:
     """One shared single-threaded DuckDB connection over verified `diagnostics/` tables."""
 
@@ -72,21 +93,40 @@ class DiagnosticsStore:
         self.meta = meta
         self.meta_stamp = meta_stamp
         self.lock = threading.Lock()
-        self.connection = duckdb.connect()
-        self.connection.execute("SET threads = 1")
-        self.connection.execute("SET memory_limit = '256MB'")
-        self.closed = False
+        connection = duckdb.connect()
+        self._handle = ConnectionHandle(connection, self.lock)
+        try:
+            connection.execute("SET threads = 1")
+            connection.execute("SET memory_limit = '256MB'")
+        except Exception:
+            self._handle.close()
+            raise
+        self.connection = connection
         self.file_stamps: dict[str, tuple[int, int]] = {}
         self.ad_types: dict[str, str] = {}
         self.building_types: dict[str, str] = {}
         self.history_types: dict[str, str] = {}
 
+    @property
+    def closed(self) -> bool:
+        return self._handle.closed
+
+    @property
+    def handle(self) -> ConnectionHandle:
+        return self._handle
+
     def close(self) -> None:
         """Close the DuckDB connection safely under the query lock."""
+        self._handle.close()
+
+    def stamp_for(self, tables: tuple[str, ...]) -> tuple:
+        """Return the canonical cache stamp for `tables` on this store."""
         with self.lock:
-            if not self.closed:
-                self.closed = True
-                self.connection.close()
+            return (
+                self.folder_key,
+                self.meta_stamp,
+                tuple((stem, self.file_stamps[stem]) for stem in tables),
+            )
 
     def attach(
         self,
@@ -255,7 +295,5 @@ def open_store(root: Path, tables: tuple[str, ...]) -> DiagnosticsStore | None:
         except Exception:
             new_store.close()
             raise
-        if _current_store is not None:
-            _current_store.close()
         _current_store = new_store
         return new_store

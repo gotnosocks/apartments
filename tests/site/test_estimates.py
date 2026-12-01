@@ -2,6 +2,7 @@
 `rentfrontier.drift_estimates publish` into the site's `estimates/` folder."""
 
 import csv
+import gc
 import io
 import json
 import re
@@ -209,7 +210,7 @@ def test_load_reads_a_new_publish(tmp_path, write_estimates, estimate_row):
     assert second.count(estimates.Choice()) == 1
 
 
-def test_load_closes_replaced_connection_on_republish(
+def test_load_closes_replaced_connection_when_inflight_table_is_dropped(
     tmp_path, monkeypatch, write_estimates, estimate_row
 ):
     class ConnSpy:
@@ -226,6 +227,7 @@ def test_load_closes_replaced_connection_on_republish(
 
     monkeypatch.setattr(estimates, "_open", {})
     monkeypatch.setattr(estimates, "_refused", set())
+    monkeypatch.setattr(estimates, "CSV_CHUNK", 2)
     conns: list[ConnSpy] = []
     real_connect = estimates.duckdb.connect
 
@@ -241,22 +243,91 @@ def test_load_closes_replaced_connection_on_republish(
     assert first is not None and len(conns) == 1
     assert conns[0].close_calls == 0
 
+    # Hold a multi-chunk streaming CSV generator across a republish.
+    stream = first.csv_rows(estimates.Choice())
+    first_chunk_row = next(stream)
+    assert first_chunk_row is not None
+
     monkeypatch.setattr(estimates.duckdb, "connect", real_connect)
     write_estimates(
         root,
         [
             estimate_row(
-                "9", "z", "market", "b", "", "", 1.0, "2026-11-09", 1.0, 1.0, 0.5, 0
+                str(90 + i),
+                f"z{i}",
+                "market",
+                "b",
+                "",
+                "",
+                1.0,
+                "2026-11-09",
+                1.0,
+                1.0,
+                0.5,
+                0,
             )
+            for i in range(4)
         ],
     )
     monkeypatch.setattr(estimates.duckdb, "connect", spy_connect)
     second = estimates.load(root)
     assert second is not None and second is not first
     assert len(conns) == 2
-    assert conns[0].close_calls == 1
+    assert conns[0].close_calls == 0
     assert conns[1].close_calls == 0
+
+    # The held first table and its remaining CSV chunks execute cleanly after republish.
+    assert not first._closed
+    assert first.count(estimates.Choice()) == 4
+    assert first.row("90") is not None
+    remaining_rows = list(stream)
+    assert len(remaining_rows) == 3
+    del stream
+
+    # Once the old reference is dropped, its connection is closed once.
+    del first
+    gc.collect()
+    assert conns[0].close_calls == 1
+
+    # Explicit close is idempotent and load() skips a closed cached table.
     second.close()
+    second.close()
+    assert conns[1].close_calls == 1
+    reopened = estimates.load(root)
+    assert reopened is not None and reopened is not second
+    assert len(conns) == 3
+    reopened.close()
+    assert conns[2].close_calls == 1
+
+
+def test_table_init_closes_connection_on_create_view_error(tmp_path, monkeypatch):
+    class ConnSpy:
+        def __init__(self, inner):
+            self._inner = inner
+            self.close_calls = 0
+
+        def close(self):
+            self.close_calls += 1
+            self._inner.close()
+
+        def __getattr__(self, name):
+            return getattr(self._inner, name)
+
+    conns: list[ConnSpy] = []
+    real_connect = estimates.duckdb.connect
+
+    def spy_connect(*args, **kwargs):
+        proxy = ConnSpy(real_connect(*args, **kwargs))
+        conns.append(proxy)
+        return proxy
+
+    monkeypatch.setattr(estimates.duckdb, "connect", spy_connect)
+    with pytest.raises(estimates.duckdb.Error):
+        estimates.Table(tmp_path / "missing.parquet", {})
+    assert len(conns) == 1
+    assert conns[0].close_calls == 1
+    gc.collect()
+    assert conns[0].close_calls == 1
 
 
 def test_areas_by_value_name_and_borough():
