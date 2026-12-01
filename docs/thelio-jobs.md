@@ -55,8 +55,7 @@ Light jobs still share the memory bus with a fit (see the benchmark), so `ops/jo
 ones wait for it. Use it for full fits, whose time decides comparisons on the frontier; exploration
 fits run beside light work. A run records `job_class` `gpu-exclusive` or `gpu`. An exclusive job
 takes the slots one at a time, so under a steady stream of light jobs it can wait a while with
-the GPU idle. The research-data build takes no slot, so it can still run beside an exclusive fit
-(small, at idle priority).
+the GPU idle.
 
 Inside a job, `ops/job` reuses what the job holds. `ops/job gpu` inside a GPU job runs in place
 (taking the light slots first for `-x`), so a fit queue can be wrapped whole. `ops/job light`
@@ -65,7 +64,7 @@ is refused, since it would hold a slot while waiting for the GPU: a light job ne
 lock, by `ops/job` or by `flock heavy.lock`.
 
 Light jobs don't take the GPU lock. That includes LOO and variance on the CPU
-(`JAX_PLATFORMS=cpu`), the research-data build, site builds, board rebuilds and data builds.
+(`JAX_PLATFORMS=cpu`), site builds, board rebuilds and data builds.
 LOO on the GPU is a gpu job.
 
 ## What a run records
@@ -113,9 +112,6 @@ Once per machine, and again when the slice files change:
 cp ops/systemd/apartments-gpu.slice ops/systemd/apartments-light.slice ~/.config/systemd/user/
 systemctl --user daemon-reload
 ```
-
-The research-data build (`apartments-dashboard-build.service`) runs in the light slice on the
-light CPUs, without taking a slot (it is small and runs at idle priority). After changing it, copy it to `~/.config/systemd/user/` and reload as above.
 
 The data pipeline's build (`apartments-pipeline-build.service`, in `docs/data/pipeline.md`)
 takes every light slot for each build, about 7 to 13 minutes, on the light CPUs. It starts once
