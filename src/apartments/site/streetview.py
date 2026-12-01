@@ -16,7 +16,10 @@ from __future__ import annotations
 import itertools
 import math
 import re
+import threading
 from urllib.parse import urlencode
+
+_PREPARED_LOCK = threading.Lock()
 
 # Farthest a building's own street may be before the nearest street of any
 # name is used instead (metres): an address on a corner or a long lot.
@@ -147,14 +150,15 @@ def viewpoint(data: dict | None, building_id: str, address: str | None):
     b = data["buildings"][index]
     if b.get("lat") is None or "x" not in b:
         return None
-    cache = data.setdefault("_streetview", {})
-    if "prepared" not in cache:
-        streets = (data.get("basemap") or {}).get("streets") or []
-        by_name: dict[str, list] = {}
-        for s in streets:
-            by_name.setdefault(s.get("name"), []).append(s)
-        cache["prepared"] = (_fit_inverse(data["buildings"]), streets, by_name)
-    inverse, streets, by_name = cache["prepared"]
+    with _PREPARED_LOCK:
+        cache = data.setdefault("_streetview", {})
+        if "prepared" not in cache:
+            streets = (data.get("basemap") or {}).get("streets") or []
+            by_name: dict[str, list] = {}
+            for s in streets:
+                by_name.setdefault(s.get("name"), []).append(s)
+            cache["prepared"] = (_fit_inverse(data["buildings"]), streets, by_name)
+        inverse, streets, by_name = cache["prepared"]
     if inverse is None or not streets:
         return None
     d, q = _nearest(b["x"], b["y"], by_name.get(street_key(address), []))
