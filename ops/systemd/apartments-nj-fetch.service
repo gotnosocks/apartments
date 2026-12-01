@@ -9,8 +9,7 @@ Environment=JAX_PLATFORMS=cpu
 # Before each run the service moves /data1/apartments/serve/master to master, as the city fetch
 # and the registry step do, and runs the modules from there. Both write a snapshot only from a
 # clean checkout, and its provenance gives master's commit.
-ExecStartPre=-/usr/bin/git -C /data1/apartments/serve/master fetch -q origin master
-ExecStartPre=-/usr/bin/git -C /data1/apartments/serve/master checkout -q --force --detach origin/master
+ExecStartPre=-/data1/apartments/serve/master/ops/serve-master-sync
 ExecStartPre=/usr/bin/mkdir -p /data1/apartments/tmp/nj-fetch
 WorkingDirectory=/data1/apartments/serve/master/frontier
 # The parcel layer holds the current MOD-IV release only, so each run writes a new njparcels
