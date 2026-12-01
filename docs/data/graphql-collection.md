@@ -123,9 +123,9 @@ requests, rather than copying that archive over. From there the Friday top-up, t
 export and the pipeline build cover it like the others. Its rows carry the region in
 `regions`, and the fit datasets leave them out unless a fit names their neighbourhoods.
 
-Writing the records sends no requests and takes about 7 ms an ad on thelio, half of it in the
-two disk flushes for each ad's body file, so the four regions' 1.5 million or so ads take about
-3 hours to write.
+Writing the records into the page-crawl tables sent no requests and took about 7 ms an ad on
+thelio, half of it in the two disk flushes for each ad's body file, so the four regions' 1.5
+million or so ads took about 3 hours to write (that write step has since been removed).
 
 ## Bands too full to read from both ends (Oct 15)
 

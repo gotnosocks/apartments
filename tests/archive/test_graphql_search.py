@@ -352,15 +352,24 @@ def test_collect_on_existing_archive_leaves_legacy_tables_untouched_and_exports(
     archive = tmp_path / "archive"
     store = ArchiveStore(archive)
     g = store.new_generation("graphql-search")
-    # Simulate an existing archive on disk that already has policy tables and a custom cutoff.
-    policy.setup(store, g, min_listing_id=gs.MIN_LISTING_ID)
+    # Simulate an existing archive with policy tables and a custom cutoff above MIN_LISTING_ID.
+    custom_cutoff = 1_300_002
+    assert custom_cutoff > gs.MIN_LISTING_ID
+    policy.setup(store, g, min_listing_id=custom_cutoff)
     store.close()
 
     api = make_api()
     c = make_collector(archive, api)
+    assert c.cutoff == custom_cutoff
     report = c.collect()
     assert report["invocation"]["stopped"] is None
     assert_legacy_tables_empty(c.db)
+    # 1300001 is above gs.MIN_LISTING_ID but below custom_cutoff, so only >= custom_cutoff are read.
+    assert reads(api) == {1300003, 1300005, 1300007, 1300010}
+    stored_ads = {
+        r[0] for r in c.db.execute("SELECT listing_id FROM graphql_search_ads")
+    }
+    assert stored_ads == {1300003, 1300005, 1300007, 1300010}
     c.store.close()
 
     # End-to-end export reads the raw batch replies and produces Parquet tables cleanly.
@@ -378,7 +387,6 @@ def test_collect_on_existing_archive_leaves_legacy_tables_untouched_and_exports(
         for row in pq.read_table(path).to_pylist()
     ]
     assert {r["listing_id"] for r in exported_ads if r["outcome"] == "record"} == {
-        1300001,
         1300005,
         1300007,
         1300010,

@@ -962,7 +962,7 @@ class Collector:
         ).fetchone()
         if old and old["response_id"] is not None and old["record_sha256"] == sha:
             if old["status"] in FINAL:
-                # A final record that has not changed needs no new observation.
+                # An unchanged final record keeps its earlier response_id and only bumps read and run.
                 self.db.execute(
                     "UPDATE graphql_search_ads SET read=?, run=? WHERE generation=? AND listing_id=?",
                     (fetched, self.run, self.generation, listing_id),
