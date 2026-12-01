@@ -897,19 +897,51 @@ def choose(rows: list[dict], c: Choice | None = None, **overrides) -> list[dict]
     return out
 
 
-def hidden_counts(rows: list[dict], c: Choice, shown_count: int) -> dict[str, int]:
-    """How many extra matching ads each toggle adds when turned on."""
-    return {
-        "area": (0 if c.area else len(choose(rows, c, area=True)) - shown_count),
-        "suspect": (
-            0 if c.suspect else len(choose(rows, c, suspect=True)) - shown_count
-        ),
-        "cautioned": (
-            0 if c.cautioned else len(choose(rows, c, cautioned=True)) - shown_count
-        ),
-        "tagged": (0 if c.tagged else len(choose(rows, c, tagged=True)) - shown_count),
-        "peers": (0 if c.peers else len(choose(rows, c, peers=True)) - shown_count),
-    }
+def hidden_counts(
+    rows: list[dict], c: Choice, shown_count: int | None = None
+) -> dict[str, int]:
+    """How many extra matching ads each toggle adds when turned on.
+
+    Turning on one toggle reveals an attribute-matching ad iff that toggle is
+    the only filter currently hiding it, so one pass counts all five buckets
+    without sorting. `shown_count` is accepted for call compatibility.
+    """
+    counts = {"area": 0, "suspect": 0, "cautioned": 0, "tagged": 0, "peers": 0}
+    check_area = not c.area
+    check_suspect = not c.suspect
+    check_cautioned = not c.cautioned
+    check_tagged = not c.tagged
+    check_peers = not c.peers
+    if not (
+        check_area or check_suspect or check_cautioned or check_tagged or check_peers
+    ):
+        return counts
+
+    for row in rows:
+        if not _matches_attributes(row, c):
+            continue
+        only: str | None = None
+        if check_area and row["basis"] not in ("unit", "building"):
+            only = "area"
+        if check_suspect and row["suspect"]:
+            if only is not None:
+                continue
+            only = "suspect"
+        if check_cautioned and row["cautions"]:
+            if only is not None:
+                continue
+            only = "cautioned"
+        if check_tagged and row.get("ruled_out"):
+            if only is not None:
+                continue
+            only = "tagged"
+        if check_peers and row.get("peer_caution"):
+            if only is not None:
+                continue
+            only = "peers"
+        if only is not None:
+            counts[only] += 1
+    return counts
 
 
 def paginate(
