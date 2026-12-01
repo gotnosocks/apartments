@@ -26,6 +26,7 @@ import json
 import math
 import re
 import threading
+import weakref
 from pathlib import Path
 
 import duckdb
@@ -280,22 +281,39 @@ def shown(row: dict) -> dict:
     }
 
 
+def _close_connection(conn: duckdb.DuckDBPyConnection, lock: threading.Lock) -> None:
+    """Close a DuckDB connection safely under its query lock."""
+    with lock:
+        conn.close()
+
+
 class Table:
     """One published table and its meta, with a DuckDB connection over the table."""
 
     def __init__(self, path: Path, meta: dict):
         self.path, self.meta = path, meta
         self._lock = threading.Lock()
-        self._connection = duckdb.connect()
-        self._connection.execute("SET threads = 1")
-        self._connection.execute("SET memory_limit = '256MB'")
-        quoted = str(path).replace("'", "''")
-        self._connection.execute(
-            f"CREATE VIEW estimates AS SELECT * FROM read_parquet('{quoted}')"
-        )
-        described = self._connection.execute("SELECT * FROM estimates LIMIT 0")
-        self.columns = [d[0] for d in described.description]
+        self._closed = False
+        conn = duckdb.connect()
+        self._connection = conn
+        self._finalizer = weakref.finalize(self, _close_connection, conn, self._lock)
+        try:
+            conn.execute("SET threads = 1")
+            conn.execute("SET memory_limit = '256MB'")
+            quoted = str(path).replace("'", "''")
+            conn.execute(
+                f"CREATE VIEW estimates AS SELECT * FROM read_parquet('{quoted}')"
+            )
+            described = conn.execute("SELECT * FROM estimates LIMIT 0")
+            self.columns = [d[0] for d in described.description]
+        except Exception:
+            self.close()
+            raise
         self._hoods = None
+
+    def close(self) -> None:
+        self._closed = True
+        self._finalizer()
 
     def _rows(self, sql: str, params: list) -> list[dict]:
         with self._lock:
@@ -441,7 +459,7 @@ def load(root: Path) -> Table | None:
     )
     with _open_lock:
         found = _open.get(stamp)
-        if found is not None:
+        if found is not None and not found._closed:
             return found
         refused = Refused(
             "The published estimates do not match their record, so they are not "
@@ -460,9 +478,10 @@ def load(root: Path) -> Table | None:
             _refused.clear()
             _refused.add(stamp)
             raise refused
+        new_table = Table(path, meta)
         _open.clear()
-        found = _open[stamp] = Table(path, meta)
-        return found
+        _open[stamp] = new_table
+        return new_table
 
 
 def held_out(meta: dict) -> dict | None:
