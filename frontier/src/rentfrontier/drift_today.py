@@ -1198,6 +1198,43 @@ def log_factors(pmap: np.ndarray, phase_scale: np.ndarray) -> np.ndarray:
     return logf.T
 
 
+def building_steps_per_year(record: dict, groups=()) -> int | None:
+    """The building AR(1) path's steps per year from a saved run's `result.json`, or None
+    when the fit has no building path. `record["local"]["building"]["steps_per_year"]` is
+    authoritative; older runs that had a building path without recording `steps_per_year`
+    (or `local`) fall back to 4 (quarterly). Non-building local-drift terms are refused."""
+    local = record.get("local")
+    if local is not None and not isinstance(local, dict):
+        raise SystemExit(f"unexpected local record: {local!r}")
+    if local and any(k != "building" for k in local):
+        other = sorted(k for k in local if k != "building")
+        raise SystemExit(f"local-drift terms {', '.join(other)} are not supported here")
+    if any(g != "building" for g in groups):
+        raise SystemExit("non-building local-drift terms are not supported here")
+    variant = record.get("ablate_variant") or ()
+    if "no_bld_ar" in variant:
+        return None
+    if "local" in record:
+        if local is None:
+            return None
+        bld = local.get("building")
+        if bld is None:
+            return None
+        if not isinstance(bld, dict):
+            raise SystemExit(f"unexpected local.building record: {bld!r}")
+        steps = bld.get("steps_per_year")
+        if steps is None:
+            return 4
+        if (
+            isinstance(steps, bool)
+            or not isinstance(steps, (int, np.integer))
+            or int(steps) <= 0
+        ):
+            raise SystemExit(f"invalid building steps_per_year: {steps!r}")
+        return int(steps)
+    return 4 if groups else None
+
+
 def load(run_dir: Path, draws: int = DRAWS, log=print) -> Fit:
     """Rebuild the run's design from its dataset and pick its kept draws."""
     record = json.loads((run_dir / "result.json").read_text())
@@ -1313,10 +1350,15 @@ def load(run_dir: Path, draws: int = DRAWS, log=print) -> Fit:
     order = np.lexsort((t_all[train], d.unit[train], d.site[train]))
     rows = train[order]
     groups = getattr(spec, "GROUPS", ())
-    if any(g != "building" for g in groups):
-        raise SystemExit(f"{name}'s local-drift terms are not supported here")
+    per_year = building_steps_per_year(record, groups)
+    has_ar_sd = "building_ar_sd" in kept
+    has_ar_rho = "building_ar_rho" in kept
+    if has_ar_sd != has_ar_rho:
+        raise SystemExit(f"{name} kept only one of building_ar_sd and building_ar_rho")
+    if (per_year is not None) != has_ar_sd:
+        raise SystemExit(f"{name}'s record and kept draws disagree on building AR(1)")
     sites = len(drift.site_zone(d))
-    lay = layout(d.site[rows], d.unit[rows], t_all[rows], 4 if groups else None, sites)
+    lay = layout(d.site[rows], d.unit[rows], t_all[rows], per_year, sites)
     if lines:
         lay = with_lines(lay, d.site[rows], d.line[rows], int(d.lines))
     Bc, _ = drift.wave_matrix(SimpleNamespace(site=d.site[train], surfaces=d.surfaces))
@@ -1447,13 +1489,18 @@ class Rows:
     line: np.ndarray | None = None
 
 
-def target_index(rows_list: list[Rows]) -> dict:
+def target_index(rows_list: list[Rows], per_year: int | None = 4) -> dict:
     """The rows of every set laid end to end, as `targets` reads them."""
     cat = lambda k: np.concatenate([getattr(rw, k) for rw in rows_list])  # noqa: E731
     unit, site = cat("unit").astype(np.int64), cat("site").astype(np.int64)
     t = (cat("week").astype(float) + cat("frac")) / drift.YEAR_WEEKS
-    q = np.floor(t * 4).astype(np.int64)
-    keys, pair = pairs(site, q)
+    if per_year is None:
+        q = np.zeros(len(t), np.int64)
+        keys = np.zeros((0, 2), np.int64)
+        pair = np.zeros(len(t), np.int64)
+    else:
+        q = np.floor(t * per_year).astype(np.int64)
+        keys, pair = pairs(site, q)
     out = dict(unit=unit, site=site, t=t, q=q, pair_keys=keys, pair=pair)
     if rows_list and all(rw.line is not None for rw in rows_list):
         out["line"] = cat("line").astype(np.int64)
@@ -1479,7 +1526,8 @@ def predict(
     """The predictive mixture of each set of rows in `rows_list`: a dict of `loc` and
     `usd` (components, rows), and the components' `nu`, `sigma` (components, groups) and
     `phase` factors, from KEEP sweeps of each kept draw."""
-    tg = target_index(rows_list)
+    per_year = fit.lay.get("per_year", 4) if fit.lay["path"] else None
+    tg = target_index(rows_list, per_year)
     _STATE.update(fit=fit, tg=tg)
     jobs = [(i, seed * 100_003 + i) for i in range(len(fit.pick))]
     sizes = [len(rw.unit) for rw in rows_list]

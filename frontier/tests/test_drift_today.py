@@ -1,4 +1,5 @@
 import dataclasses
+import json
 from types import SimpleNamespace
 
 import numpy as np
@@ -1264,3 +1265,342 @@ def test_y1_pre2024_treats_2024_and_later_as_reference(monkeypatch):
         # No yr:* factor is active for 2024+ under y1_pre2024.
         yr_cols = [j for j, n in enumerate(cl.names) if n.startswith("yr:")]
         assert not (cl.pmap[phase][:, yr_cols] > 0.5).any()
+
+
+# ------------------------------------------------------------------ building steps_per_year
+
+
+def test_building_steps_per_year_extraction():
+    for steps in (1, 2, 4, 6, 12):
+        rec = {"local": {"building": {"steps_per_year": steps}}}
+        assert dt.building_steps_per_year(rec, ("building",)) == steps
+        assert dt.building_steps_per_year(rec) == steps
+    # Older runs with a building term but no `steps_per_year` key fall back to 4.
+    assert dt.building_steps_per_year({"local": {"building": {"groups": 50}}}) == 4
+    assert dt.building_steps_per_year({}, ("building",)) == 4
+    # Runs without a building path return None.
+    assert dt.building_steps_per_year({}, ()) is None
+    assert dt.building_steps_per_year({"local": {}}, ("building",)) is None
+    assert dt.building_steps_per_year({"local": None}, ("building",)) is None
+    # `ablate` runs with `no_bld_ar` have no building path even if `local.building` is present.
+    no_ar = {
+        "ablate_variant": ["layrng", "no_bld_ar"],
+        "local": {"building": {"steps_per_year": 4}},
+    }
+    assert dt.building_steps_per_year(no_ar, ("building",)) is None
+    # Non-building local terms and invalid step counts are refused.
+    with pytest.raises(SystemExit, match="nbhd"):
+        dt.building_steps_per_year(
+            {
+                "local": {
+                    "building": {"steps_per_year": 4},
+                    "nbhd": {"steps_per_year": 4},
+                }
+            }
+        )
+    with pytest.raises(SystemExit, match="non-building"):
+        dt.building_steps_per_year({}, ("building", "nbhd"))
+    for bad in (0, -4, True, "12", 4.5):
+        with pytest.raises(SystemExit, match="invalid building steps_per_year"):
+            dt.building_steps_per_year({"local": {"building": {"steps_per_year": bad}}})
+
+
+def _dense_steps(site, unit, t, c, sc, per_year):
+    q = np.floor(t * per_year)
+    same_site = site[:, None] == site[None, :]
+    same_unit = unit[:, None] == unit[None, :]
+    S = np.where(
+        same_site, sc["s2"] * sc["rho"] ** np.abs(q[:, None] - q[None, :]), 0.0
+    )
+    K = np.where(
+        same_unit,
+        sc["ss"] ** 2
+        + sc["sd"] ** 2 * np.exp(-np.abs(t[:, None] - t[None, :]) / sc["tau_u"]),
+        0.0,
+    )
+    return S + K + np.diag(1.0 / c)
+
+
+@pytest.mark.parametrize("per_year", [1, 2, 4, 6, 12])
+def test_layout_and_targets_match_drift_cell_layout_and_dense(per_year):
+    site, unit, t, c, r = toy(1)
+    sites = 5
+    lay = dt.layout(site, unit, t, per_year, sites)
+    assert lay["per_year"] == per_year
+    # Compare active cells and inter-cell gaps against `drift.cell_layout`.
+    step = np.floor(t * per_year).astype(np.int64)
+    T = int(step.max(initial=0)) + 1
+    ulay = drift.unit_layout(unit, t)
+    col = drift.cell_layout(site, step, ulay["pi"], ulay["pj"], sites, T)
+    today_cells = {}
+    for b in lay["buckets"]:
+        for k, s in enumerate(b["sites"]):
+            m = b["mask"][k]
+            today_cells[int(s)] = (b["q"][k, m].copy(), b["gap"][k, m].copy())
+    drift_cells = {}
+    for b in col["buckets"]:
+        for k, s in enumerate(b["sites"]):
+            m = b["cells"][k] < sites * T
+            drift_cells[int(s)] = (
+                (b["cells"][k, m] % T).copy(),
+                b["gap"][k, m].copy(),
+            )
+    assert set(today_cells) == set(drift_cells)
+    for s in today_cells:
+        np.testing.assert_array_equal(today_cells[s][0], drift_cells[s][0])
+        np.testing.assert_array_equal(today_cells[s][1], drift_cells[s][1])
+    # Exact dense algebra parity for Sigma^-1 and conditional targets via `target_index`.
+    sc = SC | {"s2": 0.08**2, "rho": 0.85}
+    Ws = dt.unit_W(lay, c, sc["ss"], sc["sd"], sc["tau_u"])
+    H, Qi = dt.building_system(lay, Ws, sc["s2"], sc["rho"])
+    Sig = _dense_steps(site, unit, t, c, sc, per_year)
+    want_inv = np.linalg.solve(Sig, r)
+    np.testing.assert_allclose(
+        dt.sigma_inv(lay, Ws, Qi, r), want_inv, rtol=1e-8, atol=1e-8
+    )
+    tu = np.array([0, 3, 3, 9, -1, -1, 13, 13])
+    ts = np.array(
+        [
+            site[unit == u][0] if u >= 0 else s
+            for u, s in zip(tu, [0, 0, 0, 0, 1, 4, 0, 0])
+        ]
+    )
+    tt = np.array([9.25, 4.1, 11.0, 9.25, 4.5, 9.25, 2.0, 15.0])
+    u = tt * drift.YEAR_WEEKS
+    rw = dt.Rows(
+        unit=tu,
+        site=ts,
+        week=np.floor(u),
+        frac=u - np.floor(u),
+        xb=np.zeros((1, len(tu)), np.float32),
+        group=np.zeros(len(tu), np.int64),
+        phase=None,
+    )
+    tg = dt.target_index([rw], per_year)
+    mean, var = dt.targets(lay, Ws, Qi, H, r, tg, sc)
+    q_tr = np.floor(t * per_year)
+    q_tg = np.floor(tg["t"] * per_year)
+    for k in range(len(tu)):
+        g = np.where(
+            site == ts[k], sc["s2"] * sc["rho"] ** np.abs(q_tg[k] - q_tr), 0.0
+        ) + np.where(
+            unit == tu[k],
+            sc["ss"] ** 2
+            + sc["sd"] ** 2 * np.exp(-np.abs(tg["t"][k] - t) / sc["tau_u"]),
+            0.0,
+        )
+        prior = sc["s2"] + sc["ss"] ** 2 + sc["sd"] ** 2
+        assert mean[k] == pytest.approx(g @ want_inv, abs=1e-9)
+        assert var[k] == pytest.approx(prior - g @ np.linalg.solve(Sig, g), abs=1e-9)
+    if per_year == 12:
+        # Hardcoding quarterly target steps against a monthly layout silently misprices.
+        wrong_tg = dt.target_index([rw], 4)
+        wrong_mean, _ = dt.targets(lay, Ws, Qi, H, r, wrong_tg, sc)
+        assert np.abs(wrong_mean - mean).max() > 1e-3
+
+
+def test_predict_uses_monthly_steps_per_year_and_no_path_end_to_end():
+    site, unit, t, _, r = toy(seed=2)
+    u = t * drift.YEAR_WEEKS
+    week = np.floor(u)
+    frac = u - week
+    t = (week + frac) / drift.YEAR_WEEKS
+    weeks = int(week.max()) + 2
+    sigma = 0.08
+    sc = dict(ss=0.05, sd=0.06, tau_u=2.5, s2=0.12**2, rho=0.9, nu=1e9)
+    kept = dict(
+        L=np.zeros((1, weeks + 1)),
+        g=np.zeros(1),
+        tau=np.zeros(1),
+        unit_sd=np.array([sc["ss"]]),
+        drift_sd=np.array([sc["sd"]]),
+        drift_tau=np.array([sc["tau_u"]]),
+        nu=np.array([sc["nu"]]),
+        sigma=np.full((1, 4), sigma),
+        building_ar_sd=np.array([np.sqrt(sc["s2"])]),
+        building_ar_rho=np.array([sc["rho"]]),
+        bld=np.zeros((1, 5)),
+        gp_w=np.zeros((1, 1)),
+    )
+    lay_mo = dt.layout(site, unit, t, 12, 5)
+    fit = SimpleNamespace(
+        kept=kept,
+        pick=np.arange(1),
+        lay=lay_mo,
+        y=r,
+        xb=np.zeros((1, len(site)), np.float32),
+        week=week,
+        frac=frac,
+        site=site,
+        group=np.zeros(len(site), np.int64),
+        phase=None,
+        Bc=np.zeros((5, 1)),
+    )
+    # Predict new units in every training building right after their last training ads.
+    ts = np.array([0, 1, 2, 3, 4], dtype=np.int64)
+    tu = np.full(len(ts), -1, dtype=np.int64)
+    t_pred = np.array(
+        [t[site == s].max() + 1 / 24 if (site == s).any() else 5.0 for s in ts]
+    )
+    u_pred = t_pred * drift.YEAR_WEEKS
+    rw = dt.Rows(
+        unit=tu,
+        site=ts,
+        week=np.floor(u_pred),
+        frac=u_pred - np.floor(u_pred),
+        xb=np.zeros((1, len(ts)), np.float32),
+        group=np.zeros(len(ts), np.int64),
+        phase=None,
+    )
+    comp = dt.predict(fit, [rw], log=lambda s: None)[0]
+    # With nu=1e9, lam ≈ 1 so predict's loc/usd match the exact monthly dense conditional.
+    c = np.full(len(site), 1.0 / sigma**2)
+    Sig_mo = _dense_steps(site, unit, t, c, sc, 12)
+    q_tr_mo = np.floor(t * 12)
+    q_tg_mo = np.floor(((rw.week + rw.frac) / drift.YEAR_WEEKS) * 12)
+    want_m = np.empty(len(ts))
+    want_sd = np.empty(len(ts))
+    for k in range(len(ts)):
+        g = np.where(
+            site == ts[k], sc["s2"] * sc["rho"] ** np.abs(q_tg_mo[k] - q_tr_mo), 0.0
+        )
+        prior = sc["s2"] + sc["ss"] ** 2 + sc["sd"] ** 2
+        want_m[k] = g @ np.linalg.solve(Sig_mo, r)
+        want_sd[k] = np.sqrt(prior - g @ np.linalg.solve(Sig_mo, g))
+    np.testing.assert_allclose(comp["loc"].mean(axis=0), want_m, rtol=0, atol=1e-4)
+    np.testing.assert_allclose(comp["usd"].mean(axis=0), want_sd, rtol=0, atol=1e-4)
+    # A quarterly layout on the same draws produces meaningfully different predictions.
+    fit_q = SimpleNamespace(**(vars(fit) | {"lay": dt.layout(site, unit, t, 4, 5)}))
+    comp_q = dt.predict(fit_q, [rw], log=lambda s: None)[0]
+    assert np.abs(comp["loc"].mean(axis=0) - comp_q["loc"].mean(axis=0)).max() > 1e-3
+    # A path-free fit (`per_year=None`, no AR draws) also predicts cleanly.
+    kept_no_ar = {
+        k: v for k, v in kept.items() if k not in ("building_ar_sd", "building_ar_rho")
+    }
+    fit_no_ar = SimpleNamespace(
+        **(vars(fit) | {"kept": kept_no_ar, "lay": dt.layout(site, unit, t, None, 5)})
+    )
+    comp_no_ar = dt.predict(fit_no_ar, [rw], log=lambda s: None)[0]
+    np.testing.assert_allclose(comp_no_ar["loc"], 0.0, atol=1e-6)
+    np.testing.assert_allclose(
+        comp_no_ar["usd"], np.sqrt(sc["ss"] ** 2 + sc["sd"] ** 2), atol=1e-5
+    )
+
+
+def test_load_reads_steps_per_year_from_result_json(tmp_path, monkeypatch):
+    """`dt.load` passes `result.json`'s `local.building.steps_per_year` to `layout`, matches
+    `drift.cell_layout` at `per_year=12`, handles `no_bld_ar`, and rejects mismatches."""
+    site, unit, t, _, r = toy(seed=3, sites=4, units=10)
+    u = t * drift.YEAR_WEEKS
+    week = np.floor(u).astype(np.int64)
+    frac = u - week
+    n = len(site)
+    held = np.zeros(n, bool)
+    held[-2:] = True
+    weeks = int(week.max()) + 2
+    frame = pd.DataFrame(
+        {
+            "listing_id": np.arange(n).astype(str),
+            "building": [f"B{s}" for s in site],
+            "unit_id": [f"U{k}" for k in unit],
+            "neighbourhood": "Chelsea",
+            "bedrooms": 1.0,
+            "full_baths": 1.0,
+            "half_baths": 0.0,
+            "latest_day": "2026-11-01",
+            "latest_ask": np.exp(8.0 + r),
+            "price_at": "2026-11-01",
+            "open": held,
+        }
+    )
+    design = SimpleNamespace(
+        x=np.ones((n, 1), float),
+        y=8.0 + r,
+        names=["alpha"],
+        unit=unit,
+        site=site,
+        week=week,
+        frac=frac,
+        group=np.zeros(n, np.int64),
+        phase=None,
+        phases=(),
+        line=None,
+        lines=0,
+        start=pd.Timestamp("2017-01-02"),
+        weeks=weeks,
+        surfaces=[{"name": "m", "sites": 4, "first": 0, "basis": np.zeros((4, 1))}],
+    )
+    fake_spec = SimpleNamespace(
+        NAME="drift-building-phase-unitkn-ablate",
+        GROUPS=("building",),
+        design=lambda fr, **kw: design,
+        run_record=lambda d: {},
+    )
+    monkeypatch.setitem(dt.MODELS, fake_spec.NAME, fake_spec)
+    monkeypatch.setattr(dt, "design_kw", lambda spec, rec: {})
+    monkeypatch.setattr(dt.drift_deals, "_gate", lambda rec: {"passes": True})
+    monkeypatch.setattr(
+        dt.drift_deals, "_checked", lambda rd, backtest=False: (None, {})
+    )
+    monkeypatch.setattr(dt.drift_score, "dataset_dir", lambda rd: tmp_path)
+    monkeypatch.setattr(dt.b0, "load_frame", lambda ds: frame)
+    monkeypatch.setitem(dt.splits.SPLITS, "market", lambda fr: held)
+    monkeypatch.setattr(dt.drift, "site_zone", lambda d: np.zeros(4, np.int64))
+    monkeypatch.setattr(dt.drift, "wave_matrix", lambda d: (np.zeros((4, 1)), None))
+
+    def write_run(name, record, with_ar=True):
+        rd = tmp_path / name
+        rd.mkdir()
+        (rd / "result.json").write_text(json.dumps(record))
+        arrays = {
+            "names": np.array(["alpha"]),
+            "heldout": held,
+            "kept/beta": np.zeros((2, 3, 1)),
+            "kept/L": np.zeros((2, 3, weeks + 1)),
+            "kept/g": np.zeros((2, 3)),
+            "kept/tau": np.full((2, 3), 0.01),
+            "kept/sigma": np.full((2, 3, 4), 0.08),
+            "kept/nu": np.full((2, 3), 5.0),
+            "kept/bld": np.zeros((2, 3, 4)),
+            "kept/gp_w": np.zeros((2, 3, 1)),
+            "kept/unit_sd": np.full((2, 3), 0.06),
+            "kept/drift_sd": np.full((2, 3), 0.08),
+            "kept/drift_tau": np.full((2, 3), 2.5),
+        }
+        if with_ar:
+            arrays["kept/building_ar_sd"] = np.full((2, 3), 0.07)
+            arrays["kept/building_ar_rho"] = np.full((2, 3), 0.9)
+        np.savez(rd / "posterior.npz", **arrays)
+        return rd
+
+    base_rec = {
+        "feature_set": fake_spec.NAME,
+        "split": "market",
+        "ablate_variant": ["layrng", "bld_monthly"],
+        "local": {"building": {"groups": 4, "steps_per_year": 12}},
+    }
+    rd_mo = write_run("monthly", base_rec, with_ar=True)
+    fit_mo = dt.load(rd_mo, draws=4, log=lambda s: None)
+    assert fit_mo.lay["path"] is True
+    assert fit_mo.lay["per_year"] == 12
+    # Check `fit_mo.lay` matches `drift.cell_layout` at 12/yr on the training rows.
+    t_tr = fit_mo.t
+    step = np.floor(t_tr * 12).astype(np.int64)
+    T = int(step.max(initial=0)) + 1
+    ulay = drift.unit_layout(fit_mo.unit, t_tr)
+    col = drift.cell_layout(fit_mo.site, step, ulay["pi"], ulay["pj"], 4, T)
+    assert sum(int(b["mask"].sum()) for b in fit_mo.lay["buckets"]) == int(
+        col["active"].sum()
+    )
+    # `no_bld_ar` loads with `path=False` when AR draws are absent.
+    rd_no = write_run(
+        "no_ar",
+        base_rec | {"ablate_variant": ["layrng", "no_bld_ar"]},
+        with_ar=False,
+    )
+    fit_no = dt.load(rd_no, draws=4, log=lambda s: None)
+    assert fit_no.lay["path"] is False
+    # Record claiming a building path when kept draws lack AR parameters is refused.
+    rd_bad = write_run("mismatch", base_rec, with_ar=False)
+    with pytest.raises(SystemExit, match="disagree on building AR"):
+        dt.load(rd_bad, draws=4, log=lambda s: None)
