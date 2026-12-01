@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Sync the shared /data1/apartments/serve/master checkout to origin/master under
+# an exclusive flock, so overlapping systemd oneshot units never collide on
+# .git/index.lock.
+#
+#   ops/serve-master-sync [DIR [REMOTE [BRANCH]]]
+#
+# Defaults:
+#   DIR    ${SERVE_MASTER_DIR:-${APARTMENTS_ROOT:-/data1/apartments}/serve/master}
+#   REMOTE origin
+#   BRANCH master
+#   LOCK   ${SERVE_MASTER_LOCK:-${APARTMENTS_ROOT:-/data1/apartments}/tmp/serve-master.lock}
+#
+# Systemd units invoke this as `ExecStartPre=-/.../ops/serve-master-sync` so an
+# offline fetch still lets the unit proceed with the existing checkout.
+set -euo pipefail
+# The script lives in the checkout it updates: read it whole before running.
+{
+  root=${APARTMENTS_ROOT:-/data1/apartments}
+  dir=${1:-${SERVE_MASTER_DIR:-$root/serve/master}}
+  remote=${2:-origin}
+  branch=${3:-master}
+  lock=${SERVE_MASTER_LOCK:-$root/tmp/serve-master.lock}
+
+  mkdir -p "$(dirname "$lock")"
+  exec 9>>"$lock"
+  flock 9
+
+  git -C "$dir" fetch --quiet "$remote" "$branch"
+  git -C "$dir" checkout --quiet --force --detach "$remote/$branch"
+  exit 0
+}
