@@ -36,7 +36,7 @@ import cap  # noqa: E402
 import fit  # noqa: E402
 
 _DEFAULT_REGISTRY_ROOT = Path("/data1/apartments/external/registry")
-REGISTRY_ROOT = Path(os.environ.get("REGISTRY_ROOT", _DEFAULT_REGISTRY_ROOT))
+REGISTRY_ROOT = _DEFAULT_REGISTRY_ROOT
 
 
 def newest_registry(registry_root: Path | None = None) -> Path:
@@ -45,10 +45,10 @@ def newest_registry(registry_root: Path | None = None) -> Path:
         root = Path(registry_root)
     elif REGISTRY_ROOT != _DEFAULT_REGISTRY_ROOT:
         root = Path(REGISTRY_ROOT)
-    elif "REGISTRY_ROOT" in os.environ:
-        root = Path(os.environ["REGISTRY_ROOT"])
+    elif env_root := os.environ.get("REGISTRY_ROOT"):
+        root = Path(env_root)
     else:
-        root = REGISTRY_ROOT
+        root = _DEFAULT_REGISTRY_ROOT
     candidates = sorted(
         (p for p in root.glob("*-extend*/registry.parquet") if p.is_file()),
         key=lambda p: (p.stat().st_mtime_ns, str(p)),
@@ -153,11 +153,15 @@ def main(argv):
     ).stdout.strip()
     day = args.day or str(datetime.datetime.now(ZoneInfo("America/New_York")).date())
     dataset, extra = inputs(run_dir)
-    registry = str(
-        (
-            Path(args.registry) if args.registry is not None else newest_registry()
-        ).resolve()
-    )
+    if args.registry is not None:
+        if not args.registry.strip():
+            sys.exit("--registry must be a non-empty file path")
+        registry_path = Path(args.registry)
+        if not registry_path.is_file():
+            sys.exit(f"registry not found or not a file: {args.registry}")
+    else:
+        registry_path = newest_registry()
+    registry = str(registry_path.resolve())
     spec = {
         "name": args.run,
         "commit": sha,

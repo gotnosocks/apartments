@@ -79,6 +79,22 @@ def test_newest_registry_fails_clearly_when_missing_or_empty(tmp_path, monkeypat
         today.newest_registry()
 
 
+def test_newest_registry_empty_env_var_falls_back_to_default(tmp_path, monkeypatch):
+    monkeypatch.setenv("REGISTRY_ROOT", str(tmp_path / "import_time"))
+    today = load("today")
+    assert today.REGISTRY_ROOT == today._DEFAULT_REGISTRY_ROOT
+
+    default_root = tmp_path / "default_root"
+    expected = _touch_parquet(
+        default_root / "20261130-a-extend" / "registry.parquet", 1_000
+    )
+    monkeypatch.setattr(today, "_DEFAULT_REGISTRY_ROOT", default_root)
+    monkeypatch.setattr(today, "REGISTRY_ROOT", default_root)
+    monkeypatch.setenv("REGISTRY_ROOT", "")
+
+    assert today.newest_registry() == expected
+
+
 def test_today_parse_help_does_not_touch_registry_root(tmp_path, monkeypatch):
     today = load("today")
     monkeypatch.setattr(today, "REGISTRY_ROOT", tmp_path / "missing")
@@ -191,6 +207,46 @@ def test_today_main_uses_newest_registry_and_explicit_registry_bypasses_it(
     assert rc == 0
     assert captured["spec"]["registry"] == str(explicit.resolve())
     assert str(explicit.resolve()) in captured["synced"]
+
+
+@pytest.mark.parametrize("kind", ["empty", "missing", "directory"])
+def test_today_main_rejects_invalid_explicit_registry_before_reserve_or_run(
+    tmp_path, monkeypatch, kind
+):
+    today = load("today")
+    _setup_today_main(tmp_path, monkeypatch, today)
+
+    if kind == "empty":
+        bad_registry = ""
+    elif kind == "missing":
+        bad_registry = str(tmp_path / "does-not-exist.parquet")
+    else:
+        reg_dir = tmp_path / "reg_dir"
+        reg_dir.mkdir()
+        bad_registry = str(reg_dir)
+
+    calls = []
+    monkeypatch.setattr(today.fit, "stage_code", lambda *a, **kw: calls.append("stage"))
+    monkeypatch.setattr(today.cap, "reserve", lambda *a, **kw: calls.append("reserve"))
+    monkeypatch.setattr(
+        today.importlib, "import_module", lambda *a, **kw: calls.append("modal_app")
+    )
+
+    with pytest.raises(SystemExit):
+        today.main(
+            [
+                "HEAD",
+                "r",
+                "--day",
+                "2026-11-30",
+                "--registry",
+                bad_registry,
+                "--out",
+                str(tmp_path / "out"),
+                "--outside-budget",
+            ]
+        )
+    assert calls == []
 
 
 def test_app_reloads_volume_before_stage_in_today_publish_and_design(
