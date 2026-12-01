@@ -21,6 +21,7 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from .unit_features import RECORDS, ROWS
@@ -29,11 +30,44 @@ GYM_CODE = "GYM"
 MAJORITY = 0.5
 
 
-def amenities(records: Path = RECORDS) -> pd.DataFrame:
-    """`states` and `gym` for each listing's latest raw record, by listing_id."""
+def amenities_from_codes(codes: Path) -> pd.DataFrame:
+    """`states` and `gym` for each listing from a `listing_codes` parquet file."""
     import pyarrow.parquet as pq
 
-    f = pq.ParquetFile(records)
+    cols = pq.ParquetFile(codes).schema_arrow.names
+    amen_cols = [c for c in cols if c.startswith("amen:")]
+    t = pd.read_parquet(codes, columns=["listing_id", *amen_cols])
+    n = len(t)
+    if amen_cols:
+        states = (t[amen_cols].fillna(0).to_numpy() != 0).any(axis=1)
+    else:
+        states = np.zeros(n, dtype=bool)
+    gym_col = f"amen:{GYM_CODE}"
+    if gym_col in amen_cols:
+        gym = t[gym_col].fillna(0).to_numpy() != 0
+    else:
+        gym = np.zeros(n, dtype=bool)
+    return pd.DataFrame(
+        {
+            "listing_id": t["listing_id"].astype(str).reset_index(drop=True),
+            "states": states,
+            "gym": gym,
+        }
+    )
+
+
+def amenities(records: Path | None = None, codes: Path | None = None) -> pd.DataFrame:
+    """`states` and `gym` for each listing's latest raw record, by listing_id.
+
+    When `codes` is given (a `listing_codes` parquet file), read the `amen:*`
+    columns from it instead of rescanning `records`.
+    """
+    if codes is not None:
+        return amenities_from_codes(Path(codes))
+    import pyarrow.parquet as pq
+
+    records_path = RECORDS if records is None else Path(records)
+    f = pq.ParquetFile(records_path)
     latest: dict[str, tuple] = {}
     for i in range(f.num_row_groups):
         t = f.read_row_group(

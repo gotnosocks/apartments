@@ -128,12 +128,38 @@ def laundry(rows: pd.DataFrame) -> pd.Series:
     return t.where(t.isin(["in_unit", "in_building"]), "unstated").astype(str)
 
 
-def dishwashers(records: Path = RECORDS) -> pd.Series:
-    """1.0 for each listing whose latest raw record lists the DISHWASHER feature, by
-    listing_id."""
+def dishwashers_from_codes(codes: Path) -> pd.Series:
+    """1.0 for each listing with `feat:DISHWASHER` in a `listing_codes` parquet file."""
     import pyarrow.parquet as pq
 
-    f = pq.ParquetFile(records)
+    col = "feat:DISHWASHER"
+    has_col = col in pq.ParquetFile(codes).schema_arrow.names
+    cols = ["listing_id", col] if has_col else ["listing_id"]
+    t = pd.read_parquet(codes, columns=cols)
+    if has_col:
+        vals = (t[col].fillna(0).to_numpy() != 0).astype(float)
+    else:
+        vals = np.zeros(len(t), dtype=float)
+    return pd.Series(
+        vals,
+        index=pd.Index(t["listing_id"].astype(str)).rename(None),
+        name="dishwasher",
+    )
+
+
+def dishwashers(records: Path | None = None, codes: Path | None = None) -> pd.Series:
+    """1.0 for each listing whose latest raw record lists the DISHWASHER feature, by
+    listing_id.
+
+    When `codes` is given (a `listing_codes` parquet file), read `feat:DISHWASHER`
+    from it instead of rescanning `records`.
+    """
+    if codes is not None:
+        return dishwashers_from_codes(Path(codes))
+    import pyarrow.parquet as pq
+
+    records_path = RECORDS if records is None else Path(records)
+    f = pq.ParquetFile(records_path)
     latest: dict[str, tuple] = {}
     for i in range(f.num_row_groups):
         t = f.read_row_group(
@@ -193,14 +219,24 @@ def truck_through(registry, footprints, pluto, routes: dict) -> pd.DataFrame:
     )
 
 
-def main(argv=None) -> None:
+def build(
+    out: Path,
+    *,
+    rows: Path | None = None,
+    records: Path | None = None,
+    codes: Path | None = None,
+    registry: Path | None = None,
+) -> None:
     """Write both snapshots: OUT_DIR/unit_features.parquet and OUT_DIR/truck.parquet."""
     from . import frontage as fr
 
-    out = Path((argv or sys.argv[1:])[0])
+    out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    rows = pd.read_parquet(
-        ROWS,
+    rows_path = ROWS if rows is None else Path(rows)
+    records_path = RECORDS if records is None else Path(records)
+    registry_path = fr.REGISTRY if registry is None else Path(registry)
+    rows_df = pd.read_parquet(
+        rows_path,
         columns=[
             "listing_id",
             "building",
@@ -211,12 +247,26 @@ def main(argv=None) -> None:
             "laundry_type",
         ],
     )
-    unit_table(rows, dishwashers()).to_parquet(out / "unit_features.parquet")
-    registry = pd.read_parquet(fr.REGISTRY, columns=["building", "bbl", "bin"])
+    dw = dishwashers(records=records_path, codes=codes)
+    unit_table(rows_df, dw).to_parquet(out / "unit_features.parquet")
+    reg = pd.read_parquet(registry_path, columns=["building", "bbl", "bin"])
     footprints = pd.read_parquet(fr.FOOTPRINTS, columns=["bin", "geometry"])
     pluto = pd.read_parquet(fr.PLUTO, columns=["bbl", "lottype"])
     routes = json.loads(TRUCK_ROUTES.read_text())
-    truck_through(registry, footprints, pluto, routes).to_parquet(out / "truck.parquet")
+    truck_through(reg, footprints, pluto, routes).to_parquet(out / "truck.parquet")
+
+
+def main(
+    argv=None,
+    *,
+    rows: Path | None = None,
+    records: Path | None = None,
+    codes: Path | None = None,
+    registry: Path | None = None,
+) -> None:
+    """Write both snapshots: OUT_DIR/unit_features.parquet and OUT_DIR/truck.parquet."""
+    out = Path((argv or sys.argv[1:])[0])
+    build(out, rows=rows, records=records, codes=codes, registry=registry)
 
 
 if __name__ == "__main__":
