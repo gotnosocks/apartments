@@ -1008,8 +1008,8 @@ select.ctrl, input.ctrl {
 }
 /* Pixel-exact unified SVG viewport: viewBox drives zoom/pan directly — zero CSS stretch! */
 .map-viewport {
-  position: relative; width: 100%; height: min(74vh, 720px); min-height: 440px;
-  background: var(--water); overflow: hidden; cursor: grab; touch-action: none; user-select: none;
+  position: relative; width: 100%; height: min(74vh, 720px); min-height: 360px;
+  background: var(--water); overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none;
 }
 .map-viewport:active { cursor: grabbing; }
 .map-viewport svg { display: block; width: 100%; height: 100%; }
@@ -1283,6 +1283,7 @@ function setViewBox(reRender = true) {
   const z = curZoom();
   zoomReadout.textContent = `Zoom ${z.toFixed(1)}× · ${z >= 2.2 ? "Major NYC streets, block clusters & subway stops active" : "Scroll/pinch or click a preset to zoom to block level"}`;
   if (reRender) renderDynamicLayer();
+  mapVp.style.touchAction = z > 1.05 ? "none" : "pan-y";
 }
 
 function lonLatToSvg(lon, lat) {
@@ -1337,6 +1338,7 @@ mapVp.addEventListener("wheel", (ev) => {
 let dragState = null;
 mapVp.addEventListener("pointerdown", (ev) => {
   if (ev.target.closest("button") || ev.target.closest(".price-badge")) return;
+  if (ev.pointerType !== "mouse" && curZoom() <= 1.05) return;
   dragState = { x0: ev.clientX, y0: ev.clientY, vx0: vb.x, vy0: vb.y, upp: svgUnitsPerScreenPx() };
   mapVp.setPointerCapture(ev.pointerId);
 });
