@@ -398,7 +398,7 @@ details.deals-backtest[open] > summary { margin-bottom: 0.5rem; }
 .evidence-grid h3 { margin-top: 0.2rem; }
 
 @media (max-width: 640px) {
-  .hood-field { flex: 1 1 100%; width: 100%; }
+  .filters .field.hood-field { flex: 1 1 100%; width: 100%; }
   .hood-picker summary { max-width: none; min-height: 44px; display: flex; align-items: center; justify-content: space-between; }
   .hood-panel { position: static; width: 100%; min-width: 0; max-width: none; max-height: min(24rem, 55vh); box-shadow: none; margin-top: 0.35rem; }
   .hood-checks { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
