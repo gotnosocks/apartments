@@ -145,6 +145,86 @@ SETS["c2mo-j-all"] = {
     ],
 }
 
+# Full-NYC MBQ (Manhattan + Brooklyn + Queens) c2-monthly onefit pool as of 2026-11-30
+# (39 phase/mark/sv_gp_mo/attr_changes factors, 6 chains, gate PASS max R-hat 1.00607 /
+# min ESS 1,568.6; 74 kept draws per chain).
+SETS["mbq-c2mo"] = {
+    "nu": 2.0,
+    "sigma": [
+        0.01104640171095754,
+        0.01104640171095754,
+        0.01104640171095754,
+        0.01104640171095754,
+    ],
+    "unit_sd": 0.037991802845875715,
+    "drift_sd": 0.026633598017287548,
+    "drift_tau": 2.7982873655270573,
+    "bld_sd": [0.10739829595105756, 0.06677778584303629, 0.04343907858025458],
+    "building_ar_sd": 0.07049670731863213,
+    "building_ar_rho": 0.945316019455038,
+    "tau": 0.0030090998140952733,
+    "phase_scale": [
+        1.540779405651104,
+        1.0328327049244654,
+        1.415854261135115,
+        1.1618800743862563,
+        0.9996789015890643,
+        1.1215585029393051,
+        1.5478162027173412,
+        1.5587936790598198,
+        3.3136444001149754,
+        1.085391752806386,
+        1.8534072808945092,
+        1.4113888982454053,
+        0.9511269729892055,
+        0.8126737785927687,
+        0.7929269529042002,
+        1.2402648620054282,
+        0.9985723838564111,
+        0.7443537318488566,
+        0.7504126669077412,
+        1.2611960804157294,
+        0.929822699810726,
+        0.6533019791634918,
+        0.7776478369866021,
+        1.2466007962939394,
+        1.0977733774431075,
+        0.7799420048439252,
+        0.588348729457916,
+        0.9690652006933039,
+        0.647087632921314,
+        0.8945949662486419,
+        0.6086550380619239,
+        0.8404456940937451,
+        1.15346475203088,
+        1.077530198824281,
+        1.4339044902074551,
+        1.3684027164266035,
+        1.1568033477048358,
+        1.2329772678054622,
+        1.395890224214863,
+    ],
+}
+# MBQ onefit pool with wave amp and segment GP scales also held (fast live refreshes).
+SETS["mbq-c2mo-all"] = {
+    **SETS["mbq-c2mo"],
+    "amp": [0.830827786634502, 0.5269963073448284, 0.15752212743181973],
+    "gp_amp": [
+        0.054738058518280355,
+        0.05284710973010502,
+        0.013629153859736962,
+        0.01958314291312969,
+        0.04646474092100751,
+    ],
+    "gp_ls": [
+        1.0559301012308335,
+        0.7881736801313141,
+        0.7102227795248542,
+        0.7800189209444168,
+        0.8052022560687422,
+    ],
+}
+
 SOURCES = {
     "base-n9": "the pool drift-building-b0-market-67d14e17-n9 (market split, 17,360 draws)",
     "base-j9": "the pool drift-building-b0-market-67d14e17-j9 "
@@ -153,6 +233,11 @@ SOURCES = {
     "(dataset b0-ddd2fe8f5da041b8-alldata-dense-nyc-asof-20251110-bedtext, 8,800 draws)",
     "c2mo-j-all": "run drift-building-phase-unitkn-ablate-b0-market-e87b2e2e-pf-full-c2mo "
     "(all scales incl. amp and gp_amp/gp_ls held, 8,800 draws)",
+    "mbq-c2mo": "run drift-building-phase-unitkn-ablate-b0-onefit-87c5f49a-mbq-c2mo-of "
+    "(dataset b0-dc38d9cca90b89ee-alldata-dense-nyc-mbq-market-bedtext-textflags, "
+    "6 chains, 444 kept draws, gate PASS)",
+    "mbq-c2mo-all": "run drift-building-phase-unitkn-ablate-b0-onefit-87c5f49a-mbq-c2mo-of "
+    "(all scales incl. amp and gp_amp/gp_ls held, 6 chains, 444 kept draws, gate PASS)",
 }
 
 
