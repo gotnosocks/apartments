@@ -51,6 +51,7 @@ DEAL_COLUMNS = (
     "basis",
     "square_feet",
     "floor",
+    "pet_policy",
     "months_free",
     "first_ask",
     "days_on_market",
@@ -326,6 +327,7 @@ def _normalize_ad(raw: dict, meta: dict) -> dict:
     sqft = _finite(raw.get("square_feet"))
     if sqft is not None and sqft <= 0:
         sqft = None
+    pet_policy = _text(raw.get("pet_policy"))
     dom = _finite(raw.get("days_on_market"))
     if dom is not None and dom < 0:
         dom = None
@@ -371,6 +373,7 @@ def _normalize_ad(raw: dict, meta: dict) -> dict:
         "prev_bedrooms": _finite(raw.get("prev_bedrooms")),
         "square_feet": sqft,
         "floor": _finite(raw.get("floor")),
+        "pet_policy": pet_policy.lower() if pet_policy else None,
         "months_free": months_free,
         "first_ask": first_ask,
         "cut_usd": cut_usd,

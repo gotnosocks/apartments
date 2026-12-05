@@ -473,6 +473,7 @@ def create_app(
             basis_words=deals.BASIS_WORDS,
             sorts=deals.SORTS,
             bedrooms=deals.BEDROOMS,
+            pets=deals.PETS,
             cautioned_title=deals.CAUTIONED_TITLE,
         )
 

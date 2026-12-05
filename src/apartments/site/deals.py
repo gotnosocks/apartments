@@ -54,6 +54,19 @@ BEDROOMS: dict[str, str] = {
     "3": "3 BR",
     "4": "4+ BR",
 }
+PETS: dict[str, str] = {
+    "allowed": "Pets allowed",
+    "ok": "Allowed or with approval",
+    "not_no": "Exclude 'no pets' (incl. unstated)",
+    "no": "No pets",
+}
+# Short pet policy labels for the deal rows.
+PET_LABELS: dict[str, str] = {
+    "allowed": "pets allowed",
+    "allowed_restrictions_unknown": "pets allowed",
+    "approval_required": "pets w/ approval",
+    "not_allowed": "no pets",
+}
 SHOWN = 50
 SUSPECT_GAP_PCT = 35.0
 NET_FLOOR = 0.5
@@ -129,6 +142,7 @@ class Choice:
     max_rent: float | None = None
     min_sqft: float | None = None
     min_floor: int | None = None
+    pets: str | None = None
     area: bool = False
     suspect: bool = False
     cautioned: bool = False
@@ -147,6 +161,7 @@ class Choice:
             "max": _fmt(self.max_rent),
             "min_sqft": _fmt(self.min_sqft),
             "floor": self.min_floor,
+            "pets": self.pets,
             "area": "1" if self.area else None,
             "suspect": "1" if self.suspect else None,
             "all": "1" if self.cautioned else None,
@@ -171,6 +186,7 @@ class Choice:
             or self.max_rent is not None
             or self.min_sqft is not None
             or self.min_floor is not None
+            or self.pets is not None
             or self.area
             or self.suspect
             or self.cautioned
@@ -192,6 +208,8 @@ class Choice:
             out.append((f"at least {self.min_sqft:,.0f} ft²", {"min_sqft": None}))
         if self.min_floor is not None:
             out.append((f"floor {self.min_floor} or higher", {"floor": None}))
+        if self.pets is not None:
+            out.append((PETS[self.pets], {"pets": None}))
         return [(label, changes | {"page": None}) for label, changes in out]
 
 
@@ -533,6 +551,9 @@ def load_rows(
             half_baths = _nonneg_number(extra.get("half_baths"))
         baths = None if full_baths is None else full_baths + 0.5 * (half_baths or 0.0)
 
+        pet_policy = _name(extra.get("pet_policy")) or _name(raw.get("pet_policy"))
+        pet_policy = pet_policy.lower() if pet_policy else None
+
         sqft = _pos_number(raw.get("square_feet")) or _pos_number(
             extra.get("square_feet")
         )
@@ -595,6 +616,8 @@ def load_rows(
                 "unit": _name(raw.get("unit")) or _name(extra.get("unit")),
                 "bedrooms": bedrooms,
                 "baths": baths,
+                "pet_policy": pet_policy,
+                "pet_label": PET_LABELS.get(pet_policy),
                 "square_feet": sqft,
                 "floor": floor_val,
                 "months_free": months_free,
@@ -769,12 +792,17 @@ def choice(args) -> Choice:
     sort = str(args.get("sort") or "").strip()
     if sort and sort not in SORTS:
         ignored.append(f'order "{sort[:40]}" (not an order this page has)')
+    pets = str(args.get("pets") or "").strip()
+    if pets and pets not in PETS:
+        ignored.append(f'pets "{pets[:40]}" (not a pet filter this page has)')
+        pets = None
     return Choice(
         hood=hood,
         beds=beds,
         max_rent=parsed("max", "most you'd pay", _pos_number, "not a rent above $0"),
         min_sqft=parsed("min_sqft", "min sq ft", _pos_number, "not a size above 0"),
         min_floor=parsed("floor", "floor", _pos_int, "not a whole floor number"),
+        pets=pets or None,
         area=args.get("area") == "1",
         suspect=args.get("suspect") == "1",
         cautioned=args.get("all") == "1",
@@ -840,6 +868,25 @@ def _matches_beds(row: dict, beds: list[str]) -> bool:
     return False
 
 
+def _matches_pets(row: dict, pets: str | None) -> bool:
+    if pets is None:
+        return True
+    policy = row.get("pet_policy")
+    if pets == "allowed":
+        return policy in {"allowed", "allowed_restrictions_unknown"}
+    if pets == "ok":
+        return policy in {
+            "allowed",
+            "allowed_restrictions_unknown",
+            "approval_required",
+        }
+    if pets == "not_no":
+        return policy != "not_allowed"
+    if pets == "no":
+        return policy == "not_allowed"
+    return True
+
+
 def _matches_attributes(row: dict, c: Choice) -> bool:
     if not _matches_hood(row, c.hood):
         return False
@@ -852,6 +899,8 @@ def _matches_attributes(row: dict, c: Choice) -> bool:
     ):
         return False
     if c.min_floor is not None and (row["floor"] is None or row["floor"] < c.min_floor):
+        return False
+    if not _matches_pets(row, c.pets):
         return False
     return True
 
