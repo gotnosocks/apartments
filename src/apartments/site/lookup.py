@@ -257,14 +257,25 @@ def building_trend(
     return out
 
 
+def _round_or_none(val: Any) -> int | None:
+    if val is None or isinstance(val, bool):
+        return None
+    try:
+        f = float(val)
+    except (TypeError, ValueError):
+        return None
+    return round(f) if math.isfinite(f) else None
+
+
 def _clean_quantiles(row: dict[str, Any], prefix: str = "") -> dict[str, float]:
     out = {}
     for key, _ in QUANTILE_PROBS:
         val = row.get(f"{prefix}{key}")
         if val is None and prefix:
             val = row.get(key)
-        if val is not None and math.isfinite(float(val)):
-            out[key] = round(float(val))
+        rounded = _round_or_none(val)
+        if rounded is not None:
+            out[key] = rounded
     return out
 
 
@@ -329,7 +340,10 @@ def lookup(
     its market range, deal/renewal evaluation, estimated days-to-lease, cautions, and comps."""
     q = (query or "").strip()
     u = (unit or "").strip()
-    today_table = today.load(root)
+    try:
+        today_table = today.load(root)
+    except today.Refused as exc:
+        return {"status": "unavailable", "error": str(exc)}
     if today_table is None:
         return {"status": "unavailable", "error": "No price-now table published."}
 
@@ -337,10 +351,7 @@ def lookup(
         diag = facts.load(root)
     except facts.Refused:
         diag = None
-    try:
-        deals_data = deals.load(root, diag=diag)
-    except deals.Refused:
-        deals_data = None
+    deals_data = deals.load(root, diag=diag)
     validation = _read_validation(root)
 
     named = today.parse_query(q) if q else {}
@@ -376,9 +387,7 @@ def lookup(
                         "unit": r.get("unit_label") or r.get("unit") or "",
                         "neighbourhood": r.get("hood_label") or r.get("neighbourhood"),
                         "bedrooms": r.get("bedrooms"),
-                        "median": round(float(r["median"]))
-                        if r.get("median")
-                        else None,
+                        "median": _round_or_none(r.get("median")),
                         "on_market": bool(r.get("on_market")),
                     }
                     for r in rows[:25]
@@ -420,19 +429,18 @@ def lookup(
                 "unit": deal_row.get("unit") or "",
                 "neighbourhood": deal_row.get("neighbourhood"),
                 "bedrooms": deal_row.get("bedrooms"),
+                "baths": deal_row.get("baths"),
                 "full_baths": deal_row.get("full_baths"),
                 "half_baths": deal_row.get("half_baths"),
                 "on_market": True,
                 "unit_ads": int(deal_row.get("unit_ads") or 0),
-                "last_ask": round(float(deal_row["ask"]))
-                if deal_row.get("ask")
-                else None,
+                "last_ask": _round_or_none(deal_row.get("ask")),
                 "last_day": deal_row.get("first_day"),
                 "url": deal_row.get("url"),
                 "quantiles": quantiles,
             },
             "deal": {
-                "ask": round(float(deal_row["ask"])) if deal_row.get("ask") else None,
+                "ask": _round_or_none(deal_row.get("ask")),
                 "page_price": deal_row.get("page_price"),
                 "first_ask": deal_row.get("first_ask"),
                 "months_free": deal_row.get("months_free"),
@@ -526,7 +534,7 @@ def lookup(
     deal_payload = None
     if deal_row is not None:
         deal_payload = {
-            "ask": round(float(deal_row["ask"])) if deal_row.get("ask") else None,
+            "ask": _round_or_none(deal_row.get("ask")),
             "page_price": deal_row.get("page_price"),
             "first_ask": deal_row.get("first_ask"),
             "months_free": deal_row.get("months_free"),
@@ -551,7 +559,7 @@ def lookup(
             "baths": row.get("baths"),
             "on_market": bool(row.get("on_market")),
             "unit_ads": int(row.get("unit_ads") or 0),
-            "last_ask": round(float(row["last_ask"])) if row.get("last_ask") else None,
+            "last_ask": _round_or_none(row.get("last_ask")),
             "last_day": row.get("last_day"),
             "url": row.get("url"),
             "quantiles": quantiles,

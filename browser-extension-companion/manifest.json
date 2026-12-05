@@ -6,6 +6,7 @@
   "permissions": ["activeTab", "tabs", "scripting", "storage", "sidePanel"],
   "host_permissions": [
     "https://streeteasy.com/*",
+    "https://*.streeteasy.com/*",
     "http://localhost:8600/*",
     "http://127.0.0.1:8600/*",
     "http://thelio.tail3983e0.ts.net:8600/*"

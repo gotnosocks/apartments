@@ -213,7 +213,7 @@ MODELS = {
 # counts, the 2020-2022 concession window and DHCR's as-of year with its regimes. An
 # apartment keeps its last ad's columns but for the season, the phase levels and the segment
 # paths, so a fit with any of these is refused.
-DAY_MEAN_TOKENS = ("covid_mean", "concess_gap", "stab_dhcr")
+DAY_MEAN_TOKENS = ("covid_mean", "concess_gap", "stab_dhcr", "st_surface")
 # The noise factors of a `phase_map` design that keep the apartment's last ad's value: they
 # read the ad's own coded fields, or the apartment's and its building's earlier ads as of it.
 KEPT_MARKS = (

@@ -166,3 +166,32 @@ def test_api_lookup_and_renewal_page(tmp_path):
     assert "Negotiation Summary" in html
     assert "+25.8%" in html
     assert "strong leverage" in html
+
+    # 5. Malformed extension Origin is not echoed
+    bad_origin = client.get(
+        "/api/lookup?q=2001",
+        headers={"Origin": "chrome-extension://evil.example/path"},
+    )
+    assert bad_origin.status_code == 200
+    assert "Access-Control-Allow-Origin" not in bad_origin.headers
+
+
+def test_api_lookup_handles_refused_today_table_with_cors_503(tmp_path):
+    root = tmp_path / "site"
+    root.mkdir()
+    write_today(root, today_sha256="0" * 64)
+    app = create_app(root)
+    app.config["TESTING"] = True
+    client = app.test_client()
+
+    resp = client.get(
+        "/api/lookup?q=2001",
+        headers={"Origin": "chrome-extension://abcdef123"},
+    )
+    assert resp.status_code == 503
+    assert resp.get_json()["status"] == "unavailable"
+    assert resp.headers.get("Access-Control-Allow-Origin") == (
+        "chrome-extension://abcdef123"
+    )
+    assert "Origin" in resp.headers.get("Vary", "")
+    assert resp.headers.get("Cache-Control") == "no-store"

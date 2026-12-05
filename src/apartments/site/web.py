@@ -20,6 +20,7 @@ import json
 import logging
 import math
 import os
+import re
 import sqlite3
 import statistics
 import threading
@@ -364,7 +365,7 @@ def create_app(
             return
         response.set_data(gzip.compress(body, compresslevel=5))
         response.headers["Content-Encoding"] = "gzip"
-        response.headers["Vary"] = "Accept-Encoding"
+        response.vary.add("Accept-Encoding")
 
     @app.errorhandler(400)
     @app.errorhandler(404)
@@ -762,13 +763,14 @@ def create_app(
             current_rent=current,
         )
         res.pop("_chart", None)
-        if res.get("status") == "unavailable":
-            return jsonify(res), 503
+        status = 503 if res.get("status") == "unavailable" else 200
         resp = jsonify(res)
+        resp.status_code = status
         resp.headers["Cache-Control"] = "no-store"
         origin = request.headers.get("Origin", "")
-        if origin.startswith(("chrome-extension://", "moz-extension://")):
+        if re.fullmatch(r"(?:chrome|moz)-extension://[a-zA-Z0-9_-]+", origin):
             resp.headers["Access-Control-Allow-Origin"] = origin
+            resp.vary.add("Origin")
         return resp
 
     @app.get("/renewal")
@@ -796,7 +798,10 @@ def create_app(
             apt = result["apartment"]
             quants = apt["quantiles"]
             dot_val = offer if offer is not None else apt.get("last_ask")
-            if dot_val and quants.get("median"):
+            if dot_val and all(
+                k in quants
+                for k in ("lo95", "lo80", "lo50", "median", "hi50", "hi80", "hi95")
+            ):
                 range_chart = charts.interval_strip(
                     float(dot_val),
                     float(quants["median"]),

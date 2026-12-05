@@ -76,11 +76,11 @@
   <div class="listing-stats">
     <div class="listing-stat">
       <span class="listing-stat-label">Model middle ({{ day(info.day) }})</span>
-      <span class="listing-stat-value">{{ usd(quants.median) }}</span>
+      <span class="listing-stat-value">{{ usd(quants.get("median")) }}</span>
     </div>
     <div class="listing-stat">
       <span class="listing-stat-label">Likely range (8 in 10)</span>
-      <span class="listing-stat-value">{{ usd(quants.lo80) }} to {{ usd(quants.hi80) }}</span>
+      <span class="listing-stat-value">{{ usd(quants.get("lo80")) }} to {{ usd(quants.get("hi80")) }}</span>
     </div>
     {% if ev %}
     <div class="listing-stat">
@@ -127,9 +127,9 @@
 {% if ev and offer is not none %}
 <section class="card">
   <h2>Negotiation Summary (Copy &amp; Adapt)</h2>
-  <pre>Apartment: {{ apt.address }}{% if apt.unit %} #{{ apt.unit }}{% endif %} ({{ beds_label(apt.bedrooms) }}, {{ apt.neighbourhood }})
+  <pre>Apartment: {{ apt.address }}{% if apt.unit %} #{{ apt.unit }}{% endif %} ({{ beds_label(apt.bedrooms) }}{% if apt.neighbourhood %}, {{ apt.neighbourhood }}{% endif %})
 Proposed renewal: {{ usd(ev.price) }}/mo{% if ev.hike_pct is not none %} ({{ "%+.1f%%" | format(ev.hike_pct) }} from {{ usd(ev.current_rent) }}/mo){% endif %}
-Estimated market range ({{ day(info.day) }}): {{ usd(quants.lo80) }}–{{ usd(quants.hi80) }}/mo (middle: {{ usd(quants.median) }}/mo)
+Estimated market range ({{ day(info.day) }}): {{ usd(quants.get("lo80")) }}–{{ usd(quants.get("hi80")) }}/mo (middle: {{ usd(quants.get("median")) }}/mo)
 Offer percentile: {{ ev.percentile | round | int }}th percentile ({{ "+" if ev.diff_dollars >= 0 else "-" }}{{ usd(ev.diff_dollars | abs) }}/mo vs. middle){% if trend %}
 Building recent same-bedroom comps (last 12 mo): median {{ usd(trend.recent_median) }}/mo across {{ trend.recent_count }} listing{{ "" if trend.recent_count == 1 else "s" }}{% if trend.yoy_pct is not none %} ({{ "%+.1f%%" | format(trend.yoy_pct) }} YoY){% endif %}{% endif %}</pre>
 </section>

@@ -10,7 +10,18 @@ function esc(str) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function safeServerBase(raw) {
+  try {
+    const u = new URL((raw || DEFAULT_SERVER).trim());
+    if (u.protocol === "http:" || u.protocol === "https:") {
+      return u.origin + u.pathname.replace(/\/+$/, "");
+    }
+  } catch (_) {}
+  return DEFAULT_SERVER;
 }
 
 function usd(v) {
@@ -28,7 +39,7 @@ function bedsLabel(b) {
 function parseStreetEasyUrl(rawUrl) {
   try {
     const u = new URL(rawUrl);
-    if (!u.hostname.endsWith("streeteasy.com")) return null;
+    if (u.hostname !== "streeteasy.com" && !u.hostname.endsWith(".streeteasy.com")) return null;
     const parts = u.pathname.split("/").filter(Boolean);
     if (parts[0] === "rental" && /^\d+$/.test(parts[1] || "")) {
       return { url: rawUrl, kind: "rental", id: parts[1] };
@@ -45,12 +56,12 @@ async function readPagePrice(tabId) {
     const res = await chrome.scripting.executeScript({
       target: { tabId },
       func: () => {
-        const meta = document.querySelector('meta[property="og:description"], meta[name="description"]');
-        const bodyText = document.body?.innerText?.slice(0, 4000) || "";
         const priceEl = document.querySelector('[data-testid="price"], .price, [class*="Price"]');
-        const src = (priceEl?.textContent || "") + " " + (meta?.content || "") + " " + bodyText;
+        const src = priceEl?.textContent || "";
         const m = src.match(/\$\s*([1-9][0-9,]{2,5})\b/);
-        return m ? Number(m[1].replace(/,/g, "")) : null;
+        if (!m) return null;
+        const val = Number(m[1].replace(/,/g, ""));
+        return val >= 500 && val <= 100000 ? val : null;
       },
     });
     return res?.[0]?.result ?? null;
@@ -60,7 +71,11 @@ async function readPagePrice(tabId) {
 }
 
 function renderRangeSvg(quantiles, price) {
-  const vals = [quantiles.lo95, quantiles.hi95, price].filter((v) => v != null && Number.isFinite(v));
+  const keys = ["lo95", "lo80", "lo50", "median", "hi50", "hi80", "hi95"];
+  if (!keys.every((k) => quantiles[k] != null && Number.isFinite(Number(quantiles[k])))) {
+    return "";
+  }
+  const vals = [quantiles.lo95, quantiles.hi95, price].filter((v) => v != null && Number.isFinite(Number(v)));
   if (vals.length < 2) return "";
   const minV = Math.min(...vals) * 0.96;
   const maxV = Math.max(...vals) * 1.04;
@@ -86,6 +101,10 @@ function renderRangeSvg(quantiles, price) {
 }
 
 function renderResult(data, serverBase) {
+  if (!data || data.status === "unavailable") {
+    contentEl.innerHTML = `<div class="card"><h2>Model unavailable</h2><p class="muted">${esc(data?.error || "Published price-now data is currently unavailable.")}</p></div>`;
+    return;
+  }
   if (data.status === "not_found") {
     contentEl.innerHTML = `<div class="card"><h2>Not in model yet</h2><p class="muted">This listing or building isn't in the current snapshot (${esc(data.scoring_day || "latest")}).</p></div>`;
     return;
@@ -98,6 +117,10 @@ function renderResult(data, serverBase) {
       )
       .join("");
     contentEl.innerHTML = `<div class="card"><h2>Pick a unit on StreetEasy</h2><p class="muted">Multiple units in this building — click into a specific unit page for its exact estimate.</p><table><thead><tr><th>Unit</th><th>Beds</th><th class="num">Middle</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    return;
+  }
+  if (data.status !== "ok" || !data.apartment) {
+    contentEl.innerHTML = `<div class="card"><h2>Unexpected response</h2><p class="muted">Could not read apartment data from the server.</p></div>`;
     return;
   }
 
@@ -137,15 +160,16 @@ function renderResult(data, serverBase) {
     .slice(0, 6)
     .map((r) => `<tr><td>${esc(r.unit || "—")}</td><td>${esc(r.day || "—")}</td><td class="num">${esc(usd(r.ask))}</td></tr>`)
     .join("");
+  const yoyText = trend?.yoy_pct != null ? `, ${trend.yoy_pct >= 0 ? "+" : ""}${esc(trend.yoy_pct)}% YoY` : "";
   const trendLine = trend
-    ? `<div class="muted" style="margin-bottom:4px;">Last 12 mo median: ${esc(usd(trend.recent_median))} (${esc(trend.recent_count)} ads${trend.yoy_pct != null ? `, ${trend.yoy_pct >= 0 ? "+" : ""}${trend.yoy_pct}% YoY` : ""})</div>`
+    ? `<div class="muted" style="margin-bottom:4px;">Last 12 mo median: ${esc(usd(trend.recent_median))} (${esc(trend.recent_count)} ads${yoyText})</div>`
     : "";
   const compsHtml = compRows
     ? `<div class="card"><h2>Same-bedroom building comps</h2>${trendLine}<table><thead><tr><th>Unit</th><th>Date</th><th class="num">Ask</th></tr></thead><tbody>${compRows}</tbody></table></div>`
     : "";
 
-  const base = serverBase.replace(/\/+$/, "");
-  const renewalUrl = `${base}/renewal?q=${encodeURIComponent(apt.listing_id)}${ev ? `&offer=${ev.price}` : ""}`;
+  const base = safeServerBase(serverBase);
+  const renewalUrl = `${base}/renewal?q=${encodeURIComponent(apt.listing_id)}${ev ? `&offer=${encodeURIComponent(ev.price)}` : ""}`;
   const aptUrl = `${base}/price-now/${encodeURIComponent(apt.listing_id)}`;
 
   contentEl.innerHTML = `
@@ -171,10 +195,13 @@ function renderResult(data, serverBase) {
   `;
 }
 
+let requestSeq = 0;
+
 async function loadActiveTab() {
-  const serverBase = (serverInput.value || DEFAULT_SERVER).trim().replace(/\/+$/, "");
+  const seq = ++requestSeq;
+  const serverBase = safeServerBase(serverInput.value);
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.url) return;
+  if (seq !== requestSeq || !tab?.url) return;
   const parsed = parseStreetEasyUrl(tab.url);
   if (!parsed) {
     subEl.textContent = "Navigate to a StreetEasy rental or unit page";
@@ -182,23 +209,35 @@ async function loadActiveTab() {
   }
   subEl.textContent = parsed.kind === "rental" ? `Rental #${parsed.id}` : `${parsed.slug}${parsed.unit ? " / " + parsed.unit : ""}`;
   contentEl.innerHTML = `<div class="card muted">Looking up estimate…</div>`;
-  const pagePrice = await readPagePrice(tab.id);
+  const pagePrice = parsed.kind === "rental" ? await readPagePrice(tab.id) : null;
+  if (seq !== requestSeq) return;
   const qs = new URLSearchParams({ url: parsed.url });
   if (pagePrice) qs.set("ask", String(pagePrice));
   try {
     const resp = await fetch(`${serverBase}/api/lookup?${qs.toString()}`);
-    const data = await resp.json();
+    if (seq !== requestSeq) return;
+    let data = null;
+    try {
+      data = await resp.json();
+    } catch (_) {}
+    if (!resp.ok && (!data || data.status !== "unavailable")) {
+      contentEl.innerHTML = `<div class="card"><h2>Server error (HTTP ${esc(resp.status)})</h2><p class="muted">${esc(data?.error || resp.statusText || "Request failed.")}</p></div>`;
+      return;
+    }
     renderResult(data, serverBase);
   } catch (err) {
+    if (seq !== requestSeq) return;
     contentEl.innerHTML = `<div class="card"><h2>Could not reach server</h2><p class="muted">${esc(err.message || err)}<br>Check that NYC Rents is running at <code>${esc(serverBase)}</code>.</p></div>`;
   }
 }
 
 async function init() {
   const saved = await chrome.storage.local.get(["server"]);
-  serverInput.value = saved.server || DEFAULT_SERVER;
+  serverInput.value = safeServerBase(saved.server || DEFAULT_SERVER);
   serverInput.addEventListener("change", async () => {
-    await chrome.storage.local.set({ server: serverInput.value.trim() || DEFAULT_SERVER });
+    const clean = safeServerBase(serverInput.value);
+    serverInput.value = clean;
+    await chrome.storage.local.set({ server: clean });
     loadActiveTab();
   });
   refreshBtn.addEventListener("click", () => loadActiveTab());

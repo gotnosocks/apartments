@@ -104,22 +104,67 @@ def _newest(subdir: str, filename: str) -> Path:
     return paths[-1]
 
 
+def _parse_wkt_ring(ring_str: str) -> list[list[float]]:
+    coords = []
+    for pt in ring_str.split(","):
+        parts = pt.strip().split()
+        if len(parts) >= 2:
+            coords.append([float(parts[0]), float(parts[1])])
+    return coords
+
+
+def _extract_paren_groups(text: str) -> list[str]:
+    """Return top-level parenthesized substrings (without outer parens) from `text`."""
+    groups: list[str] = []
+    depth = 0
+    start = -1
+    for i, ch in enumerate(text):
+        if ch == "(":
+            if depth == 0:
+                start = i + 1
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0 and start >= 0:
+                groups.append(text[start:i])
+                start = -1
+    return groups
+
+
 def _wkt_to_geojson(wkt: str | None) -> str | None:
-    """Convert a WKT Polygon/MultiPolygon string into a GeoJSON MultiPolygon string."""
+    """Convert a WKT Polygon/MultiPolygon string into a GeoJSON MultiPolygon string,
+    preserving separate polygon boundaries and interior holes."""
     if not wkt:
         return None
-    rings = []
-    for ring_str in _RING_RE.findall(wkt):
-        coords = []
-        for pt in ring_str.split(","):
-            parts = pt.strip().split()
-            if len(parts) >= 2:
-                coords.append([float(parts[0]), float(parts[1])])
-        if coords:
-            rings.append(coords)
-    if not rings:
+    s = wkt.strip()
+    upper = s.upper()
+    open_idx = s.find("(")
+    if open_idx < 0:
         return None
-    return json.dumps({"type": "MultiPolygon", "coordinates": [rings]})
+    inner = s[open_idx + 1 : s.rfind(")")]
+    polygons: list[list[list[list[float]]]] = []
+    if upper.startswith("MULTIPOLYGON"):
+        for poly_str in _extract_paren_groups(inner):
+            rings = [
+                r
+                for r in (_parse_wkt_ring(g) for g in _extract_paren_groups(poly_str))
+                if r
+            ]
+            if rings:
+                polygons.append(rings)
+    elif upper.startswith("POLYGON"):
+        rings = [
+            r for r in (_parse_wkt_ring(g) for g in _extract_paren_groups(inner)) if r
+        ]
+        if rings:
+            polygons.append(rings)
+    else:
+        rings = [r for r in (_parse_wkt_ring(g) for g in _RING_RE.findall(s)) if r]
+        if rings:
+            polygons.append(rings)
+    if not polygons:
+        return None
+    return json.dumps({"type": "MultiPolygon", "coordinates": polygons})
 
 
 def build_registry(
@@ -170,10 +215,12 @@ def build_registry(
                 WHERE rn = 1 AND building NOT IN (SELECT building FROM base_located)
             ),
             kept AS (
-                SELECT * FROM base WHERE building NOT IN (SELECT building FROM added)
+                SELECT building, method, query, label, bbl, bin, pad_version,
+                       latitude, longitude, distance_m
+                FROM base WHERE building NOT IN (SELECT building FROM added)
             )
             SELECT * FROM kept
-            UNION ALL
+            UNION ALL BY NAME
             SELECT * FROM added
         ) TO '{q_tmp}' (FORMAT PARQUET)
         """
@@ -226,7 +273,10 @@ def build_pluto(con: duckdb.DuckDBPyConnection, reg_pq: Path, out_dir: Path) -> 
             ),
             raw AS (
                 SELECT {sel},
-                       row_number() OVER (PARTITION BY try_cast(bbl AS DOUBLE)::BIGINT::VARCHAR) AS rn
+                       row_number() OVER (
+                           PARTITION BY try_cast(bbl AS DOUBLE)::BIGINT::VARCHAR
+                           ORDER BY record ASC NULLS LAST
+                       ) AS rn
                 FROM city.pluto
                 WHERE release = (SELECT rel FROM latest)
                   AND try_cast(bbl AS DOUBLE)::BIGINT::VARCHAR IN (SELECT bbl FROM wanted)
@@ -279,7 +329,10 @@ def build_footprints(
                 height_roof::VARCHAR AS height_roof,
                 construction_year::VARCHAR AS construction_year,
                 the_geom::VARCHAR AS the_geom,
-                row_number() OVER (PARTITION BY bin::VARCHAR) AS rn
+                row_number() OVER (
+                    PARTITION BY bin::VARCHAR
+                    ORDER BY record ASC NULLS LAST
+                ) AS rn
             FROM city.footprints
             WHERE release = (SELECT rel FROM latest)
               AND (

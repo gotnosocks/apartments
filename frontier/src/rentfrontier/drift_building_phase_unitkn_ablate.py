@@ -550,7 +550,6 @@ def apply_borough_zones(
         index |= dict(zip(on.index, range(first, first + len(on))))
         first += len(on)
     site = frame.building.map(index).to_numpy().astype(np.int64)
-    whitened_zones.ACTIVE_ZONES = tuple(s["name"] for s in surfaces)
     return dataclasses.replace(d, site=site, surfaces=surfaces)
 
 
@@ -1836,9 +1835,17 @@ def _infer_active_zones(arrs: dict, names: list[str]) -> tuple[str, ...] | None:
         return whitened_zones.FIVE_ZONES
     if nz == len(whitened_zones.MBQ_ZONES) and (
         "mbq_zones" in ACTIVE_VARIANT
-        or (
-            any(n.startswith("seg:zone:brooklyn:") for n in names)
-            and any(n.startswith("seg:zone:queens:") for n in names)
+        or any(
+            n.startswith(
+                (
+                    "seg:zone:brooklyn:",
+                    "seg:brooklyn:",
+                    "level:brooklyn:",
+                    "st:brooklyn:",
+                    "bedsp:brooklyn:",
+                )
+            )
+            for n in names
         )
     ):
         return whitened_zones.MBQ_ZONES
