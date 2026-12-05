@@ -168,3 +168,146 @@
     window.addEventListener("pageshow", restore);
   });
 })();
+
+// The Deals neighborhood picker: type-to-filter, borough tabs, a live label
+// and one-click clear. The plain checkboxes still submit a filtered form
+// without this.
+(function () {
+  "use strict";
+
+  document.querySelectorAll("details.hood-picker").forEach(function (picker) {
+    var panel = picker.querySelector(".hood-panel");
+    var summary = picker.querySelector("summary");
+    if (!panel || !summary) return;
+    var search = panel.querySelector(".hood-search");
+    var empty = panel.querySelector(".hood-empty");
+    var tabs = panel.querySelectorAll(".hood-tab");
+    var boroughs = panel.querySelectorAll(".hood-borough");
+    var boxes = panel.querySelectorAll('input[name="hood"]');
+    var borough = "";
+
+    function term() {
+      return search ? search.value.trim().toLowerCase() : "";
+    }
+
+    function setTab(value) {
+      tabs.forEach(function (tab) {
+        var mine = tab.getAttribute("data-borough") || "";
+        tab.classList.toggle("active", mine === value);
+      });
+    }
+
+    function applyFilter() {
+      var text = term();
+      var any = false;
+      boroughs.forEach(function (fieldset) {
+        var shown = 0;
+        var inTab = !borough || fieldset.getAttribute("data-borough") === borough;
+        fieldset.querySelectorAll("label.check").forEach(function (label) {
+          var match = inTab && (!text || label.textContent.toLowerCase().indexOf(text) >= 0);
+          label.hidden = !match;
+          if (match) shown++;
+        });
+        fieldset.hidden = shown === 0;
+        if (shown) any = true;
+      });
+      if (empty) empty.hidden = any;
+    }
+
+    function refreshSummary() {
+      var whole = [];
+      var areas = [];
+      boxes.forEach(function (box) {
+        if (!box.checked) return;
+        var fieldset = box.closest(".hood-borough");
+        var all = fieldset ? fieldset.querySelector(".borough-all input") : null;
+        if (all && box === all) {
+          whole.push(box.value);
+        } else {
+          areas.push({
+            name: box.value,
+            borough: fieldset ? fieldset.getAttribute("data-borough") : "",
+          });
+        }
+      });
+      areas = areas.filter(function (area) {
+        return whole.indexOf(area.borough) < 0;
+      });
+      if (!whole.length && !areas.length) {
+        summary.textContent = "Any neighborhood";
+      } else if (areas.length === 1 && !whole.length) {
+        summary.textContent = areas[0].name;
+      } else {
+        var words = whole.map(function (name) { return "All " + name; });
+        if (areas.length) {
+          words.push(areas.length + " area" + (areas.length === 1 ? "" : "s"));
+        }
+        summary.textContent = words.join(" + ");
+      }
+    }
+
+    function syncBorough(box) {
+      if (!box.checked) return;
+      var fieldset = box.closest(".hood-borough");
+      var all = fieldset ? fieldset.querySelector(".borough-all input") : null;
+      if (!all) return;
+      if (box === all) {
+        fieldset.querySelectorAll('input[name="hood"]').forEach(function (other) {
+          if (other !== all) other.checked = false;
+        });
+      } else {
+        all.checked = false;
+      }
+    }
+
+    boxes.forEach(function (box) {
+      box.addEventListener("change", function () {
+        syncBorough(box);
+        refreshSummary();
+      });
+    });
+
+    if (search) search.addEventListener("input", applyFilter);
+
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        borough = tab.getAttribute("data-borough") || "";
+        setTab(borough);
+        applyFilter();
+      });
+    });
+
+    var clear = panel.querySelector(".hood-clear");
+    if (clear) {
+      clear.addEventListener("click", function () {
+        boxes.forEach(function (box) { box.checked = false; });
+        if (search) search.value = "";
+        borough = "";
+        setTab("");
+        applyFilter();
+        refreshSummary();
+      });
+    }
+
+    var done = panel.querySelector(".hood-done");
+    if (done) done.addEventListener("click", function () { picker.open = false; });
+
+    // Anywhere outside the picker, a click closes it.
+    document.addEventListener("click", function (event) {
+      if (picker.open && !picker.contains(event.target)) picker.open = false;
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && picker.open) {
+        picker.open = false;
+        summary.focus();
+      }
+    });
+
+    // Opening on a desktop focuses the filter; phones keep their keyboard down.
+    picker.addEventListener("toggle", function () {
+      if (picker.open && window.innerWidth > 640 && search) search.focus();
+    });
+  });
+})();
+

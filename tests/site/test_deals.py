@@ -868,6 +868,11 @@ def test_hood_summary_and_borough_headings(client, site_root):
     assert deals.hood_summary(["Chelsea"]) == "Chelsea"
     assert deals.hood_summary([*data_hoods, "Harlem"]) == "3 areas"
     assert deals.hood_summary(["Brooklyn", *data_hoods]) == "All Brooklyn + 2 areas"
+    # A child of a selected borough adds nothing to the label.
+    assert deals.hood_summary(["Queens", "Astoria"]) == "All Queens"
+    assert deals.hood_summary(["Queens", "Astoria", "Brooklyn"]) == (
+        "All Queens + All Brooklyn"
+    )
 
     publish(site_root)
     html = client.get("/deals?hood=Chelsea&hood=West+Village").get_data(as_text=True)
@@ -876,6 +881,24 @@ def test_hood_summary_and_borough_headings(client, site_root):
         as_text=True
     )
     assert html.count("<legend>") >= 2 and "<legend>Brooklyn</legend>" in html
+
+
+def test_neighborhood_picker_has_a_toolbar_and_stays_closed(client, site_root):
+    publish(site_root)
+    html = client.get("/deals?hood=Queens&hood=Astoria").get_data(as_text=True)
+    # Applying a filter must not leave the menu covering the results.
+    assert 'class="hood-picker" open' not in html
+    assert 'class="hood-picker"' in html
+    assert "<summary>All Queens</summary>" in html
+    # Search, borough tabs and Clear/Done render as plain HTML.
+    assert 'class="hood-toolbar"' in html
+    assert 'class="hood-search"' in html
+    assert 'class="hood-tab active" data-borough=""' in html
+    assert 'class="hood-tab" data-borough="Manhattan"' in html
+    assert 'class="hood-clear"' in html and 'class="hood-done"' in html
+
+    plain = client.get("/deals").get_data(as_text=True)
+    assert 'class="hood-toolbar"' in plain and 'class="hood-search"' in plain
 
 
 def test_empty_result_lists_each_filter_with_a_link_to_drop_it(client, site_root):

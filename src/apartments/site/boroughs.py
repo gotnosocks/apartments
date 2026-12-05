@@ -199,6 +199,7 @@ BOROUGHS = {
         "Springfield Gardens",
         "St. Albans",
         "Sunnyside",
+        "The Rockaways",
         "Utopia",
         "Whitestone",
         "Woodhaven",

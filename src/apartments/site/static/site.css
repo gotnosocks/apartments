@@ -322,17 +322,40 @@ button[aria-busy="true"] { cursor: progress; opacity: 0.75; }
 .hood-picker[open] summary { border-color: var(--accent); }
 .hood-panel {
   position: absolute; left: 0; top: 100%; z-index: 15; margin-top: 0.25rem;
-  min-width: 18rem; max-width: min(36rem, 92vw); max-height: min(22rem, 60vh); overflow-y: auto;
+  width: min(42rem, 92vw); max-height: min(28rem, 68vh); overflow-y: auto;
   background: var(--surface); border: 1px solid var(--axis); border-radius: 8px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14); padding: 0.6rem 0.8rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14); padding: 0 0.8rem 0.6rem;
 }
+.hood-toolbar {
+  position: sticky; top: 0; z-index: 2; background: var(--surface);
+  display: flex; flex-direction: column; gap: 0.4rem;
+  padding: 0.6rem 0 0.5rem; margin-bottom: 0.5rem; border-bottom: 1px solid var(--grid);
+}
+/* Mobile filters make labels inline-flex, which would defeat [hidden] while
+   the search box is filtering; this beats `.filters label.check`. */
+.filters .hood-panel [hidden] { display: none; }
+.hood-search { width: 100%; font-size: 0.92rem; padding: 0.35rem 0.55rem; }
+.hood-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.hood-tab {
+  background: var(--surface); color: var(--ink-2); border: 1px solid var(--axis);
+  border-radius: 999px; padding: 0.15rem 0.6rem; font-size: 0.8rem; font-weight: 600;
+}
+.hood-tab:hover { filter: none; color: var(--ink); border-color: var(--ink-2); }
+.hood-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.hood-panel-actions { display: flex; justify-content: flex-end; gap: 0.4rem; }
+.hood-clear {
+  background: var(--surface); color: var(--ink-2); border: 1px solid var(--axis);
+  font-size: 0.85rem; padding: 0.2rem 0.7rem;
+}
+.hood-done { font-size: 0.85rem; padding: 0.2rem 0.9rem; }
+.hood-empty { color: var(--muted); font-size: 0.88rem; margin: 0.3rem 0 0; }
 .hood-borough { border: 0; margin: 0 0 0.55rem; padding: 0; }
-.hood-borough:last-child { margin-bottom: 0.3rem; }
+.hood-borough:last-of-type { margin-bottom: 0.3rem; }
 .hood-borough legend {
-  font-weight: 700; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2);
+  font-weight: 700; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink);
   width: 100%; border-bottom: 1px solid var(--grid); margin-bottom: 0.3rem; padding: 0 0 0.15rem;
 }
-.hood-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.2rem 0.6rem; }
+.hood-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 0.2rem 0.6rem; }
 .hood-checks .borough-all { font-weight: 600; grid-column: 1 / -1; }
 
 table.deals td.c-listing { min-width: 14rem; }
@@ -375,8 +398,12 @@ details.deals-backtest[open] > summary { margin-bottom: 0.5rem; }
 .evidence-grid h3 { margin-top: 0.2rem; }
 
 @media (max-width: 640px) {
+  .hood-field { flex: 1 1 100%; width: 100%; }
   .hood-picker summary { max-width: none; min-height: 44px; display: flex; align-items: center; justify-content: space-between; }
-  .hood-panel { position: static; max-width: none; box-shadow: none; margin-top: 0.35rem; }
+  .hood-panel { position: static; width: 100%; min-width: 0; max-width: none; max-height: min(24rem, 55vh); box-shadow: none; margin-top: 0.35rem; }
+  .hood-checks { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+  .hood-toolbar .hood-tab, .hood-toolbar .hood-clear, .hood-toolbar .hood-done { min-height: 36px; }
+  .filters .actions a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 0.5rem; }
   table.deals thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   table.deals, table.deals tbody { display: block; }
   table.deals tr { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 0.75rem; padding: 0.75rem 0; border-bottom: 1px solid var(--grid); }
