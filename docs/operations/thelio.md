@@ -112,14 +112,10 @@ it must have mode 0600 and must be removed after the transfer is verified. Crede
 must not be logged, committed, or included in the archive. Alternatively authenticate
 the Modal SDK directly on thelio and update the service's config path.
 
-Inspect:
+Inspect the saved progress file (the migration units were removed from the repo after cutover):
 
 ```sh
-systemctl --user status apartments-migration
-journalctl --user -u apartments-migration -n 30 --no-pager
 cat /data1/apartments/migration/progress.json
-systemctl --user status apartments-migration-finalize
-journalctl --user -u apartments-migration-finalize -n 30 --no-pager
 ```
 
 An independent streaming verifier is also available; it reads the full archive and
@@ -133,16 +129,15 @@ uv run --locked python -m apartments.archive_verify \
   --check-unexpected
 ```
 
-The receiver is enabled at boot and skips once the cutover marker exists. It
-resumes verified bundles if thelio reboots before completion. Download and final
-validation run independently of the laptop; the laptop only supplies browser access.
+During the transfer, the receiver was enabled at boot (skipping once the cutover marker
+existed) and resumed verified bundles if thelio rebooted before completion. Download and
+final validation ran independently of the laptop; the laptop only supplied browser access.
 
-Successful completion of `apartments-migration.service` triggers
-`apartments-migration-finalize.service`. It reconciles manifest/file/byte counts,
-checks the canonical SQLite database read-only, and compares Parquet row counts
-with the saved dataset completion report. It publishes the cutover marker only
-after validation, then starts the archive service. A failure leaves
-the services gated and is visible in the finalize service journal. No GPU is used.
+The transfer ran as `apartments-migration.service`, followed on success by a
+finalize step. It reconciled manifest/file/byte counts, checked the canonical
+SQLite database read-only, and compared Parquet row counts with the saved dataset
+completion report. It published the cutover marker only after validation. Its
+unit files were retired and removed from the repo; no GPU is used.
 
 A pre-cutover read-only review smoke test on the transferred tables returned HTTP
 200 and 96,783 rental observations across 1,217 building labels. These are source
@@ -152,12 +147,12 @@ contains no saved corrections or review decisions.
 ## Persistent services and access
 
 User systemd lingering is enabled for `ben`, allowing services to run after logout
-and start at boot. Unit files are in `deploy/thelio/`; the archive browser unit requires
-both the `/data1` mount and the cutover marker. It binds to loopback and the explicit Tailscale IPv4 address, with
-a 2 GiB memory limit.
+and start at boot. The retired raw archive browser unit (`apartments-archive.service`) and
+the other one-off unit files were removed from the repo; the archive browser is no longer
+run as a service.
 
 ```sh
-systemctl --user status apartments-archive apartments-site
+systemctl --user status apartments-site
 ```
 
 The rents site is served on port 8600 (tailnet and loopback) and on port 8500 (tailnet, the old
@@ -174,10 +169,9 @@ time. It copies the API archive's database and files to `/data2/apartments-backu
 and keeps a week of database copies; see
 [the collection note](../data/graphql-collection.md#backup).
 
-The installed Mac LaunchAgent `com.ben.apartments-tunnel` forwards port 8765
-and reconnects when the network returns. Its definition is in
-`deploy/thelio/com.ben.apartments-tunnel.plist`, installed at
-`~/Library/LaunchAgents/com.ben.apartments-tunnel.plist`. Logs are in
+The Mac LaunchAgent `com.ben.apartments-tunnel` forwarded port 8765 and reconnected when
+the network returned. Its plist was removed from the repo; the copy installed at
+`~/Library/LaunchAgents/com.ben.apartments-tunnel.plist` is what remains. Logs are in
 `data/logs/thelio-tunnel.log`. The old local Modal-backed frontend was stopped.
 
 For a different client, or if the LaunchAgent is not loaded, open a tunnel:

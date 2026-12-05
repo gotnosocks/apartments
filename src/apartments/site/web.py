@@ -22,6 +22,7 @@ import math
 import os
 import sqlite3
 import statistics
+import threading
 import time
 from pathlib import Path
 from urllib.parse import quote, urlencode
@@ -224,12 +225,25 @@ def _footer_meta(root: Path) -> dict[str, str] | None:
     return None
 
 
+_RENT_MAP_LOCK = threading.Lock()
+
+
 @functools.lru_cache(maxsize=2)
-def _rent_map(path: str, mtime: float) -> dict:
+def _rent_map_cached(path: str, mtime: float) -> dict:
     """A build's map.json, read once per file version, with a building index."""
     data = json.loads(Path(path).read_text())
     data["_index"] = {b["id"]: i for i, b in enumerate(data.get("buildings", []))}
     return data
+
+
+def _rent_map(path: str, mtime: float) -> dict:
+    # lru_cache protects its bookkeeping, but concurrent misses can still run
+    # the wrapped function more than once. Recheck the cache under this lock.
+    with _RENT_MAP_LOCK:
+        return _rent_map_cached(path, mtime)
+
+
+_rent_map.cache_clear = _rent_map_cached.cache_clear
 
 
 def create_app(
