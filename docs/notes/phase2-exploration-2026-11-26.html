@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 2 Exploration &amp; Strategy: From Pricing Model to Deal Engine (2026-11-26)</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --surface: #f6f8fa;
+  --fg: #1f2328;
+  --muted: #59636e;
+  --border: #d1d9e0;
+  --accent: #0969da;
+  --green: #1a7f37;
+  --green-bg: #dafbe1;
+  --amber: #9a6700;
+  --amber-bg: #fff8c5;
+  --red: #cf222e;
+  --red-bg: #ffebe9;
+  --purple: #8250df;
+  --purple-bg: #fbefff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --fg: #e6edf3;
+    --muted: #8b949e;
+    --border: #30363d;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --green-bg: #12261e;
+    --amber: #d29922;
+    --amber-bg: #2b2109;
+    --red: #f85149;
+    --red-bg: #2d1416;
+    --purple: #bc8cff;
+    --purple-bg: #231836;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 2rem 16px 4rem;
+}
+h1, h2, h3 { line-height: 1.25; }
+h1 { font-size: 1.85rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; margin-top: 0; }
+h2 { font-size: 1.35rem; border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; margin-top: 2.2rem; }
+h3 { font-size: 1.08rem; margin-top: 1.5rem; }
+p, li { max-width: 100%; }
+li { min-width: 18em; margin-bottom: 0.35rem; }
+code {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 0.12em 0.35em;
+  border-radius: 4px;
+  font-size: 88%;
+}
+blockquote {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--accent);
+  background: var(--surface);
+  border-radius: 0 6px 6px 0;
+}
+.meta {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin-bottom: 1.5rem;
+}
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 0.85rem;
+  margin: 1.25rem 0;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+}
+.kpi .label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.kpi .val { font-size: 1.5rem; font-weight: 700; margin: 0.15rem 0; }
+.kpi .sub { font-size: 0.84rem; color: var(--muted); }
+.pill {
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  vertical-align: middle;
+}
+.pill-pass { background: var(--green-bg); color: var(--green); }
+.pill-fail { background: var(--red-bg); color: var(--red); }
+.pill-warn { background: var(--amber-bg); color: var(--amber); }
+.pill-info { background: var(--purple-bg); color: var(--purple); }
+table {
+  border-collapse: collapse;
+  display: block;
+  overflow-x: auto;
+  margin: 1rem 0;
+  font-size: 0.92rem;
+  width: 100%;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.45rem 0.7rem;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: var(--surface); font-weight: 600; white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.chart-wrap {
+  overflow-x: auto;
+  margin: 1.25rem 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 0.9rem;
+}
+.chart-wrap svg {
+  display: block;
+  min-width: 660px;
+  width: 100%;
+  height: auto;
+}
+.chart-cap {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin-top: 0.5rem;
+}
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem 1.1rem;
+}
+.card h3 { margin-top: 0; margin-bottom: 0.4rem; }
+.card p { margin: 0.4rem 0; font-size: 0.93rem; }
+.ladder {
+  border-left: 3px solid var(--border);
+  padding-left: 1rem;
+  margin: 1rem 0;
+}
+.ladder-step { margin-bottom: 0.85rem; }
+.ladder-step strong { color: var(--accent); }
+.check-list { list-style: none; padding-left: 0; }
+.check-list li {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.65rem 0.85rem;
+  margin-bottom: 0.55rem;
+}
+</style>
+</head>
+<body>
+
+<h1>Phase 2 Exploration &amp; Strategy: From Pricing Model to Deal Engine</h1>
+<div class="meta">
+  Prepared 2026-11-26 &middot; Grounded in live site state (<code>dq-live-c2mo-of</code>, scoring day <code>2026-11-23</code>) and <code>python3 ops/deal_funnel_audit.py</code>
+</div>
+
+<blockquote>
+  <strong>The core conclusion:</strong> Phase 1 succeeded. Over 16 days, the model crossed from a research prototype into a <strong>$1.26&ndash;$1.95, 4.0% median-error, bullseye-calibrated pricing oracle over 935,371 NYC apartments</strong>. That means <strong>the model is no longer the bottleneck</strong> to finding good deals or helping other people. Today, 4 of 5 live deal-funnel readiness gates fail &mdash; because of <em>freshness, stale-listing mirage, unseen-unit skew, unmodeled visual flaws, missing preference filters, and Tailscale-only access</em>, not because of ELPD.
+</blockquote>
+
+<h2>1. Altitude Check: What Phase 2 Is Actually Trying to Achieve</h2>
+
+<p>Your prompt asked for an exploration and ideation pass to discover the next phase, aimed at two outcomes: <strong>helping you discover good deals</strong> and <strong>being useful to other people as well</strong>. Stepping up the abstraction ladder separates nice ideas from what actually unlocks those outcomes:</p>
+
+<div class="ladder">
+  <div class="ladder-step">
+    <strong>Rung 1 (Ideation):</strong> Brainstorm candidate features, model tweaks, and product ideas for Phase 2.
+  </div>
+  <div class="ladder-step">
+    <strong>Rung 2 (Empirical bottleneck diagnosis):</strong> Measure where the live system actually drops real deals today &mdash; freshness lag, stale listings crowding the top 50, unseen-unit bias, missing filters, geographic gaps, and crowding-out risk &mdash; so Phase 2 attacks the true constraints rather than chasing +10 ELPD.
+  </div>
+  <div class="ladder-step">
+    <strong>Rung 3 (Chosen &amp; delivered now &mdash; Durable audit + decision-ready Phase 2 roadmap):</strong> Deliver both this evidence-backed Phase 2 strategy and a repeatable zero-cost audit script (<code>ops/deal_funnel_audit.py</code>) with explicit pass/fail Phase-2 readiness gates that verify when the real-world funnel holds.
+  </div>
+  <div class="ladder-step">
+    <strong>Rung 4 (Next, after your decisions):</strong> Turn on the standing deal engine (automated daily scrape + <code>$0</code> incremental scoring + <code>$0.10/day</code> VLM photo vetting + push alerts) and ship the chosen external-user wedge (Lease Renewal Checker and/or StreetEasy Companion Extension).
+  </div>
+</div>
+
+<h2>2. Where Phase 1 Landed: The Inflection Point</h2>
+
+<p>Before deciding what to build next, it helps to see how dramatically the economics and accuracy of the engine shifted between Nov 10 and Nov 25:</p>
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="label">Held-out Median Error</div>
+    <div class="val">3.95%</div>
+    <div class="sub">Down from 6.9% (Fit 8); 80% cov at 79.98% on 149,226 ads</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Gate-Passing Fit Cost</div>
+    <div class="val">$1.26&ndash;$1.95</div>
+    <div class="sub">Down 15&ndash;20&times; from $25&ndash;$46; 8&ndash;10 min on 1&times; H200</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Backtest Deal Signal</div>
+    <div class="val">26d vs 72d</div>
+    <div class="sub">Bottom vs top tenth DOM; 16% vs 63% price cuts</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Price-Now Coverage</div>
+    <div class="val">935,371</div>
+    <div class="sub">Apartments priced today in $0.89 CPU run (0.17% med gap)</div>
+  </div>
+</div>
+
+<p>Meanwhile, Phase 1 spent <strong>$458.88</strong> on Modal since Nov 14 discovering the architecture and pushing marginal ELPD improvements. On Nov 25, pure data cleaning on the 9,298 shared backtest open ads moved ELPD by <code>+0.2 &plusmn; 6.1</code>, and <code>textflags_v2</code> moved it by <code>+7.8 &plusmn; 4.5</code>. The heavy lifting on the core pricing equation is done &mdash; continuing to spend effort primarily on +50 ELPD tweaks has steep diminishing returns compared to closing the gap between <em>a great probability distribution</em> and <em>a signed lease</em>.</p>
+
+<h2>3. Empirical Diagnosis: Why the Live System Misses Real Deals Today</h2>
+
+<p>Running <code>python3 ops/deal_funnel_audit.py</code> against the live site on <strong>2026-11-26</strong> reveals five concrete leaks between the model and a real NYC apartment deal:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Phase-2 Readiness Gate</th>
+      <th>Live Value (2026-11-26)</th>
+      <th>Target</th>
+      <th>Status</th>
+      <th>Why It Matters</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>freshness_le_1d</code></td>
+      <td class="num"><strong>3 days lag</strong> (Nov 23)</td>
+      <td>&le; 1 day</td>
+      <td><span class="pill pill-fail">FAIL</span></td>
+      <td>39&ndash;45% of bottom-5% studios &amp; 1BRs close within 7 days; 61 of top 100 closed in 9 days.</td>
+    </tr>
+    <tr>
+      <td><code>topup_timer_active</code></td>
+      <td class="num"><strong>inactive</strong></td>
+      <td>active</td>
+      <td><span class="pill pill-fail">FAIL</span></td>
+      <td>Full 6-region topup takes only <strong>12.1 min</strong>, yet both topup and pipeline timers are disabled.</td>
+    </tr>
+    <tr>
+      <td><code>top50_stale30_lt_15pct</code></td>
+      <td class="num"><strong>30.0%</strong> (15 / 50)</td>
+      <td>&lt; 15%</td>
+      <td><span class="pill pill-fail">FAIL</span></td>
+      <td>A third of Top-50 deals (and 32% of Top-100) sat 30&ndash;96 days &mdash; market-rejected flaws the model can't see.</td>
+    </tr>
+    <tr>
+      <td><code>top50_unseen_unit_lt_40pct</code></td>
+      <td class="num"><strong>62.0%</strong> (31 / 50)</td>
+      <td>&lt; 40%</td>
+      <td><span class="pill pill-fail">FAIL</span></td>
+      <td>Unseen units (<code>unit_ads == 0</code>) are 31% of market but 62% of Top-50 (open-market cov80 is only ~70%).</td>
+    </tr>
+    <tr>
+      <td><code>fresh_deals_alertable</code></td>
+      <td class="num"><strong>9.0 / day</strong> (63 in 7d)</td>
+      <td>&gt; 0 / day</td>
+      <td><span class="pill pill-pass">PASS</span></td>
+      <td>Low enough for zero-spam daily push alerts and <strong>&lt;$0.10/day</strong> AI photo vetting on every fresh deal.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="chart-wrap">
+  <svg viewBox="0 0 780 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Live deal-finding funnel and Top-50 composition">
+    <style>
+      .t-title { font: 700 14px -apple-system, BlinkMacSystemFont, sans-serif; fill: var(--fg); }
+      .t-sub { font: 400 11.5px -apple-system, BlinkMacSystemFont, sans-serif; fill: var(--muted); }
+      .t-lbl { font: 600 12px -apple-system, BlinkMacSystemFont, sans-serif; fill: var(--fg); }
+      .t-num { font: 700 12px -apple-system, BlinkMacSystemFont, sans-serif; fill: #ffffff; }
+      .t-num-dark { font: 700 12px -apple-system, BlinkMacSystemFont, sans-serif; fill: var(--fg); }
+    </style>
+    <text x="16" y="24" class="t-title">Chart 1. The Live Deal Funnel (Nov 23 Snapshot) &amp; What Actually Fills the Top 50</text>
+    <text x="16" y="42" class="t-sub">Left: how 6,199 open listings narrow to ~9 fresh deals/day. Right: why the default Top-50 table feels noisy when you browse it.</text>
+
+    <!-- Left panel: Funnel bars -->
+    <text x="16" y="72" class="t-lbl">A. Live Funnel (6,199 open ads)</text>
+
+    <text x="16" y="102" class="t-sub">All open ads</text>
+    <rect x="135" y="88" width="240" height="22" rx="4" fill="#58a6ff" opacity="0.85"/>
+    <text x="382" y="103" class="t-num-dark">6,199</text>
+
+    <text x="16" y="136" class="t-sub">Uncautioned</text>
+    <rect x="135" y="122" width="179" height="22" rx="4" fill="#0969da"/>
+    <text x="321" y="137" class="t-num-dark">4,628 (74.7%)</text>
+
+    <text x="16" y="170" class="t-sub">Ask &lt; lo80 (deal)</text>
+    <rect x="135" y="156" width="44" height="22" rx="4" fill="#1a7f37"/>
+    <text x="186" y="171" class="t-num-dark">232 (3.7%)</text>
+
+    <text x="16" y="204" class="t-sub">Fresh (&le; 7 days)</text>
+    <rect x="135" y="190" width="22" height="22" rx="4" fill="#2da44e"/>
+    <text x="164" y="205" class="t-num-dark">63 (~9.0/day citywide)</text>
+
+    <text x="16" y="238" class="t-sub">Brand new (&le; 3d)</text>
+    <rect x="135" y="224" width="10" height="22" rx="4" fill="#8250df"/>
+    <text x="152" y="239" class="t-num-dark">15 (~5.0/day; ~1&ndash;3/wk per search)</text>
+
+    <!-- Divider -->
+    <line x1="425" y1="62" x2="425" y2="285" stroke="var(--border)" stroke-dasharray="4 4"/>
+
+    <!-- Right panel: Top 50 quality leak bars -->
+    <text x="445" y="72" class="t-lbl">B. Hidden Skew Inside Top 50 Uncautioned</text>
+
+    <text x="445" y="102" class="t-sub">Missing square footage</text>
+    <rect x="445" y="108" width="310" height="16" rx="3" fill="var(--border)" opacity="0.45"/>
+    <rect x="445" y="108" width="205" height="16" rx="3" fill="#d29922"/>
+    <text x="656" y="120" class="t-num-dark">66% (33/50)</text>
+
+    <text x="445" y="146" class="t-sub">Unseen unit (unit_ads = 0)</text>
+    <rect x="445" y="152" width="310" height="16" rx="3" fill="var(--border)" opacity="0.45"/>
+    <rect x="445" y="152" width="192" height="16" rx="3" fill="#cf222e"/>
+    <text x="643" y="164" class="t-num-dark">62% (2&times; market)</text>
+
+    <text x="445" y="190" class="t-sub">Stale on market (&ge; 30 days)</text>
+    <rect x="445" y="196" width="310" height="16" rx="3" fill="var(--border)" opacity="0.45"/>
+    <rect x="445" y="196" width="93" height="16" rx="3" fill="#cf222e" opacity="0.82"/>
+    <text x="544" y="208" class="t-num-dark">30% (14% &ge; 60d)</text>
+
+    <text x="445" y="234" class="t-sub">Coded free months (weak DOM link)</text>
+    <rect x="445" y="240" width="310" height="16" rx="3" fill="var(--border)" opacity="0.45"/>
+    <rect x="445" y="240" width="87" height="16" rx="3" fill="#8250df"/>
+    <text x="538" y="252" class="t-num-dark">28% (14/50)</text>
+
+    <text x="445" y="278" class="t-sub">Blind broker check (Nov 24 top-25): only 8 of 25 were clean standard units.</text>
+  </svg>
+  <div class="chart-cap">Source: live <code>/data1/apartments/site/deals/deals.json</code> audited via <code>ops/deal_funnel_audit.py</code> (2026-11-26) and Nov 24 blind broker read (<code>docs/notes/c1-live-onefit-audit-2026-11-24.md</code>).</div>
+</div>
+
+<h3>Five concrete failure modes this exposes</h3>
+<ol>
+  <li><strong>Freshness lag kills the best deals before you see them.</strong> A full 6-region StreetEasy topup takes <strong>12.1 minutes</strong>, yet scraping is currently manual/disabled and the site is 3 days old. Because bottom-5% 1BRs disappear in under a week, weekly manual refreshes systematically show you the leftovers.</li>
+  <li><strong>The Stale-Deal Mirage.</strong> Default sorting by <code>cautious_saving</code> treats a 2-day-old listing and a 73-day-old listing identically. In NYC, an apartment priced "15% below fair value" for 40&ndash;96 days (like current #1 at 40d, #9 at 96d, #10 at 73d) is strong Bayesian evidence of an unmodeled flaw that renters saw in person.</li>
+  <li><strong>The Cold-Start Trap.</strong> Unseen units (<code>unit_ads == 0</code>) make up 31% of uncautioned listings but <strong>62% of the Top 50</strong> (and 69.5% open-market 80% coverage vs 77%+ for repeat units). Worse, new buildings (<code>bld_ads == 0</code>) have only 43.7% 80% coverage. Without damping or visual vetting, cold-start over-estimates crowd the top of the board.</li>
+  <li><strong>Bargain &ne; Apartment You Want to Live In.</strong> <code>/deals</code> currently offers only 5 filters (<code>hood</code>, <code>beds</code>, <code>max_rent</code>, <code>min_sqft</code>, <code>min_floor</code>) &mdash; and setting <code>min_sqft</code> silently hides <strong>66% of the top deals</strong> whose square footage is unstated! There is no elevator, laundry, doorman, outdoor space, street quietness, commute, photo preview, compare view, or preference ranking, and you have logged only 6 tags total (all on Nov 10&ndash;11) because pull-browsing a weekly table isn't a real apartment-hunting loop.</li>
+  <li><strong>Hidden Geographic &amp; Access Gaps for "Other People".</strong> The site is Tailscale-only (<code>thelio:8600</code>), covers Manhattan below 110th and core Brooklyn, completely omits <strong>Queens (LIC, Astoria, Sunnyside)</strong> and <strong>Upper Manhattan/Harlem</strong>, and already scrapes <strong>Hoboken &amp; Jersey City</strong> without modeling them.</li>
+</ol>
+
+<h2>4. The Ideation Space: Six High-Leverage Phase 2 Bets</h2>
+
+<p>Your Phase 1 engine is actually <em>not</em> a single product &mdash; it is a reusable pricing oracle that can power three distinct tracks. Below are the six strongest bets across personal utility, external-user products, and targeted high-ROI modeling.</p>
+
+<div class="card-grid">
+  <div class="card">
+    <span class="pill pill-pass">Track A &middot; Personal Hunt</span>
+    <h3>1. Always-On Personal Deal Radar</h3>
+    <p><strong>What it is:</strong> Enable automated <strong>daily (or twice-daily) 12-min topups</strong>, score newly posted listings &amp; price drops immediately for <strong>$0 GPU</strong> using saved posterior draws (the exact math <code>drift_today.py</code> already verifies to 0.17%), refit weekly on Modal for <strong>$1.26</strong>, and push instant alerts (email / Telegram / SMS) whenever a listing matches your filters &amp; drops below the 10th percentile.</p>
+    <p><strong>Key upgrade:</strong> Split Deals into <strong>Fresh Deals (&le; 7d or price-cut in last 48h)</strong> vs. <strong>Stale Deals (&ge; 21d)</strong>, and add saved preference sheets (<code>wish match &times; cautious saving</code>) with explicit "unstated" handling (inferring walkup/elevator from PLUTO tax class).</p>
+    <p><strong>Run-rate cost:</strong> ~$5&ndash;$10/mo Modal + existing Oxylabs budget.</p>
+  </div>
+
+  <div class="card">
+    <span class="pill pill-pass">Track A &middot; Personal Hunt</span>
+    <h3>2. The $0.10/Day VLM Photo &amp; Floorplan Triage Agent</h3>
+    <p><strong>What it is:</strong> Instead of trying to featurize photos for 1.9M historical listings, run a multimodal VLM only on the <strong>~9 fresh uncautioned deals/day</strong> (already carrying <code>media.photos</code> and <code>media.floorPlans</code> in GraphQL!) plus Street View / noisy-street check <em>before</em> they alert you.</p>
+    <p><strong>What it outputs:</strong> A 5-line deal brief on every fresh alert: <em>Natural light / window check, Kitchen &amp; bath condition, Layout / flex / railroad check, Street frontage / noise warning, Red-flag score (Clean Gem / Check in Person / Likely Catch)</em>.</p>
+    <p><strong>Why it's huge:</strong> Directly solves the #1 reason 17 of 25 live top deals had catches in the Nov 24 blind broker read, for <strong>~$3/month</strong>.</p>
+  </div>
+
+  <div class="card">
+    <span class="pill pill-info">Track B &middot; Useful to Others</span>
+    <h3>3. NYC Lease Renewal Checker ("Am I Getting Ripped Off?")</h3>
+    <p><strong>What it is:</strong> Turn <code>/price-now</code> (which ALREADY prices <strong>935,371 NYC apartments</strong> for $0.89!) into a clean public web tool. Any NYC renter types their address, unit, and landlord's renewal offer &rarr; gets an instant calibrated verdict: <em>fair market range, percentile of their offer, their building's 12-month rent path, recent comps in their building, and a downloadable negotiation brief</em>.</p>
+    <p><strong>Why it's the killer public wedge:</strong> Zero crowding-out (two renters checking renewals don't compete for one unit!), low freshness pressure (weekly updates are plenty), massive universal audience (~2M NYC renter households renew yearly), and minimal StreetEasy-ToS risk because it serves <em>model outputs &amp; ranges</em> rather than republishing active StreetEasy ads.</p>
+  </div>
+
+  <div class="card">
+    <span class="pill pill-info">Track B &middot; Useful to Others</span>
+    <h3>4. StreetEasy Companion Browser Extension</h3>
+    <p><strong>What it is:</strong> Flip <code>browser-extension/</code> from a manual scraper into a read-only <strong>pricing overlay</strong>. As you (or friends / beta users) browse StreetEasy normally &mdash; keeping StreetEasy's maps, photos, filters, and instant alerts &mdash; a compact badge injects your model's <em>fair range, percentile, unit past asks, building trend, and cautions</em> right onto every listing page.</p>
+    <p><strong>Why it's smart:</strong> Meets renters where they already live; works for any listing the user discovers themselves (so it scales without concentrating everyone onto the same #1 deal); requires only a lightweight read-only API over <code>deals.json</code> + <code>today.parquet</code>.</p>
+  </div>
+
+  <div class="card">
+    <span class="pill pill-warn">Track B &middot; Coverage</span>
+    <h3>5. Geographic Expansion (NJ First, Then Queens &amp; Harlem)</h3>
+    <p><strong>What it is:</strong> (a) Model the <strong>Hoboken &amp; Jersey City</strong> data you are <em>already scraping and archiving</em> on every topup (currently dumped unmodeled onto <code>/new-jersey</code>); (b) add <strong>LIC, Astoria, Sunnyside, and Upper Manhattan / Harlem</strong> so "useful to other people in NYC" actually covers where most NYC renters search.</p>
+    <p><strong>Effort:</strong> NJ modeling is a small pipeline/model lift (data already exists); Queens + Upper Manhattan requires a one-time backfill crawl + PLUTO join.</p>
+  </div>
+
+  <div class="card">
+    <span class="pill pill-warn">Track C &middot; Targeted Modeling</span>
+    <h3>6. Clearing-Speed / Survival Layer &amp; Live Scorecard</h3>
+    <p><strong>What it is:</strong> Stop chasing +10 ELPD on historical asks and invest modeling effort only in the 3 gaps users actually feel: (1) a <strong>time-on-market &amp; clearing probability model</strong> (<code>P(rents within 7d | ask, DOM, price_cuts)</code>) that automatically discounts stale lemons; (2) <strong>cold-start calibration</strong> for <code>unit_ads == 0</code> and <code>bld_ads == 0</code> (currently 62% of Top 50); and (3) a <strong>live outcome tracker</strong> recording what happened 3/7/14/30 days later to every deal the site ever ranked in the Top 100.</p>
+  </div>
+</div>
+
+<h2>5. The Strategic Trap: Why "Useful to Others" Needs Care</h2>
+
+<p>Sharing a deal-finder with other people hits two real-world traps that most side projects discover too late. Mapping every candidate product against them makes the best wedges obvious:</p>
+
+<ol>
+  <li><strong>The Crowding-Out (Alpha Decay) Paradox:</strong> If you publish a public "Top 50 Deals in NYC" leaderboard and 1,000 people check it at 9:00 AM, everyone inquires on #1, causing instant bidding wars or ghosted brokers &mdash; destroying the deal for both you and them. Products that avoid crowding-out are either <em>non-rivalrous</em> (Lease Renewal Checker, Market Index), <em>pull-contextualized to what each user already found</em> (Browser Extension), or <em>personalized to diverse preferences</em> (<code>wish-match &times; value</code> alerts across different budgets/neighborhoods/needs).</li>
+  <li><strong>StreetEasy Terms &amp; Legal Surface Area:</strong> Republishing scraped StreetEasy listing descriptions, photos, and live active inventory on a public website creates real ToS / cease-and-desist exposure. Serving <strong>statistical price estimates, building-level rent curves, fair-rent calculators, or user-side overlays on pages the user loads in their own browser</strong> carries dramatically lower exposure.</li>
+</ol>
+
+<div class="chart-wrap">
+  <svg viewBox="0 0 780 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Crowding-out vs ToS and Distribution Matrix">
+    <style>
+      .m-title { font: 700 14px -apple-system, BlinkMacSystemFont, sans-serif; fill: var(--fg); }
+      .m-sub { font: 400 11.5px -apple-system, BlinkMacSystemFont, sans-serif; fill: var(--muted); }
+      .m-ax { font: 600 11.5px -apple-system, BlinkMacSystemFont, sans-serif; fill: var(--muted); }
+      .m-pt { font: 700 12px -apple-system, BlinkMacSystemFont, sans-serif; fill: var(--fg); }
+      .m-note { font: 400 10.5px -apple-system, BlinkMacSystemFont, sans-serif; fill: var(--muted); }
+    </style>
+    <text x="16" y="24" class="m-title">Chart 2. Product Positioning: Alpha Crowding-Out vs. Public ToS Exposure</text>
+    <text x="16" y="42" class="m-sub">Bottom-left products scale cleanly to thousands of people without destroying your own deal edge or republishing StreetEasy's feed.</text>
+
+    <!-- Plot area: x=95..740, y=68..288 -->
+    <rect x="95" y="68" width="322" height="110" fill="#1a7f37" opacity="0.06"/>
+    <rect x="417" y="68" width="323" height="110" fill="#d29922" opacity="0.07"/>
+    <rect x="95" y="178" width="322" height="110" fill="#1a7f37" opacity="0.12"/>
+    <rect x="417" y="178" width="323" height="110" fill="#cf222e" opacity="0.10"/>
+
+    <rect x="95" y="68" width="645" height="220" fill="none" stroke="var(--border)" stroke-width="1.2"/>
+    <line x1="417" y1="68" x2="417" y2="288" stroke="var(--border)" stroke-dasharray="4 4"/>
+    <line x1="95" y1="178" x2="740" y2="178" stroke="var(--border)" stroke-dasharray="4 4"/>
+
+    <!-- Quadrant labels -->
+    <text x="108" y="86" class="m-ax">LOW CROWDING-OUT &middot; MODERATE/PRIVATE</text>
+    <text x="430" y="86" class="m-ax">HIGH CROWDING-OUT &middot; KEEP PRIVATE / INVITE-ONLY</text>
+    <text x="108" y="278" class="m-ax">BEST PUBLIC WEDGES (SCALABLE + LOW RISK)</text>
+    <text x="430" y="278" class="m-ax">DANGER ZONE (PUBLIC CROWDING-OUT + ToS RISK)</text>
+
+    <!-- Axes labels -->
+    <text x="417" y="315" text-anchor="middle" class="m-ax">Crowding-Out Risk (Zero-Sum Competition for the Same Listing) &rarr;</text>
+    <text x="24" y="178" text-anchor="middle" transform="rotate(-90 24 178)" class="m-ax">&larr; Lower Public ToS Risk &nbsp;|&nbsp; Higher &rarr;</text>
+
+    <!-- Points -->
+    <!-- Lease Renewal Checker -->
+    <circle cx="170" cy="222" r="9" fill="#1a7f37"/>
+    <text x="184" y="218" class="m-pt">Lease Renewal Checker</text>
+    <text x="184" y="233" class="m-note">935k units already priced; non-rivalrous</text>
+
+    <!-- Public Rent Observatory -->
+    <circle cx="160" cy="252" r="7" fill="#0969da"/>
+    <text x="174" y="256" class="m-pt">NYC Rent Observatory / Index</text>
+
+    <!-- Browser Extension -->
+    <circle cx="245" cy="148" r="9" fill="#8250df"/>
+    <text x="259" y="144" class="m-pt">StreetEasy Companion Extension</text>
+    <text x="259" y="159" class="m-note">User browses SE; overlay adds fair range</text>
+
+    <!-- Personal Deal Radar + VLM -->
+    <circle cx="535" cy="115" r="9" fill="#0969da"/>
+    <text x="549" y="111" class="m-pt">Personal Deal Radar + VLM Triage</text>
+    <text x="549" y="126" class="m-note">Private (you + close friends); max personal ROI</text>
+
+    <!-- Personalized Wish-Match Alerts -->
+    <circle cx="485" cy="155" r="7" fill="#d29922"/>
+    <text x="498" y="159" class="m-pt">Invite-Only Wish-Match Alerts</text>
+
+    <!-- Public Top-50 Deals Board -->
+    <circle cx="645" cy="225" r="8" fill="#cf222e"/>
+    <text x="631" y="213" text-anchor="end" class="m-pt">Public "Top 50 Deals" Board</text>
+    <text x="631" y="228" text-anchor="end" class="m-note">Everyone emails #1; republishes active ads</text>
+  </svg>
+  <div class="chart-cap">Mapping candidate Phase 2 bets across the two structural constraints of sharing an apartment deal-finder publicly.</div>
+</div>
+
+<h2>6. Proposed Phase 2 Architecture: Decouple Daily Scoring from Weekly Refits</h2>
+
+<p>The biggest architectural unlock sitting right in front of you is <strong>splitting scoring from fitting</strong>. Today, refreshing `/deals` requires re-running a Modal fit every time. Yet <code>drift_today.py</code> already proved that scoring apartments from saved posterior draws matches the full fit to <strong>0.17% median gap</strong> and <strong>79.90% 80% coverage</strong>. That unlocks a 3-tier cadence that keeps deals fresh within hours for pennies:</p>
+
+<div class="chart-wrap">
+  <svg viewBox="0 0 780 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three-tier Phase 2 architecture">
+    <style>
+      .a-title { font: 700 13.5px -apple-system, BlinkMacSystemFont, sans-serif; fill: var(--fg); }
+      .a-hdr { font: 700 12px -apple-system, BlinkMacSystemFont, sans-serif; fill: var(--fg); }
+      .a-txt { font: 400 11px -apple-system, BlinkMacSystemFont, sans-serif; fill: var(--muted); }
+      .a-cost { font: 700 11px -apple-system, BlinkMacSystemFont, sans-serif; fill: var(--green); }
+    </style>
+    <text x="16" y="22" class="a-title">Chart 3. Target Phase 2 Cadence (~$15&ndash;$25/month steady-state compute)</text>
+
+    <!-- Tier 1 -->
+    <rect x="16" y="40" width="230" height="145" rx="8" fill="var(--bg)" stroke="#1a7f37" stroke-width="1.8"/>
+    <text x="30" y="62" class="a-hdr">Tier 1: Daily / 2&times;-Daily Loop</text>
+    <text x="30" y="79" class="a-cost">$0 GPU + ~$0.10/day VLM</text>
+    <text x="30" y="100" class="a-txt">&bull; 12-min StreetEasy topup</text>
+    <text x="30" y="117" class="a-txt">&bull; Score new ads &amp; price cuts</text>
+    <text x="30" y="132" class="a-txt">&nbsp;&nbsp;from saved posterior draws</text>
+    <text x="30" y="149" class="a-txt">&bull; VLM triage top ~9 fresh deals</text>
+    <text x="30" y="166" class="a-txt">&bull; Push alert + log live outcomes</text>
+
+    <!-- Arrow 1->2 -->
+    <line x1="250" y1="112" x2="274" y2="112" stroke="var(--muted)" stroke-width="1.8"/>
+    <polygon points="274,107 284,112 274,117" fill="var(--muted)"/>
+
+    <!-- Tier 2 -->
+    <rect x="286" y="40" width="225" height="145" rx="8" fill="var(--bg)" stroke="#0969da" stroke-width="1.8"/>
+    <text x="300" y="62" class="a-hdr">Tier 2: Weekly Model Refresh</text>
+    <text x="300" y="79" class="a-cost">~$2.15/week (~$9/month)</text>
+    <text x="300" y="100" class="a-txt">&bull; Pipeline rebuild + DQ checks</text>
+    <text x="300" y="117" class="a-txt">&bull; Held-scales 4ch c2-monthly</text>
+    <text x="300" y="132" class="a-txt">&nbsp;&nbsp;onefit ($1.26, 10 min H200)</text>
+    <text x="300" y="149" class="a-txt">&bull; Refresh 935k Price-Now ($0.89)</text>
+    <text x="300" y="166" class="a-txt">&bull; Update live scorecard &amp; site</text>
+
+    <!-- Arrow 2->3 -->
+    <line x1="515" y1="112" x2="539" y2="112" stroke="var(--muted)" stroke-width="1.8"/>
+    <polygon points="539,107 549,112 539,117" fill="var(--muted)"/>
+
+    <!-- Tier 3 -->
+    <rect x="551" y="40" width="213" height="145" rx="8" fill="var(--bg)" stroke="#8250df" stroke-width="1.8"/>
+    <text x="565" y="62" class="a-hdr">Tier 3: Quarterly Base Refit</text>
+    <text x="565" y="79" class="a-cost">~$5/quarter (~$1.70/month)</text>
+    <text x="565" y="100" class="a-txt">&bull; Free-scales c2-monthly</text>
+    <text x="565" y="117" class="a-txt">&bull; Re-estimate all variance scales</text>
+    <text x="565" y="134" class="a-txt">&bull; Fold in new audited ledger</text>
+    <text x="565" y="151" class="a-txt">&bull; Refresh backtest &amp; calibration</text>
+    <text x="565" y="168" class="a-txt">&bull; Ship validated model upgrades</text>
+  </svg>
+  <div class="chart-cap">Decoupling daily inference from weekly fitting drops end-to-end deal latency from 3&ndash;7 days to &lt;12 hours for under $20/month in compute.</div>
+</div>
+
+<h2>7. Recommended Sequencing: Three Concrete Phases</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>Stage</th>
+      <th>Primary Outcome</th>
+      <th>What Gets Built</th>
+      <th>Checkable Success Metric</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Phase 2A</strong><br>(Weeks 1&ndash;2)<br><span class="pill pill-pass">Recommended first</span></td>
+      <td><strong>Make it actually win Ben's own hunt</strong></td>
+      <td>
+        1. Re-enable daily topup + pipeline automation.<br>
+        2. Build <code>$0</code> incremental scorer for new/cut ads.<br>
+        3. Separate Fresh (&le;7d / new cut) vs Stale Deals &amp; add missing amenity/unstated filters + preference ranking.<br>
+        4. Add <code>$0.10/day</code> VLM photo/floorplan triage on top ~9 fresh deals/day + push alerts.<br>
+        5. Start automated 3/7/14/30d live Top-100 outcome tracker.
+      </td>
+      <td>All 5 gates in <code>ops/deal_funnel_audit.py</code> pass; Ben receives &le;5 high-signal alerts/week and confirms &ge;70% of VLM-cleared alerts are genuine, non-lemon apartments.</td>
+    </tr>
+    <tr>
+      <td><strong>Phase 2B</strong><br>(Weeks 3&ndash;5)<br><span class="pill pill-info">External-user wedge</span></td>
+      <td><strong>Make it genuinely useful to other people without killing alpha</strong></td>
+      <td>
+        <strong>Option 1 (Highest public leverage):</strong> Ship a clean public <em>NYC Lease Renewal Fair-Rent Checker</em> backed by <code>today.parquet</code> (935k units, static/read-only API, hosted off thelio).<br>
+        <strong>Option 2 (Highest active-hunter leverage):</strong> Ship the <em>StreetEasy Companion Extension</em> overlaying fair range + history + cautions on StreetEasy pages for Ben + 5&ndash;20 beta friends.
+      </td>
+      <td>5&ndash;20 real NYC renters use it on their own lease renewal or active search and report whether the range changed a decision (negotiated rent, toured fast, or skipped a trap).</td>
+    </tr>
+    <tr>
+      <td><strong>Phase 2C</strong><br>(Weeks 6+)<br><span class="pill pill-warn">Scale &amp; depth</span></td>
+      <td><strong>Expand coverage &amp; sharpen remaining real-world blind spots</strong></td>
+      <td>
+        1. Model already-scraped Hoboken/Jersey City; backfill Queens (LIC/Astoria) &amp; Upper Manhattan.<br>
+        2. Add clearing-speed / survival score (<code>P(rents in 7d)</code>) and fix <code>unit_ads == 0</code> / <code>bld_ads == 0</code> cold-start calibration.<br>
+        3. Optional public <em>NYC Rent Observatory</em> (building rent trends &amp; transparent methodology).
+      </td>
+      <td>Cold-start open-market 80% coverage rises from 69.5% &rarr; &ge;77%; Queens + NJ modeled with calibrated coverage.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>8. Decisions Needed From You to Start Phase 2</h2>
+
+<p>Everything above is ready to build, but five strategic choices are genuinely yours:</p>
+
+<ul class="check-list">
+  <li><strong>1. Primary priority right now:</strong> Are you actively apartment hunting soon (prioritize <em>Phase 2A: Personal Deal Radar + VLM Triage</em>), or more excited about building a public/shareable tool first (prioritize <em>Phase 2B: Lease Renewal Checker</em> or <em>StreetEasy Companion Extension</em>)?</li>
+  <li><strong>2. Your personal hunt profile (for Phase 2A):</strong> What neighborhoods, bedroom counts, budget ceiling, must-haves, and dealbreakers (e.g., loud streets, walkup max floor, commute destination) should drive your first saved preference sheet and alert rule?</li>
+  <li><strong>3. Recurring budget &amp; automation approval:</strong> Approve re-enabling daily (or twice-daily) Oxylabs topups + weekly <code>$1.26&ndash;$2.15</code> Modal refreshes + <code>~$3/mo</code> VLM photo triage, and pick your alert channel (Telegram, email, SMS, or Slack).</li>
+  <li><strong>4. External-user target &amp; hosting boundary:</strong> For "useful to other people", do you want <em>invite-only for friends</em> (low friction, can include deals + browser extension) or <em>open public internet</em> (best suited to the Lease Renewal Checker + Rent Observatory to avoid crowding-out and StreetEasy ToS issues)?</li>
+  <li><strong>5. Geographic scope:</strong> Should we fold in <strong>Hoboken/Jersey City</strong> (already scraped!) and backfill <strong>Queens (LIC/Astoria) / Upper Manhattan</strong>, or keep the footprint focused on Manhattan + core Brooklyn first?</li>
+</ul>
+
+<hr style="border:none;border-top:1px solid var(--border);margin:2rem 0 1rem;">
+<p class="meta">Re-run the live funnel check anytime with <code>python3 ops/deal_funnel_audit.py</code> (or <code>--strict</code> as a CI/cron gate).</p>
+
+</body>
+</html>
