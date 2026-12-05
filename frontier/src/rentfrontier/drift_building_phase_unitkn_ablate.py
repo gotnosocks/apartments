@@ -51,6 +51,7 @@ Supported variant tokens (all strictly leak-free):
 from __future__ import annotations
 
 import dataclasses
+import math
 import sys
 from pathlib import Path
 
@@ -59,6 +60,7 @@ import pandas as pd
 
 from . import (
     building_attrs,
+    building_zones_attrs,
     building_zones_floor,
     building_zones_floor_asof,
     building_zones_floor_asof3,
@@ -73,6 +75,7 @@ from . import (
     drift_building_phase_unitkn_unified_seg,
     drift_building_phase_year,
     two_zone,
+    whitened_zones,
 )
 from .building_zones_kitchen_sink import EXTERNAL_ROOT, append
 from .drift_building_phase_unitkn_level import (  # noqa: F401
@@ -181,6 +184,10 @@ ALL_TOKENS = (
     "attr_changes",
     "mark_sparse_photos",
     "mark_townhouse",
+    "five_zones",
+    "mbq_zones",
+    "st_surface",
+    "bed_spatial",
     *BLD_STEP_TOKENS,
 )
 
@@ -484,6 +491,240 @@ def apply_floor_poly(d: Design) -> Design:
     return append(d, new_names, new_mat)
 
 
+FIVE_ZONE_LENGTHSCALE = {
+    "manhattan": 1.0,
+    "bronx": 1.5,
+    "brooklyn": 1.25,
+    "queens": 1.75,
+    "staten_island": 2.5,
+}
+FIVE_ZONE_VAR_KEEP = 0.995  # exact radial truncation of 2D HSGP spectral grid
+
+
+def apply_borough_zones(
+    d: Design,
+    frame: pd.DataFrame,
+    zones: tuple[str, ...],
+    boro_map: dict[str, int],
+    registry: pd.DataFrame | None = None,
+) -> Design:
+    """Replace the two-zone (`manhattan`, `outer`) HSGP surfaces with per-borough rotated
+    HSGP zones keyed by BBL borough digit, using borough-appropriate lengthscales and
+    99.5% radial spectral truncation."""
+    if registry is None:
+        registry = pd.read_parquet(
+            whitened_zones.REGISTRY,
+            columns=["building", "bbl", "latitude", "longitude"],
+        )
+    sites = whitened_zones.sites_of_zones(frame, registry, boro_map)
+    unlocated = frame.building.map(sites.zone).isna().to_numpy()
+    if unlocated.any():
+        lost = frame.building[unlocated].unique()
+        raise ValueError(
+            f"{unlocated.sum()} rows in {len(lost)} buildings have no BBL/point in {zones},"
+            f" e.g. {list(lost[:5])}"
+        )
+    surfaces, first, index = [], 0, {}
+    for k, name in enumerate(zones):
+        on = sites[sites.zone == k]
+        if len(on) == 0:
+            continue
+        ls = FIVE_ZONE_LENGTHSCALE.get(name, building_zones_attrs.LENGTHSCALE)
+        B, sd, shape = two_zone.zone_basis(on.x.to_numpy(), on.y.to_numpy(), ls)
+        var = sd**2
+        order = np.argsort(var)[::-1]
+        cvar = np.cumsum(var[order]) / max(float(var.sum()), 1e-300)
+        k_keep = min(len(sd), int(np.searchsorted(cvar, FIVE_ZONE_VAR_KEEP)) + 1)
+        keep = np.sort(order[:k_keep])
+        B, sd = B[:, keep], sd[keep]
+        surfaces.append(
+            {
+                "name": name,
+                "basis": B,
+                "sd": sd,
+                "first": first,
+                "sites": len(on),
+                **shape,
+            }
+        )
+        index |= dict(zip(on.index, range(first, first + len(on))))
+        first += len(on)
+    site = frame.building.map(index).to_numpy().astype(np.int64)
+    return dataclasses.replace(d, site=site, surfaces=surfaces)
+
+
+def apply_five_zones(
+    d: Design, frame: pd.DataFrame, registry: pd.DataFrame | None = None
+) -> Design:
+    """Replace two-zone surfaces with five NYC borough rotated HSGP zones."""
+    return apply_borough_zones(
+        d,
+        frame,
+        whitened_zones.FIVE_ZONES,
+        whitened_zones.FIVE_ZONE_BORO,
+        registry=registry,
+    )
+
+
+def apply_mbq_zones(
+    d: Design, frame: pd.DataFrame, registry: pd.DataFrame | None = None
+) -> Design:
+    """Replace two-zone surfaces with Manhattan + Brooklyn + Queens rotated HSGP zones."""
+    return apply_borough_zones(
+        d,
+        frame,
+        whitened_zones.MBQ_ZONES,
+        whitened_zones.MBQ_ZONE_BORO,
+        registry=registry,
+    )
+
+
+ST_SURFACE_SPATIAL_MODES = 10
+ST_SURFACE_TIME_MODES = 6
+ST_SURFACE_AMP = 0.08  # ~8% SD intra-borough neighborhood drift over a decade
+ST_SURFACE_LS_YR = 2.0
+BED_SPATIAL_MODES = 10
+BED_SPATIAL_AMP = 0.06  # ~6% SD spatial variation in bed-group premiums
+
+
+def _coarse_zone_spatial_modes(
+    d: Design, train: np.ndarray, max_modes: int
+) -> list[tuple[str, np.ndarray, np.ndarray, np.ndarray]]:
+    """Top `max_modes` highest-variance HSGP spatial modes per zone, centered against each
+    zone's training-row mean so borough intercepts and `seg:zone:*` paths stay orthogonal.
+    Returns `(zone_name, row_mask, weighted_row_basis, norm_sds)`."""
+    out = []
+    site = np.asarray(d.site, int)
+    tr = np.asarray(train, bool)
+    for s in d.surfaces:
+        sd = np.asarray(s["sd"], float)
+        basis = np.asarray(s["basis"], float)
+        k = min(max_modes, len(sd))
+        if k == 0:
+            continue
+        top = np.argsort(sd)[::-1][:k]
+        top.sort()
+        first, n_sites = int(s["first"]), int(s["sites"])
+        in_zone = (site >= first) & (site < first + n_sites)
+        if not (in_zone & tr).any():
+            continue
+        local_site = site[in_zone] - first
+        B_row = basis[local_site][:, top]
+        sd_top = sd[top]
+        # Normalize spectral weights so sum(sd_norm^2) = 1 (prior variance controlled by amp).
+        sd_norm = sd_top / max(math.sqrt(float(np.sum(sd_top**2))), 1e-12)
+        tr_in = tr[in_zone]
+        B_centered = B_row - B_row[tr_in].mean(axis=0, keepdims=True)
+        out.append((str(s["name"]), in_zone, B_centered, sd_norm))
+    return out
+
+
+def st_surface_paths(
+    d: Design,
+    train: np.ndarray,
+    *,
+    max_spatial: int = ST_SURFACE_SPATIAL_MODES,
+    max_time: int = ST_SURFACE_TIME_MODES,
+    amp: float = ST_SURFACE_AMP,
+    ls_yr: float = ST_SURFACE_LS_YR,
+) -> Design:
+    """Separable tensor-product spatiotemporal HSGP `F_st(s, t)` inside `d.x`.
+
+    Combines each borough's top `max_spatial` centered HSGP modes with the top `max_time`
+    Matérn-3/2 temporal eigenmodes anchored at `2024-01-01 = 0`. Gives joint Bayesian
+    posterior draws of intra-borough neighborhood rent evolution across 2014-2026 with zero
+    extra GP hyperparameters or sampler steps.
+    """
+    q = drift_building_phase_segment.quarter_starts(d)
+    knots = np.asarray((q - pd.Timestamp(d.start)).days, float) / (
+        drift_building_phase_segment.YEAR_DAYS
+    )
+    t_yr = (q - drift_building_phase_segment.REFERENCE).days.to_numpy(float) / (
+        drift_building_phase_segment.YEAR_DAYS
+    )
+    ref_idx = int(np.argmin(np.abs(t_yr)))
+    r = np.abs(t_yr[:, None] - t_yr[None, :])
+    u = math.sqrt(3.0) * r / ls_yr
+    K = (1.0 + u) * np.exp(-u)
+    k_ref = K[:, ref_idx]
+    K_cond = K - np.outer(k_ref, k_ref) / max(float(K[ref_idx, ref_idx]), 1e-12)
+    K_cond = 0.5 * (K_cond + K_cond.T)
+    evals, evecs = np.linalg.eigh(K_cond)
+    order = np.argsort(evals)[::-1]
+    evals, evecs = evals[order], evecs[:, order]
+    pos = evals > 1e-8
+    kt = min(max_time, int(pos.sum()))
+    if kt == 0:
+        return d
+    H = drift_building_phase_segment.hat_weights(years(d), knots)
+    # (N, kt) temporal basis scaled by sqrt(eval_m)
+    T_row = (H @ evecs[:, :kt]) * np.sqrt(evals[:kt])[None, :]
+
+    cols: list[str] = []
+    blocks: list[np.ndarray] = []
+    n_rows = len(d.y)
+    scale_fac = amp / SEG_LR_PRIOR_SD
+    for zname, in_zone, B_c, sd_norm in _coarse_zone_spatial_modes(
+        d, train, max_spatial
+    ):
+        ks = B_c.shape[1]
+        T_z = T_row[in_zone]  # (n_z, kt)
+        # Tensor product (n_z, ks * kt) scaled by sd_norm * scale_fac
+        mat_z = (
+            (B_c * (sd_norm * scale_fac)[None, :])[:, :, None] * T_z[:, None, :]
+        ).reshape(len(T_z), ks * kt)
+        full = np.zeros((n_rows, ks * kt), dtype=float)
+        full[in_zone] = mat_z
+        blocks.append(full)
+        cols.extend(
+            f"st:{zname}:s{j:02d}:t{m:02d}" for j in range(ks) for m in range(kt)
+        )
+    if not cols:
+        return d
+    return append(d, cols, np.hstack(blocks))
+
+
+def bed_spatial_paths(
+    d: Design,
+    train: np.ndarray,
+    *,
+    max_spatial: int = BED_SPATIAL_MODES,
+    amp: float = BED_SPATIAL_AMP,
+) -> Design:
+    """Bedroom-stratified spatial surfaces `F_bed(s, group)` relative to 1-bedrooms.
+
+    Allows Studio, 2BR, and 3+BR spatial rent gradients to differ within each borough
+    (e.g., family-sized 3BR premiums in Park Slope/UWS vs studio premiums in FiDi/Midtown),
+    centered against `level:{boro}:{bgrp}` with zero extra sampler steps.
+    """
+    grp = np.asarray(d.group, int)
+    contrasts = (("studio", 0), ("2br", 2), ("3br+", 3))
+    cols: list[str] = []
+    blocks: list[np.ndarray] = []
+    n_rows = len(d.y)
+    tr = np.asarray(train, bool)
+    scale_fac = amp / SEG_LR_PRIOR_SD
+    for zname, in_zone, B_c, sd_norm in _coarse_zone_spatial_modes(
+        d, train, max_spatial
+    ):
+        ks = B_c.shape[1]
+        grp_z = grp[in_zone]
+        tr_z = tr[in_zone]
+        for bname, gcode in contrasts:
+            in_bg = grp_z == gcode
+            if not (in_bg & tr_z).any():
+                continue
+            B_bg = B_c[in_bg] - B_c[in_bg & tr_z].mean(axis=0, keepdims=True)
+            full = np.zeros((n_rows, ks), dtype=float)
+            row_idx = np.flatnonzero(in_zone)[in_bg]
+            full[row_idx] = B_bg * (sd_norm * scale_fac)[None, :]
+            blocks.append(full)
+            cols.extend(f"bedsp:{zname}:{bname}:s{j:02d}" for j in range(ks))
+    if not cols:
+        return d
+    return append(d, cols, np.hstack(blocks))
+
+
 def apply_spatial_trunc(d: Design, per_zone: int) -> Design:
     """Keep only the top `per_zone` highest-sd spatial wave modes in each surface zone."""
     new_surfaces = []
@@ -498,12 +739,15 @@ def apply_spatial_trunc(d: Design, per_zone: int) -> Design:
 
 
 def _additive_path_indicators(d: Design) -> list[tuple[str, np.ndarray]]:
-    """4 additive market-segment indicators (`zone:outer`, `bed:studio`, `bed:2br`,
-    `bed:3br+`) relative to reference `manhattan` and `1br`."""
+    """Additive market-segment indicators (`zone:<name>` for every zone past the reference
+    first zone, plus `bed:studio`, `bed:2br`, `bed:3br+`) relative to reference `manhattan`
+    and `1br`."""
     zone_row = site_zone(d)[d.site]
     grp = np.asarray(d.group, int)
     cands = [
-        ("zone:outer", (zone_row == 1).astype(float)),
+        (f"zone:{s['name']}", (zone_row == k).astype(float))
+        for k, s in enumerate(d.surfaces[1:], start=1)
+    ] + [
         ("bed:studio", (grp == 0).astype(float)),
         ("bed:2br", (grp == 2).astype(float)),
         ("bed:3br+", (grp == 3).astype(float)),
@@ -1189,6 +1433,19 @@ def design(
     d = drift_building_phase_unitkn_level.design(
         frame, start, held=held, same_bed_first=("sbf" in tok), **kw
     )
+    if "five_zones" in tok and "mbq_zones" in tok:
+        raise ValueError(
+            "at most one borough-zone token may be set (five_zones vs mbq_zones)"
+        )
+    if "five_zones" in tok:
+        d = apply_five_zones(d, frame, registry=kw.get("registry"))
+    elif "mbq_zones" in tok:
+        d = apply_mbq_zones(d, frame, registry=kw.get("registry"))
+    # Drop ultra-rare studio >=4 bath step (<30 training rows) introduced by outer-borough backfills.
+    if ("five_zones" in tok or "mbq_zones" in tok) and "bed=0:full>=4" in d.names:
+        idx_rare = d.names.index("bed=0:full>=4")
+        if int((d.x[train, idx_rare] != 0).sum()) < 30:
+            d = drift.drop_columns(d, {"bed=0:full>=4"})
     if "textflags_v2" in tok:
         x_new = d.x.copy()
         for f_col in ("income_restricted", "shared_space"):
@@ -1535,6 +1792,12 @@ def design(
         d = lowrank_segment_paths(d, additive=True, max_modes=12)
     elif "seg_lr16" in tok:
         d = lowrank_segment_paths(d, additive=False, max_modes=16)
+
+    # 7. Spatiotemporal evolution F_st(s, t) and bedroom-stratified spatial surfaces F_bed(s, g)
+    if "st_surface" in tok:
+        d = st_surface_paths(d, train)
+    if "bed_spatial" in tok:
+        d = bed_spatial_paths(d, train)
     return d
 
 
@@ -1564,11 +1827,43 @@ def _ablate_gp_extras(arrs: dict, names: list[str]) -> dict:
     return out
 
 
+def _infer_active_zones(arrs: dict, names: list[str]) -> tuple[str, ...] | None:
+    if "amp" not in arrs:
+        return None
+    nz = int(np.asarray(arrs["amp"]).shape[-1])
+    if nz == len(whitened_zones.FIVE_ZONES):
+        return whitened_zones.FIVE_ZONES
+    if nz == len(whitened_zones.MBQ_ZONES) and (
+        "mbq_zones" in ACTIVE_VARIANT
+        or any(
+            n.startswith(
+                (
+                    "seg:zone:brooklyn:",
+                    "seg:brooklyn:",
+                    "level:brooklyn:",
+                    "st:brooklyn:",
+                    "bedsp:brooklyn:",
+                )
+            )
+            for n in names
+        )
+    ):
+        return whitened_zones.MBQ_ZONES
+    return None
+
+
 def diagnostics(trace: dict, names: list[str]) -> dict:
     """Convergence diagnostics adapting to active floor/segment GPs (including zero GPs)."""
     from .run import ESS_GATE, RHAT_GATE, ess, split_rhat
 
-    out = drift.diagnostics(trace, names)
+    prev_zones = whitened_zones.ACTIVE_ZONES
+    inferred = _infer_active_zones(trace, names)
+    if inferred is not None:
+        whitened_zones.ACTIVE_ZONES = inferred
+    try:
+        out = drift.diagnostics(trace, names)
+    finally:
+        whitened_zones.ACTIVE_ZONES = prev_zones
     extras = _ablate_gp_extras(trace, names)
     if not extras:
         return out
@@ -1589,7 +1884,14 @@ def diagnostics(trace: dict, names: list[str]) -> dict:
 
 def summarize(kept: dict, names: list[str]) -> dict:
     """Summarize the noise factors and any active floor/segment GP scales."""
-    out = drift.summarize(kept, names)
+    prev_zones = whitened_zones.ACTIVE_ZONES
+    inferred = _infer_active_zones(kept, names)
+    if inferred is not None:
+        whitened_zones.ACTIVE_ZONES = inferred
+    try:
+        out = drift.summarize(kept, names)
+    finally:
+        whitened_zones.ACTIVE_ZONES = prev_zones
     extras = _ablate_gp_extras(kept, names)
     if extras:
         out["segment_gp"] = {n: two_zone._q(x) for n, x in extras.items()}
@@ -1629,7 +1931,7 @@ def run(d: Design, priors: Priors, settings: Settings, log=print, checkpoint=Non
         settings = dataclasses.replace(settings, slow_within=0.001)
     if "seg_slow" in tok:
         add_cols = tuple(
-            c for c in ("seg:zone:outer:", "flag:") if c not in settings.slow_columns
+            c for c in ("seg:zone:", "flag:") if c not in settings.slow_columns
         )
         if add_cols:
             settings = dataclasses.replace(

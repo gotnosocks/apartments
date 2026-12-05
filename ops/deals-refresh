@@ -122,7 +122,7 @@ newest_nj_registry() {
 }
 
 capped() {
-    systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 -- \
+    systemd-run --user --scope -q -p "MemoryMax=${CAPPED_MEM:-6G}" -p MemorySwapMax=0 -- \
         env TMPDIR=/data1/apartments/tmp/pipeline/tmp JAX_PLATFORMS=cpu \
         PYTHONPATH=frontier/src "$@"
 }
@@ -149,7 +149,7 @@ datasets)
     [[ -e $nj ]] || { echo "no NJ registry at $nj" >&2; exit 1; }
     echo "build $hash, NJ registry $nj"
     [[ -e $base ]] || ops/job gpu -x -- systemd-run --user --scope -q \
-        -p MemoryMax=6G -p MemorySwapMax=0 -- \
+        -p "MemoryMax=${CAPPED_MEM:-6G}" -p MemorySwapMax=0 -- \
         env TMPDIR=/data1/apartments/tmp/pipeline/tmp PYTHONPATH=frontier/src \
         /data1/apartments/venvs/pipeline/bin/python -m rentfrontier.b0data "$base" \
         --state /data1/apartments/pipeline/state/pipeline.duckdb

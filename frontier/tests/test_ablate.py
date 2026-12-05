@@ -940,3 +940,86 @@ def test_textflags_v2_swaps_income_and_shared_flags(screen_rows):
         d_new.x[:, i_shr], (np.arange(n) % 13 == 0).astype(float)
     )
     assert not np.array_equal(d_old.x[:, i_shr], d_new.x[:, i_shr])
+
+
+def test_five_zones_end_to_end(screen_rows, tmp_path, monkeypatch):
+    """five_zones splits NYC into five per-borough rotated HSGP surfaces, generalizes
+    additive segment paths to 4 borough-vs-Manhattan paths, and runs end-to-end through
+    JAX sampling, diagnostics, and summary."""
+    from rentfrontier import whitened_zones
+
+    sframe, sheld = screen_rows
+    sframe = sframe.copy()
+    # Align frame["building"] with the monkeypatched synthetic design's d.site so every unit
+    # remains inside a single building (as guaranteed on real pipeline data).
+    base_d = ablate.drift_building_phase_unitkn_level.design(sframe, held=sheld)
+    sframe["building"] = [f"b{int(s)}" for s in base_d.site]
+    sframe["price_at"] = pd.date_range(
+        "2018-01-01", periods=len(sframe), freq="14D", tz="UTC"
+    )
+    sframe["latest_day"] = sframe["price_at"].dt.tz_convert(None)
+    # Assign buildings across all 5 NYC boroughs (BBL digit 1..5) with realistic coords.
+    boro_coords = {
+        "1": (40.745, -73.995),  # Manhattan
+        "2": (40.845, -73.895),  # Bronx
+        "3": (40.675, -73.965),  # Brooklyn
+        "4": (40.755, -73.885),  # Queens
+        "5": (40.585, -74.145),  # Staten Island
+    }
+    blds = sorted(sframe["building"].unique())
+    assert len(blds) >= 5
+    rng = np.random.default_rng(7)
+    reg_rows = []
+    for i, b in enumerate(blds):
+        digit = str((i % 5) + 1)
+        lat0, lon0 = boro_coords[digit]
+        reg_rows.append(
+            {
+                "building": b,
+                "bbl": f"{digit}000010{i:03d}",
+                "latitude": lat0 + float(rng.uniform(-0.015, 0.015)),
+                "longitude": lon0 + float(rng.uniform(-0.015, 0.015)),
+            }
+        )
+    reg = pd.DataFrame(reg_rows)
+    reg_pq = tmp_path / "reg5.parquet"
+    reg.to_parquet(reg_pq, index=False)
+    monkeypatch.setattr(whitened_zones, "REGISTRY", reg_pq)
+
+    var = "layrng,size,sv_gp_mo12,marks,seg_add_semi,floor_poly,scalar_sigma,biweekly_walk,five_zones,fast_scales_p7,slow_trim,seg_slow"
+    d5 = ablate.design(sframe, held=sheld, variant=var)
+    assert [s["name"] for s in d5.surfaces] == list(whitened_zones.FIVE_ZONES)
+    assert sum(s["sites"] for s in d5.surfaces) == len(blds)
+    # Additive segment paths should include all 4 non-Manhattan boroughs!
+    seg_prefixes = {n.rsplit(":", 1)[0] for n in d5.names if n.startswith("seg:zone:")}
+    assert seg_prefixes == {
+        "seg:zone:bronx",
+        "seg:zone:brooklyn",
+        "seg:zone:queens",
+        "seg:zone:staten_island",
+    }
+
+    monkeypatch.setattr(ablate, "ACTIVE_VARIANT", ablate.parse_variant(var))
+    settings = ablate.Settings(
+        chains=2, warmup=4, draws=4, keep_every=2, budget_seconds=None
+    )
+    out = ablate.run(
+        ablate.subset(d5, ~sheld), ablate.Priors(), settings, log=lambda _: None
+    )
+    assert out["kept"]["amp"].shape == (2, 2, 5)
+    assert out["kept"]["bld_sd"].shape == (2, 2, 5)
+    assert out["kept"]["zone_level"].shape == (2, 2, 5)
+
+    diag = ablate.diagnostics(out["trace"], d5.names)
+    for z in whitened_zones.FIVE_ZONES:
+        assert f"amp[{z}]" in diag["per_quantity"]
+        assert f"bld_sd[{z}]" in diag["per_quantity"]
+        assert f"zone_level[{z}]" in diag["per_quantity"]
+    for z in whitened_zones.FIVE_ZONES[1:]:
+        assert f"zone_gap[{z}]" in diag["per_quantity"]
+
+    summ = ablate.summarize(out["kept"], d5.names)
+    assert set(summ["zones"].keys()) == set(whitened_zones.FIVE_ZONES)
+    assert set(summ["borough_vs_manhattan_pct"].keys()) == set(
+        whitened_zones.FIVE_ZONES[1:]
+    )

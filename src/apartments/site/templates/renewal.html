@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Lease Renewal Calculator{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="{{ url_for('today_search') }}">Price now</a> ›
+  <span aria-current="page">Lease Renewal Calculator</span>
+</nav>
+<h1>NYC Lease Renewal Calculator</h1>
+<p class="lede">Enter your apartment and your landlord's renewal offer to see where it sits in the model's market range as of <strong>{{ day(info.day) }}</strong>, how the hike compares to recent leases in your building, and what comps support a counteroffer.</p>
+
+<form class="filters" action="{{ url_for('renewal') }}" method="get" aria-label="Check a lease renewal offer">
+  <div class="field grow">
+    <label for="r-q">Address, building, StreetEasy link or listing id</label>
+    <input id="r-q" name="q" type="search" value="{{ q }}" required autocomplete="off" placeholder="e.g. 134 West 23rd Street, or https://streeteasy.com/building/…/6b">
+  </div>
+  <div class="field">
+    <label for="r-unit">Unit</label>
+    <input id="r-unit" name="unit" size="7" value="{{ unit }}" autocomplete="off" placeholder="6B">
+  </div>
+  <div class="field">
+    <label for="r-cur">Current rent ($/mo)</label>
+    <input id="r-cur" name="current" inputmode="numeric" size="8" value="{{ '{:g}'.format(current) if current is not none }}" placeholder="e.g. 3800">
+  </div>
+  <div class="field">
+    <label for="r-offer">Renewal offer ($/mo)</label>
+    <input id="r-offer" name="offer" inputmode="numeric" size="8" value="{{ '{:g}'.format(offer) if offer is not none }}" placeholder="e.g. 4250">
+  </div>
+  <div class="field">
+    <button type="submit">Check offer</button>
+  </div>
+</form>
+
+{% if result and result.status == "ambiguous" %}
+<section class="card">
+  <h2>Pick your apartment</h2>
+  <p class="note">Several apartments match <strong>{{ q }}</strong>. Pick yours to run the renewal check:</p>
+  <div class="table-wrap">
+  <table class="data estimates">
+    <thead><tr><th scope="col">Address</th><th scope="col">Unit</th><th scope="col">Neighborhood</th><th scope="col">Beds</th><th scope="col" class="num">Model middle</th></tr></thead>
+    <tbody>
+    {% for cand in result.candidates %}
+      <tr>
+        <td><a href="{{ url_for('renewal', q=cand.listing_id, current=('{:g}'.format(current) if current is not none else None), offer=('{:g}'.format(offer) if offer is not none else None)) }}">{{ cand.address }}</a></td>
+        <td>{{ cand.unit or "not stated" }}</td>
+        <td>{{ cand.neighbourhood or "" }}</td>
+        <td>{{ beds_label(cand.bedrooms) }}</td>
+        <td class="num">{{ usd(cand.median) if cand.median else "—" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+{% elif result and result.status == "not_found" %}
+<section class="card">
+  <h2>No apartment matched "{{ q }}"</h2>
+  <p class="note">Try a shorter street address (for example <code>134 West 23</code> without "Apt") or paste a StreetEasy building or rental URL.</p>
+</section>
+
+{% elif result and result.status == "ok" %}
+{% set apt = result.apartment %}
+{% set quants = apt.quantiles %}
+{% set ev = result.evaluation %}
+{% set speed = result.speed %}
+{% set trend = result.building_trend %}
+
+<section class="card listing-head" aria-label="Renewal verdict">
+  <h2>{{ apt.address }}{% if apt.unit %} · {{ apt.unit }}{% endif %}</h2>
+  <p class="subline">
+    {{ beds_label(apt.bedrooms) }}{% if apt.baths %} · {{ apt.baths | trim_float }} bath{{ "" if apt.baths == 1 else "s" }}{% endif %}{% if apt.neighbourhood %} · {{ apt.neighbourhood }}{% endif %}
+    · <a href="{{ url_for('today_apartment', key=apt.listing_id) }}">Full apartment page</a>
+    {% if apt.url %} · <a href="{{ apt.url }}" rel="noopener noreferrer" target="_blank">StreetEasy ↗</a>{% endif %}
+  </p>
+
+  <div class="listing-stats">
+    <div class="listing-stat">
+      <span class="listing-stat-label">Model middle ({{ day(info.day) }})</span>
+      <span class="listing-stat-value">{{ usd(quants.get("median")) }}</span>
+    </div>
+    <div class="listing-stat">
+      <span class="listing-stat-label">Likely range (8 in 10)</span>
+      <span class="listing-stat-value">{{ usd(quants.get("lo80")) }} to {{ usd(quants.get("hi80")) }}</span>
+    </div>
+    {% if ev %}
+    <div class="listing-stat">
+      <span class="listing-stat-label">{% if offer is not none %}Your renewal offer{% else %}Current ask{% endif %}</span>
+      <span class="listing-stat-value">{{ usd(ev.price) }} <span class="listing-stat-sub">({{ ev.verdict }} · {{ ev.percentile | round | int }}th pct)</span></span>
+    </div>
+    {% endif %}
+    {% if ev and ev.hike_pct is not none %}
+    <div class="listing-stat">
+      <span class="listing-stat-label">Proposed increase</span>
+      <span class="listing-stat-value">{{ "%+.1f%%" | format(ev.hike_pct) }} <span class="listing-stat-sub">({{ "+" if ev.hike_dollars >= 0 else "−" }}{{ usd(ev.hike_dollars | abs) }}/mo)</span></span>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if range_chart %}{{ range_chart }}{% endif %}
+
+  {% if ev %}
+  <p class="note">
+    {% if offer is not none %}At <strong>{{ usd(ev.price) }}</strong>, your renewal offer sits {% else %}At <strong>{{ usd(ev.price) }}</strong>, this ask sits {% endif %}
+    <strong>{{ "%+.1f%%" | format(ev.diff_pct) }}</strong> ({{ "+" if ev.diff_dollars >= 0 else "−" }}{{ usd(ev.diff_dollars | abs) }}/mo) relative to the model's middle estimate of <strong>{{ usd(quants.median) }}</strong>
+    — lower than <strong>{{ ev.lower_than_pct }}%</strong> of asks the model would expect if this unit listed on {{ day(info.day) }}.
+    {% if ev.over_hi80_dollars is not none and ev.over_hi80_dollars > 0 %}
+    That is <strong>{{ usd(ev.over_hi80_dollars) }}/mo above the top of the 80% range</strong> — strong leverage to ask for a smaller increase.
+    {% elif ev.cautious_saving_dollars is not none and ev.cautious_saving_dollars > 0 %}
+    That is <strong>{{ usd(ev.cautious_saving_dollars) }}/mo below the bottom of the 80% range</strong> — well below what a comparable move would likely cost.
+    {% endif %}
+  </p>
+  {% endif %}
+
+  {% if speed %}
+  <p class="note">
+    <strong>Market speed at this price:</strong> {{ speed.urgency }} — historically, asks at this percentile leave StreetEasy in a median of <strong>{{ speed.expected_median_days }} days</strong>{% if speed.share_gone_14d_pct is not none %} ({{ speed.share_gone_14d_pct }}% gone within 14 days){% endif %}{% if speed.share_cut_pct is not none %}, and <strong>{{ speed.share_cut_pct }}%</strong> take a price cut before closing{% endif %}.
+  </p>
+  {% endif %}
+
+  {% if trend %}
+  <p class="note">
+    <strong>Building same-bedroom comps:</strong> {{ trend.recent_count }} listing{{ "" if trend.recent_count == 1 else "s" }} in the past 12 months with a median ask of <strong>{{ usd(trend.recent_median) }}</strong>{% if trend.yoy_pct is not none %} ({{ "%+.1f%%" | format(trend.yoy_pct) }} vs. {{ trend.prior_count }} listing{{ "" if trend.prior_count == 1 else "s" }} the year before at {{ usd(trend.prior_median) }}){% endif %}.
+  </p>
+  {% endif %}
+</section>
+
+{% if ev and offer is not none %}
+<section class="card">
+  <h2>Negotiation Summary (Copy &amp; Adapt)</h2>
+  <pre>Apartment: {{ apt.address }}{% if apt.unit %} #{{ apt.unit }}{% endif %} ({{ beds_label(apt.bedrooms) }}{% if apt.neighbourhood %}, {{ apt.neighbourhood }}{% endif %})
+Proposed renewal: {{ usd(ev.price) }}/mo{% if ev.hike_pct is not none %} ({{ "%+.1f%%" | format(ev.hike_pct) }} from {{ usd(ev.current_rent) }}/mo){% endif %}
+Estimated market range ({{ day(info.day) }}): {{ usd(quants.get("lo80")) }}–{{ usd(quants.get("hi80")) }}/mo (middle: {{ usd(quants.get("median")) }}/mo)
+Offer percentile: {{ ev.percentile | round | int }}th percentile ({{ "+" if ev.diff_dollars >= 0 else "-" }}{{ usd(ev.diff_dollars | abs) }}/mo vs. middle){% if trend %}
+Building recent same-bedroom comps (last 12 mo): median {{ usd(trend.recent_median) }}/mo across {{ trend.recent_count }} listing{{ "" if trend.recent_count == 1 else "s" }}{% if trend.yoy_pct is not none %} ({{ "%+.1f%%" | format(trend.yoy_pct) }} YoY){% endif %}{% endif %}</pre>
+</section>
+{% endif %}
+
+{% if result.unit_history %}
+<section class="card">
+  <h2>This Apartment's Past Listings</h2>
+  <div class="table-wrap">
+  <table class="data estimates">
+    <thead><tr><th scope="col">Date</th><th scope="col" class="num">Ask</th><th scope="col">Beds</th></tr></thead>
+    <tbody>
+    {% for r in result.unit_history %}
+      <tr>
+        <td class="nowrap">{{ day(r.day) if r.day else "—" }}</td>
+        <td class="num">{{ usd(r.ask) if r.ask else "—" }}</td>
+        <td>{{ beds_label(r.bedrooms) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+{% if result.building_comps %}
+<section class="card">
+  <h2>Recent Same-Bedroom Listings in This Building</h2>
+  {% if evidence_chart %}{{ evidence_chart }}{% endif %}
+  <div class="table-wrap">
+  <table class="data estimates">
+    <thead><tr><th scope="col">Unit</th><th scope="col">Date</th><th scope="col" class="num">Ask</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+    {% for r in result.building_comps %}
+      <tr>
+        <td>{{ r.unit or "not stated" }}</td>
+        <td class="nowrap">{{ day(r.day) if r.day else "—" }}</td>
+        <td class="num">{{ usd(r.ask) if r.ask else "—" }}</td>
+        <td>{% if r.market %}On the market{% else %}Past listing{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

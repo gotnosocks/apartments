@@ -5,7 +5,8 @@
 <h1>What an apartment would ask today</h1>
 <p class="lede">Find an apartment to see what the model expects it to ask if it were listed on
 <strong>{{ day(info.day) }}</strong>: its middle estimate and the ranges that should hold its ask half the time, 8 times in 10 and 19 times in 20.
-The price is for the apartment as its newest ad described it, from every ad of it and its building that the model learned from.</p>
+The price is for the apartment as its newest ad described it, from every ad of it and its building that the model learned from.
+<a href="{{ url_for('renewal') }}">Checking a lease renewal offer? Use the Renewal Calculator →</a></p>
 
 <form class="filters" action="{{ url_for('today_search') }}" method="get" aria-label="Find an apartment">
   <div class="field grow">

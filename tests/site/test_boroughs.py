@@ -21,5 +21,12 @@ def test_scope_words_name_a_long_list_by_its_boroughs():
     assert boroughs.scope_words(["West Village", "Chelsea"]) == (
         "Chelsea and West Village"
     )
-    assert boroughs.scope_words(list(boroughs.BOROUGH_OF)) == "Manhattan and Brooklyn"
+    assert (
+        boroughs.scope_words(list(boroughs.BOROUGH_OF))
+        == "Manhattan, Brooklyn, Queens, Bronx and Staten Island"
+    )
+    assert boroughs.BOROUGH_OF["Chelsea"] == "Manhattan"
+    assert boroughs.BOROUGH_OF["Sunnyside"] == "Queens"
+    assert boroughs.BOROUGH_OF["Riverdale"] == "Bronx"
+    assert boroughs.BOROUGH_OF["Saint George"] == "Staten Island"
     assert boroughs.scope_words([]) == "Chelsea"

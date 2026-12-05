@@ -12,7 +12,7 @@
   {{ beds_label(row.bedrooms) }}{% if row.baths %} · {{ row.baths | trim_float }} bath{{ "" if row.baths == 1 else "s" }}{% endif %}{% if row.neighbourhood %} · {{ row.hood_label }}{% endif %}
   · {% if row.on_market %}on the market now{% else %}last listed {{ day(row.last_day) }}{% endif %}
 </p>
-{% if row.url %}<p class="links se-links"><a class="source" href="{{ row.url }}" rel="noopener noreferrer" target="_blank">Its newest ad on StreetEasy ↗</a></p>{% endif %}
+{% if row.url %}<p class="links se-links"><a class="source" href="{{ row.url }}" rel="noopener noreferrer" target="_blank">Its newest ad on StreetEasy ↗</a> · <a href="{{ url_for('renewal', q=row.listing_id) }}">Check a lease renewal for this apartment →</a></p>{% else %}<p class="links"><a href="{{ url_for('renewal', q=row.listing_id) }}">Check a lease renewal for this apartment →</a></p>{% endif %}
 
 <section class="card listing-head" id="range" aria-label="Today's price and its ranges">
   <div class="listing-stats">

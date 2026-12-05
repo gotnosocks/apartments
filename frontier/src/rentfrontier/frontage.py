@@ -34,6 +34,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -45,11 +46,19 @@ from scipy.spatial import cKDTree
 from .registry import EXTERNAL_ROOT
 
 REGISTRY = EXTERNAL_ROOT / "registry" / "20261019-bcfbb52-extend" / "registry.parquet"
-FOOTPRINTS = (
-    EXTERNAL_ROOT / "footprints" / "20261016-5f07157-all" / "footprints.parquet"
+FOOTPRINTS = Path(
+    os.environ.get(
+        "FRONTIER_FOOTPRINTS",
+        EXTERNAL_ROOT / "footprints" / "20261016-5f07157-all" / "footprints.parquet",
+    )
 )
 BASEMAP = EXTERNAL_ROOT / "basemap" / "20261016-5f07157-all" / "basemap.parquet"
-PLUTO = EXTERNAL_ROOT / "pluto" / "20261017-2c61ff1-all-lots4" / "pluto.parquet"
+PLUTO = Path(
+    os.environ.get(
+        "FRONTIER_PLUTO",
+        EXTERNAL_ROOT / "pluto" / "20261017-2c61ff1-all-lots4" / "pluto.parquet",
+    )
+)
 ROAD_TYPES = ("1", "2", "12")  # LION rw_type: street, highway, service road
 REACH_M = 20.0
 ALONG_M = 30.0

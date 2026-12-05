@@ -20,6 +20,7 @@ import json
 import logging
 import math
 import os
+import re
 import sqlite3
 import statistics
 import threading
@@ -52,6 +53,9 @@ from . import (
     workbench,
 )
 from . import estimates as estimates_table
+from . import (
+    lookup as lookup_mod,
+)
 
 log = logging.getLogger("apartments.site")
 
@@ -80,7 +84,7 @@ DEFAULT_HOSTS = ("localhost", "127.0.0.1", "[::1]")
 
 SECTIONS = {
     "deals": ("index", "deals_page"),
-    "today": ("today_search", "today_apartment"),
+    "today": ("today_search", "today_apartment", "renewal"),
     "estimates": (
         "estimates",
         "listings",
@@ -361,7 +365,7 @@ def create_app(
             return
         response.set_data(gzip.compress(body, compresslevel=5))
         response.headers["Content-Encoding"] = "gzip"
-        response.headers["Vary"] = "Accept-Encoding"
+        response.vary.add("Accept-Encoding")
 
     @app.errorhandler(400)
     @app.errorhandler(404)
@@ -743,6 +747,80 @@ def create_app(
                     (95, row["lo95"], row["hi95"]),
                 ],
             ),
+        )
+
+    @app.get("/api/lookup")
+    def api_lookup():
+        q = (request.args.get("q") or request.args.get("url") or "").strip()[:300]
+        unit = (request.args.get("unit") or "").strip()[:30]
+        ask = _number(request.args.get("ask") or request.args.get("offer"))
+        current = _number(request.args.get("current"))
+        res = lookup_mod.lookup(
+            root,
+            query=q,
+            unit=unit,
+            ask=ask,
+            current_rent=current,
+        )
+        res.pop("_chart", None)
+        status = 503 if res.get("status") == "unavailable" else 200
+        resp = jsonify(res)
+        resp.status_code = status
+        resp.headers["Cache-Control"] = "no-store"
+        origin = request.headers.get("Origin", "")
+        if re.fullmatch(r"(?:chrome|moz)-extension://[a-zA-Z0-9_-]+", origin):
+            resp.headers["Access-Control-Allow-Origin"] = origin
+            resp.vary.add("Origin")
+        return resp
+
+    @app.get("/renewal")
+    def renewal():
+        table = today_or_503()
+        q = (request.args.get("q") or "").strip()[:300]
+        unit = (request.args.get("unit") or "").strip()[:30]
+        offer = _number(request.args.get("offer"))
+        current = _number(request.args.get("current"))
+        result = (
+            lookup_mod.lookup(
+                root,
+                query=q,
+                unit=unit,
+                ask=offer,
+                current_rent=current,
+            )
+            if q
+            else None
+        )
+        range_chart = None
+        evidence_chart = None
+        if result and result.get("status") == "ok":
+            evidence_chart = result.pop("_chart", None)
+            apt = result["apartment"]
+            quants = apt["quantiles"]
+            dot_val = offer if offer is not None else apt.get("last_ask")
+            if dot_val and all(
+                k in quants
+                for k in ("lo95", "lo80", "lo50", "median", "hi50", "hi80", "hi95")
+            ):
+                range_chart = charts.interval_strip(
+                    float(dot_val),
+                    float(quants["median"]),
+                    [
+                        (50, quants["lo50"], quants["hi50"]),
+                        (80, quants["lo80"], quants["hi80"]),
+                        (95, quants["lo95"], quants["hi95"]),
+                    ],
+                )
+        return render_template(
+            "renewal.html",
+            info=table.meta,
+            q=q,
+            unit=unit,
+            offer=offer,
+            current=current,
+            result=result,
+            range_chart=range_chart,
+            evidence_chart=evidence_chart,
         )
 
     @app.get("/new-jersey")

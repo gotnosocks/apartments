@@ -86,6 +86,8 @@ for line in open(sys.argv[1]):
 ads=$pipeline/$ads
 records=$pipeline/$records
 registry=${REGISTRY:-$(ls -t "$external"/registry/*-extend*/registry.parquet | head -1)}
+pluto=${PLUTO:-}
+footprints=${FOOTPRINTS:-}
 src=$datasets/b0-$hash-alldata-dense-nyc
 market=$src-market
 backtest=$src-asof-${asof//-/}
@@ -116,7 +118,7 @@ capped() {
         echo "waiting for 7 GB of available memory"
         sleep 60
     done
-    (cd "$root/frontier" && systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 \
+    (cd "$root/frontier" && systemd-run --user --scope -q -p "MemoryMax=${CAPPED_MEM:-6G}" -p MemorySwapMax=0 \
         env PYTHONPATH=src JAX_PLATFORMS=cpu "$py" "$@")
 }
 
@@ -132,6 +134,14 @@ inputs=(
     --input "rentfrontier.building_zones_unit.SNAPSHOT=$units"
     --input "rentfrontier.building_zones_age.AGE_SNAPSHOT=$age"
 )
+if [[ -n $pluto ]]; then
+    inputs+=(--input "rentfrontier.building_attrs.PLUTO=$pluto" --input "rentfrontier.frontage.PLUTO=$pluto")
+    export FRONTIER_PLUTO="$pluto"
+fi
+if [[ -n $footprints ]]; then
+    inputs+=(--input "rentfrontier.building_zones_attrs.FOOTPRINTS=$footprints" --input "rentfrontier.frontage.FOOTPRINTS=$footprints")
+    export FRONTIER_FOOTPRINTS="$footprints"
+fi
 
 for step in "${steps[@]}"; do
     echo "== $step"
