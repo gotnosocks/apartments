@@ -223,6 +223,9 @@ KEPT_MARKS = (
     "mark:floor_1",
     "mark:large_01br",
     "mark:income_restricted",
+    "mark:attr_chg_1",
+    "mark:attr_chg_2",
+    "mark:attr_chg_3p",
 )
 # The marks set for `--day` (`cell_today`), besides the lease phase and the year.
 DAY_MARKS = (

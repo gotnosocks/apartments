@@ -1015,6 +1015,20 @@ def test_cell_terms_read_the_factors_from_the_cells_names():
     )
 
 
+def test_cell_terms_accept_the_attr_changes_marks():
+    """A design with the `attr_changes` marks is served: drift_today keeps them from the
+    apartment's last ad, so they belong in `KEPT_MARKS`."""
+    phases = ("ref", "mark:attr_chg_1", "mark:attr_chg_2", "mark:attr_chg_3p")
+    pmap = np.array(
+        [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]],
+        float,
+    )
+    d = SimpleNamespace(phase=np.zeros(4, int), phases=phases, phase_map=pmap)
+    cells = dt.cell_terms(d, cell_frame(0))
+    assert cells is not None
+    assert cells.names == list(phases[1:])
+
+
 def test_cell_today_moves_the_lease_year_and_day_marks_and_keeps_the_rest(monkeypatch):
     fit, _, _, logf, changed = cell_fit()
     monkeypatch.setattr(dt, "covid_regime", lambda day: (0.0, 1.0))
