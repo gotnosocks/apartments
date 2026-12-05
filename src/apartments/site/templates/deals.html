@@ -71,6 +71,14 @@
   </div>
 
   <div class="field">
+    <label for="d-pets">Pets</label>
+    <select id="d-pets" name="pets">
+      <option value="">Any</option>
+      {% for key, words in pets.items() %}<option value="{{ key }}"{% if choice.pets == key %} selected{% endif %}>{{ words }}</option>{% endfor %}
+    </select>
+  </div>
+
+  <div class="field">
     <label for="d-sort">Order by</label>
     <select id="d-sort" name="sort">
       {% for key, words in sorts.items() %}<option value="{{ key }}"{% if choice.sort == key %} selected{% endif %}>{{ words }}</option>{% endfor %}
@@ -121,7 +129,7 @@
       <td class="c-listing">
         {% set title_text %}{{ r.address or r.building }}{% if r.unit %} · {{ r.unit }}{% endif %}{% endset %}
         {% if r.listing_id %}<a href="{{ url_for('listing', key=r.listing_id) }}">{{ title_text }}</a>{% else %}{{ title_text }}{% endif %}
-        <span class="feat">{% if r.neighbourhood %}{{ r.hood_label }} · {% endif %}{{ beds_label(r.bedrooms) }}{% if r.baths is not none %} · {{ r.baths | trim_float }} ba{% endif %}{% if r.square_feet is not none %} · {{ "{:,.0f}".format(r.square_feet) }} ft²{% endif %}{% if r.floor is not none %} · floor {{ "{:g}".format(r.floor) }}{% endif %}</span>
+        <span class="feat">{% if r.neighbourhood %}{{ r.hood_label }} · {% endif %}{{ beds_label(r.bedrooms) }}{% if r.baths is not none %} · {{ r.baths | trim_float }} ba{% endif %}{% if r.square_feet is not none %} · {{ "{:,.0f}".format(r.square_feet) }} ft²{% endif %}{% if r.floor is not none %} · floor {{ "{:g}".format(r.floor) }}{% endif %}{% if r.pet_label %} · {{ r.pet_label }}{% endif %}</span>
         <span class="feat">{% if r.days_on_market is not none %}{{ "{:.0f}".format(r.days_on_market) }} day{{ "" if r.days_on_market == 1 else "s" }} listed{% endif %}{% if r.cut_usd is not none %}{% if r.days_on_market is not none %} · {% endif %}cut {{ usd(r.cut_usd) }} ({{ pct(r.cut_pct, signed=False) }}){% endif %}{% if r.url %}{% if r.days_on_market is not none or r.cut_usd is not none %} · {% endif %}<a href="{{ r.url }}" rel="noopener noreferrer" target="_blank">StreetEasy ↗</a>{% endif %}</span>
         {% if r.suspect or r.caution_chips or r.flags %}
         <span class="deal-chips">

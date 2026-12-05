@@ -301,11 +301,11 @@ def publish_diagnostics(
         con.execute(
             "CREATE TABLE a (listing_id VARCHAR, unit_id VARCHAR, unit VARCHAR, "
             "unit_ads BIGINT, building_ads BIGINT, basis VARCHAR, floor DOUBLE, "
-            "flags VARCHAR[])"
+            "flags VARCHAR[], pet_policy VARCHAR)"
         )
         for r in ads:
             con.execute(
-                "INSERT INTO a VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO a VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [
                     r["listing_id"],
                     r["unit_id"],
@@ -315,6 +315,7 @@ def publish_diagnostics(
                     r["basis"],
                     r["floor"],
                     r["flags"],
+                    r.get("pet_policy"),
                 ],
             )
         con.execute(f"COPY a TO '{ads_path}' (FORMAT parquet)")
@@ -1095,3 +1096,162 @@ def test_hidden_counts_single_pass_without_calling_choose(monkeypatch):
         "tagged": 0,
         "peers": 0,
     }
+
+
+# Each listed ad's pet policy as the diagnostics say it: allowed, not allowed,
+# approval required, allowed with unknown restrictions and unstated (None).
+PETS_DIAG = [
+    DIAG_ADS[0] | {"pet_policy": "allowed"},
+    DIAG_ADS[1] | {"pet_policy": "not_allowed"},
+    DIAG_ADS[2] | {"pet_policy": "approval_required"},
+    DIAG_ADS[3] | {"pet_policy": "allowed_restrictions_unknown"},
+    DIAG_ADS[4] | {"pet_policy": None},
+    DIAG_ADS[5] | {"pet_policy": "not_allowed"},
+]
+
+
+def test_pets_choice_parsing_and_filter_words():
+    for key in ("allowed", "ok", "not_no", "no"):
+        c = deals.choice({"pets": key})
+        assert c.pets == key and c.active()
+        assert c.args()["pets"] == key
+        assert c.filters() == [(deals.PETS[key], {"pets": None, "page": None})]
+    assert deals.choice({}).pets is None
+    assert deals.choice({"pets": ""}).pets is None
+    assert not deals.choice({"pets": ""}).active()
+
+    bad = deals.choice({"pets": "dragons"})
+    assert bad.pets is None and not bad.active()
+    assert bad.ignored == ['pets "dragons" (not a pet filter this page has)']
+    # A long bogus value is cut for the page's message.
+    assert deals.choice({"pets": "x" * 100}).ignored == [
+        f'pets "{"x" * 40}" (not a pet filter this page has)'
+    ]
+
+
+def test_pets_filter_keeps_only_matching_policies(site_root):
+    publish(site_root)
+    publish_diagnostics(site_root, ads=PETS_DIAG)
+    rows = deals.load(site_root)["rows"]
+
+    def ids(**changes):
+        return [r["listing_id"] for r in deals.choose(rows, deals.Choice(**changes))]
+
+    # All six rows: every default toggle open.
+    wide = {"area": True, "suspect": True, "cautioned": True, "peers": True}
+    assert ids(**wide) == ["16", "15", "12", "11", "17", "13"]
+    assert ids(**wide) == ids(pets=None, **wide)
+
+    # 15 is allowed with unknown restrictions and 11 is allowed.
+    assert ids(pets="allowed", **wide) == ["15", "11"]
+    # Approval required (13) joins the allowed set.
+    assert ids(pets="ok", **wide) == ["15", "11", "13"]
+    # Not 'no pets' keeps approval, allowed and unstated (16), dropping 12 and 17.
+    assert ids(pets="not_no", **wide) == ["16", "15", "11", "13"]
+    # Only the explicit 'not allowed' ads remain.
+    assert ids(pets="no", **wide) == ["12", "17"]
+
+    # The filters do not depend on every toggle being open.
+    assert ids(pets="allowed") == ["15", "11"]
+    assert ids(pets="not_no") == ["15", "11", "13"]
+
+
+def test_pets_filter_on_the_page_and_invalid_value(client, site_root):
+    publish(site_root)
+    publish_diagnostics(site_root, ads=PETS_DIAG)
+
+    assert listed_ids(client.get("/deals?pets=allowed").get_data(as_text=True)) == [
+        "15",
+        "11",
+    ]
+    assert listed_ids(client.get("/deals?pets=ok").get_data(as_text=True)) == [
+        "15",
+        "11",
+        "13",
+    ]
+    assert listed_ids(client.get("/deals?pets=not_no").get_data(as_text=True)) == [
+        "15",
+        "11",
+        "13",
+    ]
+    # The only 'no pets' ads are cautioned (12) and area-only (17).
+    no_pets = client.get("/deals?pets=no&all=1&area=1").get_data(as_text=True)
+    assert listed_ids(no_pets) == ["12", "17"]
+    # The select shows the current choice.
+    assert '<option value="no" selected>No pets</option>' in no_pets
+
+    # An unknown pet filter is ignored, and the page says so once.
+    html = client.get("/deals?pets=dragons").get_data(as_text=True)
+    assert listed_ids(html) == ["15", "11", "13"]
+    line = html.split('<p class="note ignored" role="status">', 1)[1].split("</p>")[0]
+    assert "pets &#34;dragons&#34; (not a pet filter this page has)" in line
+    assert html.count('class="note ignored"') == 1
+
+
+def test_pets_filter_carries_across_sort_and_paging_links(client, site_root):
+    many = [
+        ROWS[0]
+        | {
+            "listing_id": str(1000 + i),
+            "url": f"https://streeteasy.com/rental/{1000 + i}",
+            "ask": 2500.0 + i,
+            "model_lo80": 3500.0,
+            "model_median": 3800.0,
+        }
+        for i in range(120)
+    ]
+    ads = [
+        DIAG_ADS[0]
+        | {
+            "listing_id": str(1000 + i),
+            "unit_id": f"u-{1000 + i}",
+            "pet_policy": "allowed",
+        }
+        for i in range(120)
+    ]
+    publish(site_root, rows=many)
+    publish_diagnostics(site_root, ads=ads)
+
+    p1 = client.get("/deals?pets=allowed").get_data(as_text=True)
+    assert len(listed_ids(p1)) == 50
+    assert "showing 1 to 50" in p1
+    assert 'href="/deals?pets=allowed&amp;page=2"' in p1
+
+    order = p1.split('class="results-links">Order:', 1)[1].split("</p>", 1)[0]
+    links = re.findall(r'href="([^"]+)"', order)
+    assert len(links) == 3
+    assert all("pets=allowed" in link and "page=" not in link for link in links)
+    assert 'href="/deals?pets=allowed&amp;sort=new"' in order
+
+    p2 = client.get("/deals?pets=allowed&page=2").get_data(as_text=True)
+    assert 'href="/deals?pets=allowed&amp;page=3"' in p2
+    assert 'href="/deals?pets=allowed"' in p2
+
+
+def test_empty_result_drops_the_pets_filter(client, site_root):
+    publish(site_root)
+    publish_diagnostics(site_root, ads=PETS_DIAG)
+    html = client.get("/deals?pets=no").get_data(as_text=True)
+    assert listed_ids(html) == []
+    empty = html.split('class="empty">', 1)[1].split("</td>", 1)[0]
+    drops = re.findall(r'<a class="drop-filter" href="([^"]+)">([^<]+)</a>', empty)
+    assert ("/deals", "No pets") in drops
+
+
+def test_pet_labels_show_on_rows_when_diagnostics_state_a_policy(client, site_root):
+    publish(site_root)
+    publish_diagnostics(site_root, ads=PETS_DIAG)
+    html = client.get("/deals").get_data(as_text=True)
+    assert listed_ids(html) == ["15", "11", "13"]
+    table = html.split('<table class="data deals">', 1)[1].split("</table>", 1)[0]
+    # 15 (restrictions unknown) and 11 (allowed) show "pets allowed"; 13 shows
+    # "pets w/ approval". Row 12 ("no pets") is hidden by its caution.
+    assert table.count("pets allowed") == 2
+    assert "pets w/ approval" in table
+    assert "no pets" not in table
+
+    shown = client.get("/deals?all=1&area=1").get_data(as_text=True)
+    shown_table = shown.split('<table class="data deals">', 1)[1].split("</table>", 1)[
+        0
+    ]
+    assert "no pets" in shown_table
