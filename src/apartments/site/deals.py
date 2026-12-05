@@ -788,16 +788,23 @@ def choice(args) -> Choice:
 
 def hood_summary(chosen: list[str]) -> str:
     """The Neighborhoods picker's label for the chosen areas: 'Any neighborhood',
-    'All Manhattan', 'Chelsea', '3 areas' or 'All Brooklyn + 2 areas'."""
-    whole = [f"All {name}" for name in chosen if name in boroughs.BOROUGHS]
-    areas = [name for name in chosen if name not in boroughs.BOROUGHS]
+    'All Manhattan', 'Chelsea', '3 areas' or 'All Brooklyn + 2 areas'. A
+    neighborhood inside a selected borough adds nothing to the label."""
+    whole = [name for name in chosen if name in boroughs.BOROUGHS]
+    areas = [
+        name
+        for name in chosen
+        if name not in boroughs.BOROUGHS
+        and boroughs.BOROUGH_OF.get(hood_label(name)) not in whole
+    ]
     if not chosen:
         return "Any neighborhood"
     if len(areas) == 1 and not whole:
         return hood_label(areas[0])
+    words = [f"All {name}" for name in whole]
     if areas:
-        whole.append(f"{len(areas)} area{'' if len(areas) == 1 else 's'}")
-    return " + ".join(whole)
+        words.append(f"{len(areas)} area{'' if len(areas) == 1 else 's'}")
+    return " + ".join(words)
 
 
 def _matches_hood(row: dict, chosen: list[str]) -> bool:

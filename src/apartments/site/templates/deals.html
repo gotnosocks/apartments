@@ -11,11 +11,24 @@
   {% if hood_groups %}
   <div class="field hood-field">
     <span class="field-label">Neighborhoods</span>
-    <details class="hood-picker"{% if choice.hood %} open{% endif %}>
+    <details class="hood-picker">
       <summary>{{ hood_summary }}</summary>
       <div class="hood-panel">
+        <div class="hood-toolbar">
+          <input type="search" class="hood-search" placeholder="Filter neighborhoods…" aria-label="Filter neighborhoods" autocomplete="off">
+          {% if hood_groups | length > 1 %}
+          <div class="hood-tabs" role="tablist" aria-label="Filter list by borough">
+            <button type="button" class="hood-tab active" data-borough="">All</button>
+            {% for borough in hood_groups %}<button type="button" class="hood-tab" data-borough="{{ borough }}">{{ borough }}</button>{% endfor %}
+          </div>
+          {% endif %}
+          <div class="hood-panel-actions">
+            <button type="button" class="hood-clear">Clear</button>
+            <button type="button" class="hood-done">Done</button>
+          </div>
+        </div>
       {% for borough, names in hood_groups.items() %}
-        <fieldset class="hood-borough">
+        <fieldset class="hood-borough" data-borough="{{ borough }}">
           <legend>{{ borough }}</legend>
           <div class="hood-checks">
           {% if multi_borough and borough != "Other" %}
@@ -27,6 +40,7 @@
           </div>
         </fieldset>
       {% endfor %}
+        <p class="hood-empty" hidden>No matching neighborhoods.</p>
       </div>
     </details>
   </div>
