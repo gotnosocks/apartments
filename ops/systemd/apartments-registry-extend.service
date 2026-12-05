@@ -25,7 +25,9 @@ ExecStart=/home/ben/.local/bin/uv run --locked -q python -m rentfrontier.njregis
 TimeoutStartSec=2h
 Slice=apartments-light.slice
 CPUAffinity=3-5 9-11
-MemoryMax=3G
+# Peak RSS reached 3.69 GiB on the 159,472 buildings left after the five-borough backfill
+# (2026-12-05), so the cap is 5G rather than 3G.
+MemoryMax=5G
 MemorySwapMax=0
 Nice=19
 CPUSchedulingPolicy=idle
