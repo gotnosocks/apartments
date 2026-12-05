@@ -15,7 +15,7 @@ MODEL (
 --
 -- - a type other than those four,
 -- - a designation date that is blank or isn't written as month/day/year with a four-digit
---   year.
+--   year, or as an ISO-8601 timestamp such as 1973-12-18T00:00:00.000.
 --
 -- For each candidate ad it takes the lot of its building from `buildings.lots` and dates the ad
 -- by its first day in UTC, as the served model does. It then keeps the lot's designations made
@@ -52,11 +52,16 @@ WITH latest AS (
             END AS district,
         CASE WHEN nullif(trim(desdate), '') IS NULL
             THEN error(concat('no designation date for ', lp_number, ' on lot ', bbl))::DATE
-            WHEN NOT regexp_full_match(trim(desdate), '[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}')
-            THEN error(
+            WHEN regexp_full_match(trim(desdate), '[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}')
+            THEN strptime(trim(desdate), '%m/%d/%Y')::DATE
+            WHEN regexp_full_match(
+                trim(desdate),
+                '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?'
+            )
+            THEN strptime(left(trim(desdate), 10), '%Y-%m-%d')::DATE
+            ELSE error(
                 concat('designation date ', desdate, ' of ', lp_number, ' on lot ', bbl)
             )::DATE
-            ELSE strptime(trim(desdate), '%m/%d/%Y')::DATE
             END AS designated
     FROM copy
 ), ads AS (

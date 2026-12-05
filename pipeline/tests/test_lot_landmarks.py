@@ -174,6 +174,65 @@ def test_lot_landmarks_cases(tmp_path, render_context):
     ]
 
 
+def test_lot_landmarks_mixes_iso_and_month_day_year_dates(tmp_path, render_context):
+    """The LPC's copy of 2026-12-03 writes designation dates as ISO-8601 timestamps where its
+    copy of 2026-06-18 wrote month/day/year. The step reads a copy that holds both forms, padded
+    or not, and dates its designations the same."""
+    ctx = render_context
+    new = "2026-12-03T15:49:39Z"
+    designations = [
+        (
+            new,
+            A,
+            "LP-00150",
+            "Individual Landmark",
+            "1989-07-11T00:00:00.000",
+            "DESIGNATED",
+        ),
+        (new, A, "LP-00100", "Individual Landmark", " 7/11/1989 ", "DESIGNATED"),
+        (new, A, "LP-00200", "Interior Landmark", "1995-01-05T00:00:00", "DESIGNATED"),
+        (
+            new,
+            A,
+            "LP-00300",
+            "Historic District",
+            " 1990-03-01T00:00:00.000 ",
+            "DESIGNATED",
+        ),
+        (new, B, "LP-00400", "Historic District", "2015-12-31T00:00:00", "DESIGNATED"),
+        (
+            new,
+            B,
+            "LP-00500",
+            "Individual Landmark",
+            "2000-01-01T00:00:00.000",
+            "CALENDARED",
+        ),
+    ]
+    ads = [
+        ("01", "b1", "1989-07-11"),
+        ("02", "b1", "1996-01-01"),
+        ("03", "b2", "2015-12-30"),
+        ("04", "b2", "2015-12-31"),
+    ]
+    db = connect(tmp_path)
+    inputs(db, designations, ads=ads)
+    build(db, ctx)
+
+    rows = db.execute(
+        """SELECT listing_id, landmark, historic_district, landmark_since, landmark_lp,
+        district_since, district_lp
+        FROM analysis.lot_landmarks ORDER BY listing_id"""
+    ).fetchall()
+    day = datetime.date
+    assert rows == [
+        ("01", True, False, day(1989, 7, 11), "LP-00100", None, None),
+        ("02", True, True, day(1989, 7, 11), "LP-00100", day(1990, 3, 1), "LP-00300"),
+        ("03", False, False, None, None, None, None),
+        ("04", False, True, None, None, day(2015, 12, 31), "LP-00400"),
+    ]
+
+
 @pytest.mark.parametrize(
     "row, message",
     [
@@ -184,6 +243,7 @@ def test_lot_landmarks_cases(tmp_path, render_context):
         ),
         ((A, "LP-00100", "Individual Landmark", "1989-07-11"), "1989-07-11"),
         ((A, "LP-00100", "Individual Landmark", "7/11/89"), "7/11/89"),
+        ((A, "LP-00100", "Individual Landmark", "1989-07-11T00"), "1989-07-11T00"),
     ],
 )
 def test_lot_landmarks_stops_on_odd_values(tmp_path, render_context, row, message):
