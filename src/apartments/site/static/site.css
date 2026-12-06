@@ -429,25 +429,34 @@ table.deals thead th[title] { text-decoration: underline dotted var(--axis); tex
 .deals-map-vp.map-zoomed { touch-action: none; }
 .deals-map-svg { display: block; width: 100%; height: 100%; cursor: grab; }
 .deals-map-svg:active { cursor: grabbing; }
+/* Strokes are screen-space hairlines: vector-effect keeps these widths in CSS
+   pixels however far the viewBox is zoomed in, instead of scaling them into
+   wide bands around the pins and streets. */
 .deals-map-svg .map-land {
   fill: var(--map-land); stroke: var(--map-coast); stroke-width: 1;
-  stroke-linejoin: round;
+  stroke-linejoin: round; vector-effect: non-scaling-stroke;
 }
-.deals-map-svg .map-park { fill: var(--map-park); stroke: none; }
+.deals-map-svg .map-park {
+  fill: var(--map-park); stroke: none; vector-effect: non-scaling-stroke;
+}
 .deals-map-svg .map-street {
   fill: none; stroke: var(--map-street); stroke-width: 1.1;
   stroke-linecap: round; pointer-events: none;
+  vector-effect: non-scaling-stroke;
 }
 .deals-map-svg .map-land,
 .deals-map-svg .map-park { pointer-events: none; }
 .deals-map-streets.is-hidden,
 .map-street.is-hidden,
 .map-subways.is-hidden { display: none; }
-.map-subway-dot { fill: var(--map-subway); stroke: var(--map-water); stroke-width: 1; }
+.map-subway-dot {
+  fill: var(--map-subway); stroke: var(--map-water); stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
 .map-subway-label {
   fill: var(--map-subway-label); font-weight: 600; pointer-events: none;
   paint-order: stroke; stroke: var(--map-water); stroke-width: 2;
-  stroke-linejoin: round;
+  stroke-linejoin: round; vector-effect: non-scaling-stroke;
 }
 .map-subway-label.is-hidden { display: none; }
 
@@ -455,7 +464,10 @@ table.deals thead th[title] { text-decoration: underline dotted var(--axis); tex
    with more than one deal, and the best deal paints on top. */
 .map-pin { cursor: pointer; }
 .map-pin .pin-hit { fill: transparent; stroke: none; }
-.map-pin .pin-body { stroke: var(--surface); stroke-width: 1.4; }
+.map-pin .pin-body {
+  stroke: var(--surface); stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
 .map-pin.pin-strong .pin-body { fill: var(--pin-strong); }
 .map-pin.pin-below .pin-body { fill: var(--pin-below); }
 .map-pin.pin-mid .pin-body { fill: var(--pin-mid); }
@@ -464,11 +476,12 @@ table.deals thead th[title] { text-decoration: underline dotted var(--axis); tex
 .map-pin.pin-mid { color: var(--pin-mid); }
 .map-pin .pin-halo {
   fill: none; stroke: currentColor; stroke-opacity: 0.75; pointer-events: none;
+  stroke-width: 1.1; vector-effect: non-scaling-stroke;
 }
 .map-pin .pin-count {
   fill: #fff; font-weight: 700; pointer-events: none;
 }
-.map-pin.pin-selected .pin-body { stroke: var(--ink); stroke-width: 2.6; }
+.map-pin.pin-selected .pin-body { stroke: var(--ink); stroke-width: 2.4; }
 .map-pin.pin-selected .pin-halo {
   stroke: var(--ink); stroke-opacity: 1; stroke-width: 2.2;
 }
