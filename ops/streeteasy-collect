@@ -16,8 +16,9 @@
 # by default (Ben's setting is 64). Another Oxylabs crawl can run under the same lock
 # (flock LOCK COMMAND). An invocation waits up to 18 hours for the lock (STREETEASY_WAIT_HOURS).
 #
-# topup runs each region with --active-only --new-run and goes on past a region that fails,
-# then exits 1 if any did. backfill resumes the region's latest full run, finished or not, or
+# topup reads every region in one invocation (--regions), so they share the collector's rate
+# and budget while their reads run together, and goes on past a region that fails, then
+# exits 1 if any did. backfill resumes the region's latest full run, finished or not, or
 # starts one, and stops at the first region that fails; running the same command again resumes
 # it. On a finished run, it counts and reads the new bands from this checkout's finer split.
 # For a fresh full run, call the collector by hand with --new-run. Each run's report goes to
@@ -26,9 +27,9 @@
 # /data1/apartments/archive/crawls/streeteasy-collect.log.
 #
 # After the regions, still under the lock, the script runs streeteasy_archive.graphql_export
-# from the same runtime. The export adds the new replies of every run to crawls/api/export,
-# and the script exits 1 if it fails. A backfill stopped by a failed region exits before the
-# export, and the next invocation exports its replies.
+# from the same runtime with --run for each run the invocation created, so the export reads
+# only their new replies. It exits 1 if the export fails. A backfill stopped by a failed
+# region exits before the export, and the next invocation exports its replies.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -122,25 +123,66 @@ if [ "$mode" = topup ] && [ $# -eq 0 ]; then
   set -- "${regions[@]}"
 fi
 
-failed=0
-for region in "$@"; do
-  if [ "$mode" = topup ]; then
-    args=(--active-only --new-run --max-requests "$TOPUP_MAX")
-  else
-    args=(--reopen --max-requests "$BACKFILL_MAX")
-  fi
-  echo "$(date -Is) $mode $region: start (runtime ${commit:0:12})" | tee -a "$LOG"
-  status=0
-  collect --region "$region" --rate "$RATE" "${args[@]}" || status=$?
-  echo "$(date -Is) $mode $region: exit $status" | tee -a "$LOG"
-  if [ "$status" -ne 0 ]; then
-    failed=1
-    [ "$mode" = topup ] || exit "$status"
-  fi
-done
+# The runs a collector invocation created, so the export need only read their new replies.
+runs=()
+record_runs() {
+  local ids id
+  ids=$(printf '%s' "$1" | "$PYTHON" -c 'import json, sys
+try:
+    reports = json.load(sys.stdin)
+except ValueError:
+    sys.exit(0)
+for report in reports if isinstance(reports, list) else [reports]:
+    print(report.get("run", ""))' 2>/dev/null) || true
+  for id in $ids; do
+    [ -n "$id" ] && runs+=("$id")
+  done
+}
 
-status=0
-export_raw --data "$CRAWLS/api" || status=$?
+collect_out() {
+  local out status=0
+  out=$(collect "$@") || status=$?
+  printf '%s\n' "$out" >>"$LOG"
+  record_runs "$out"
+  return "$status"
+}
+
+failed=0
+if [ "$mode" = topup ]; then
+  # One invocation reads every region with one client, so the regions share the rate limit
+  # and the request budget while their reads run together.
+  echo "$(date -Is) topup: start $# region(s) (runtime ${commit:0:12})" | tee -a "$LOG"
+  status=0
+  collect_out --regions "$@" --rate "$RATE" --active-only --new-run \
+    --max-requests $((TOPUP_MAX * $#)) || status=$?
+  echo "$(date -Is) topup: exit $status" | tee -a "$LOG"
+  [ "$status" -eq 0 ] || failed=1
+else
+  for region in "$@"; do
+    echo "$(date -Is) $mode $region: start (runtime ${commit:0:12})" | tee -a "$LOG"
+    status=0
+    collect_out --region "$region" --rate "$RATE" --reopen \
+      --max-requests "$BACKFILL_MAX" || status=$?
+    echo "$(date -Is) $mode $region: exit $status" | tee -a "$LOG"
+    if [ "$status" -ne 0 ]; then
+      failed=1
+      exit "$status"
+    fi
+  done
+fi
+
+if [ ${#runs[@]} -gt 0 ]; then
+  read -r -a runs <<<"$(printf '%s\n' "${runs[@]}" | sort -un | tr '\n' ' ')"
+  export_args=()
+  for run in "${runs[@]}"; do
+    export_args+=(--run "$run")
+  done
+  status=0
+  export_raw --data "$CRAWLS/api" "${export_args[@]}" || status=$?
+else
+  status=0
+  export_raw --data "$CRAWLS/api" || status=$?
+fi
 echo "$(date -Is) $mode: export exit $status" | tee -a "$LOG"
 [ "$status" -eq 0 ] || failed=1
 exit "$failed"

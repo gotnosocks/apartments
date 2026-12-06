@@ -25,8 +25,10 @@ The script works in these steps:
 3. It writes `analysis.rows` to a rows file and `analysis.ads` to an ads file in OUT, each
    sorted by `listing_id` and named by the first 16 hex digits of its SHA-256, such as
    `rows-04fe7ad81836fed2.parquet`. Two builds from the same export and the same code write
-   the same bytes, so the second one finds its files already there. Both models are views, and
-   the script counts their rows as it writes them.
+   the same bytes, so the second one finds its files already there. When the plan rebuilt no
+   model, the catalog's last line names the same files and those files still hold the bytes
+   it recorded, it keeps them without writing or sorting the models again; `--force` writes
+   them anyway. Both models are views, and the script counts their rows as it writes them.
 4. It writes the records file, `records-<hash>.parquet`, with `steps/records.py`: each distinct
    API record of an ad, in the form the frontier builders read from the granular export. The
    step keeps the records it has read in `STATE/records/`, so a build reads only the records
@@ -129,6 +131,44 @@ def merge_code(project: Path) -> str:
     return digest.hexdigest()
 
 
+def writer_code() -> str:
+    """The SHA-256 of this script, which decides the bytes of the rows and ads files beyond the
+    models' own code."""
+    return sha256(Path(__file__))
+
+
+def latest_line(out: Path) -> dict | None:
+    """The last catalog line of OUT, or None when there is none to read."""
+    try:
+        lines = [
+            line
+            for line in (out / "catalog.ndjson").read_text().splitlines()
+            if line.strip()
+        ]
+        return json.loads(lines[-1])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def reusable(out: Path, previous: dict | None, code: dict, writer: str) -> dict | None:
+    """The rows and ads files of the last build, when this build rebuilt no model and the files
+    still hold the bytes its line recorded. None when anything may have changed."""
+    if previous is None or previous.get("code") != code:
+        return None
+    if previous.get("writer") != writer:
+        return None
+    files = {}
+    for stem, key in (("rows", "rows"), ("ads", "ads_file")):
+        entry = previous.get(key)
+        if not isinstance(entry, dict):
+            return None
+        path = out / str(entry.get("path"))
+        if not path.is_file() or sha256(path) != entry.get("sha256"):
+            return None
+        files[stem] = entry
+    return files
+
+
 def can_top_up(ctx, state: Path, project: Path) -> bool:
     """Whether this build reads only the answers missing from the prod build's tables.
 
@@ -198,7 +238,9 @@ def write(ctx, name: str, stem: str, out: Path) -> dict:
     return {"path": target.name, "sha256": digest, "rows": rows}
 
 
-def build(export: Path, state: Path, out: Path, project: Path = PROJECT) -> dict:
+def build(
+    export: Path, state: Path, out: Path, project: Path = PROJECT, force: bool = False
+) -> dict:
     """Run the six steps and return the catalog line, or raise SystemExit on a failed plan."""
     os.environ["PIPELINE_EXPORT"] = str(export)
     os.environ["PIPELINE_STATE"] = str(state)
@@ -243,6 +285,7 @@ def build(export: Path, state: Path, out: Path, project: Path = PROJECT) -> dict
     steps = {}
 
     code = code_version(project)
+    writer = writer_code()
     merge = merge_code(project)
     mode = os.environ.get("PIPELINE_INCREMENTAL")
     try:
@@ -315,7 +358,10 @@ def build(export: Path, state: Path, out: Path, project: Path = PROJECT) -> dict
 
     mark = time.time()
     out.mkdir(parents=True, exist_ok=True)
-    files = {stem: write(ctx, name, stem, out) for stem, name in FILES.items()}
+    rebuilt = any(model["seconds"] is not None for model in models.values())
+    files = None if force or rebuilt else reusable(out, latest_line(out), code, writer)
+    if files is None:
+        files = {stem: write(ctx, name, stem, out) for stem, name in FILES.items()}
     for stem, name in FILES.items():
         models[name]["rows"] = files[stem]["rows"]
     steps["write"] = time.time() - mark
@@ -333,6 +379,7 @@ def build(export: Path, state: Path, out: Path, project: Path = PROJECT) -> dict
     line = {
         "built": datetime.now(UTC).isoformat(timespec="seconds"),
         "code": code,
+        "writer": writer,
         "top_up": top_up,
         "stale_days": variables["stale_days"],
         "label_rule": variables["label_rule"],
@@ -376,8 +423,18 @@ def main(argv=None) -> int:
     parser.add_argument("--export", type=Path, default=DEFAULT_EXPORT)
     parser.add_argument("--state", type=Path, default=DEFAULT_STATE)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="write the rows and ads files even when no model rebuilt",
+    )
     args = parser.parse_args(argv)
-    line = build(args.export.resolve(), args.state.resolve(), args.out.resolve())
+    line = build(
+        args.export.resolve(),
+        args.state.resolve(),
+        args.out.resolve(),
+        force=args.force,
+    )
     rebuilt = {
         name: model["seconds"]
         for name, model in line["models"].items()

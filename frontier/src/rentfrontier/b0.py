@@ -1086,7 +1086,7 @@ def main_run(
     flat |= {f"trace/{k}": v for k, v in out["trace"].items()}
     flat["names"] = np.asarray(names)
     flat["heldout"] = heldout
-    np.savez_compressed(out_dir / "posterior.npz", **flat)
+    np.savez(out_dir / "posterior.npz", **flat)
     result = {
         "name": args.name,
         "reportable": not dirty,

@@ -73,7 +73,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from . import cautions
+from . import b0data, b0income, cautions, textcache
 from .b0data import MIN_DESCRIPTION, sha256
 from .b0income import INCOME
 
@@ -249,11 +249,45 @@ def terms(text: str) -> tuple[float, int, float, float]:
     return (*ami_tier(low), *income_band(low))
 
 
+def _flags_record(raw: str | None) -> list:
+    """The values of the cache's columns for one raw record: `flags`, then `terms` where the
+    income flag is set."""
+    listing = json.loads(raw) if raw else {}
+    text = str(listing.get("description") or "")
+    marks = flags(text)
+    return [*marks, *(terms(text) if marks[1] else NO_TERMS)]
+
+
 def latest_flags(path: Path, ids: set[str]) -> pd.DataFrame:
     """For each listing in `ids` with a record in the records file `path`, `known` and the
     columns of NEW from `flags` on the description of its latest record, and TERMS from
     `terms` where the income flag is set. I read the record texts of a row group only for the
     rows I keep, and keep the flags and terms alone."""
+    rows = textcache.candidates(path, ids, times=("collected_at", "last_collected_at"))
+    cache = textcache.Cache(
+        "b0textflags",
+        textcache.code_digest(
+            Path(__file__),
+            Path(cautions.__file__),
+            Path(b0income.__file__),
+            Path(b0data.__file__),
+        ),
+    )
+    if rows is None or not cache.enabled:
+        return _latest_flags_uncached(path, ids)
+    values = textcache.parsed(path, rows, cache, _flags_record)
+    seen: dict[str, tuple] = {}
+    for i, t, sha in rows:
+        if i not in seen or seen[i][0] < t:
+            seen[i] = (t, *values[sha])
+    return pd.DataFrame(
+        [(i, *v[1:]) for i, v in seen.items()],
+        columns=["listing_id", "known", *NEW, *TERMS],
+    ).set_index("listing_id")
+
+
+def _latest_flags_uncached(path: Path, ids: set[str]) -> pd.DataFrame:
+    """`latest_flags` without the record cache, reading the record texts it keeps."""
     seen: dict[str, tuple] = {}
     file = pq.ParquetFile(path)
     names = set(file.schema_arrow.names)

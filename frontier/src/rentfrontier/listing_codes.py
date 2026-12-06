@@ -32,6 +32,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import textcache
 from .unit_features import RECORDS
 
 LISTS = {
@@ -64,15 +65,19 @@ class Codes:
         return m
 
 
-def parse(raw: str, codes: dict[str, Codes]) -> tuple | None:
-    """The masks, counts and source type of one raw record, or None when it isn't JSON."""
+def parse_codes(raw: str) -> tuple | None:
+    """The code lists, counts and source type of one raw record, or None when it isn't JSON.
+
+    The code lists are kept in each list's order, without a bit, so a cache can hold them for a
+    later run whose codes, and so bits, differ."""
     try:
         j = json.loads(raw)
     except (TypeError, ValueError):
         return None
     pd_ = j.get("propertyDetails") or {}
-    masks = tuple(
-        codes[k].mask((pd_.get(a) or {}).get(b)) for k, (a, b) in LISTS.items()
+    lists = tuple(
+        tuple(c for c in ((pd_.get(a) or {}).get(b)) or () if isinstance(c, str))
+        for a, b in LISTS.values()
     )
     media = j.get("media") or {}
     counts = (
@@ -83,11 +88,53 @@ def parse(raw: str, codes: dict[str, Codes]) -> tuple | None:
         int(bool(media.get("tour3dUrl"))),
     )
     source = (j.get("listingSource") or {}).get("sourceType")
+    return lists, counts, source
+
+
+def parse(raw: str, codes: dict[str, Codes]) -> tuple | None:
+    """The masks, counts and source type of one raw record, or None when it isn't JSON."""
+    parsed = parse_codes(raw)
+    if parsed is None:
+        return None
+    lists, counts, source = parsed
+    masks = tuple(codes[k].mask(codes_seen) for k, codes_seen in zip(LISTS, lists))
     return masks, counts, source
 
 
 def scan(records: Path = RECORDS) -> tuple[pd.DataFrame, dict[str, Codes]]:
     """Each listing's latest record, parsed: masks and counts by listing_id."""
+    rows = textcache.candidates(records)
+    cache = textcache.Cache("listing-codes", textcache.code_digest(Path(__file__)))
+    if rows is None or not cache.enabled:
+        return _scan_uncached(records)
+    values = textcache.parsed(records, rows, cache, parse_codes)
+    # A record that is not JSON keeps the latest JSON record before it, so the reader's walk
+    # can reach past a candidate; it reads every row when that happens (it is rare).
+    if any(values[sha] is None for _, _, sha in rows):
+        return _scan_uncached(records)
+    codes = {k: Codes() for k in LISTS}
+    latest: dict[str, tuple] = {}
+    for lid, at, sha in rows:
+        lists, counts, source = values[sha]
+        masks = tuple(codes[k].mask(codes_seen) for k, codes_seen in zip(LISTS, lists))
+        latest[lid] = (at, masks, counts, source)
+    return _frame(latest), codes
+
+
+def _frame(latest: dict[str, tuple]) -> pd.DataFrame:
+    ids = list(latest)
+    vals = [latest[k] for k in ids]
+    out = {"listing_id": ids, "collected_at": [v[0] for v in vals]}
+    for n, k in enumerate(LISTS):
+        out[f"mask_{k}"] = [v[1][n] for v in vals]
+    for n, k in enumerate(COUNTS):
+        out[k] = [v[2][n] for v in vals]
+    out["source_type"] = [v[3] for v in vals]
+    return pd.DataFrame(out)
+
+
+def _scan_uncached(records: Path = RECORDS) -> tuple[pd.DataFrame, dict[str, Codes]]:
+    """`scan` without the record cache, reading the records file's JSON row by row."""
     import pyarrow.parquet as pq
 
     codes = {k: Codes() for k in LISTS}
@@ -105,15 +152,7 @@ def scan(records: Path = RECORDS) -> tuple[pd.DataFrame, dict[str, Codes]]:
             p = parse(raw, codes)
             if p is not None:
                 latest[lid] = (at, *p)
-    ids = list(latest)
-    vals = [latest[k] for k in ids]
-    out = {"listing_id": ids, "collected_at": [v[0] for v in vals]}
-    for n, k in enumerate(LISTS):
-        out[f"mask_{k}"] = [v[1][n] for v in vals]
-    for n, k in enumerate(COUNTS):
-        out[k] = [v[2][n] for v in vals]
-    out["source_type"] = [v[3] for v in vals]
-    return pd.DataFrame(out), codes
+    return _frame(latest), codes
 
 
 def expand(t: pd.DataFrame, codes: dict[str, Codes]) -> pd.DataFrame:
