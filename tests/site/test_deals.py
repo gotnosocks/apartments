@@ -1317,6 +1317,18 @@ def test_map_view_carries_every_filtered_point_and_hides_the_table(client, site_
     assert "carto.com/attributions" not in html
 
 
+def test_map_view_has_a_light_dark_theme_toggle(client, site_root):
+    publish(site_root)
+    publish_diagnostics(site_root)
+    html = client.get("/deals?view=map").get_data(as_text=True)
+    assert (
+        '<button type="button" data-map="theme" aria-label="Switch map color theme" '
+        'aria-pressed="false" title="Toggle dark map">Dark</button>' in html
+    )
+    script = (Path(deals.__file__).parent / "static" / "deals-map.js").read_text()
+    assert '"nyc-rents-map-theme"' in script
+
+
 def test_map_view_allows_osm_tiles_and_the_list_view_does_not(client, site_root):
     publish(site_root)
     publish_diagnostics(site_root)
