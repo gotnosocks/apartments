@@ -1,27 +1,33 @@
-// The Deals map (`/deals?view=map`). It draws a small, self-hosted vector basemap
-// (nyc-basemap.json: borough shorelines, parks, major streets and subway complexes)
-// and the filtered deals on top, all in the same SVG pixel grid. Pins group by
-// building, the initial viewBox fits the matching pins, and wheel/drag/buttons zoom
-// and pan. Everything is created with the DOM API and CSS classes, so the site's
-// strict CSP holds. Without this script the page still carries the map data and the
-// List view link.
+// The Deals map (`/deals?view=map`). It draws CARTO's Voyager (light) and Dark
+// Matter (dark) raster tiles in true Web Mercator (EPSG:3857) under an SVG pin
+// overlay that shares the viewport's pixel grid, so pins keep a constant on-screen
+// size at every zoom. Tiles come from https://{s}.basemaps.cartocdn.com, which the
+// route whitelists in the CSP's img-src only for the map view. Tiles are created
+// with the DOM API and positioned through CSSOM (img.style), never inline style
+// attributes, so the site's strict CSP holds. Without this script the page still
+// carries the map data and the List view link.
 (function () {
   "use strict";
   var SVG = "http://www.w3.org/2000/svg";
-  var PIN_PX = 4.6;
-  var PIN_TOP_PX = 6.2;
-  var PIN_MULTI_PX = 6.0;
+  var PIN_PX = 5.5;
+  var PIN_TOP_PX = 6.5;
+  var PIN_MULTI_PX = 8;
   var HALO_PX = 2.4;
   var HIT_PX = 15;
-  var LABEL_PX = 9;
-  var STREET_ZOOM = 2.2;
-  var SUBWAY_ZOOM = 2.2;
-  var LABEL_ZOOM = 3.2;
-  var MAX_ZOOM = 40;
+  var MIN_ZOOM = 10;
+  var MAX_ZOOM = 18.5;
+  var TILE_MIN = 10;
+  var TILE_MAX = 18;
+  var FIT_MIN = 10.5;
+  var FIT_MAX = 16.5;
+  var FIT_MARGIN = 0.14;
+  var TILE_PX = 256;
+  var DRAG_SLOP = 4;
 
   var block = document.getElementById("deals-map-data");
   var svg = document.querySelector(".deals-map-svg");
   var vp = document.querySelector(".deals-map-vp");
+  var tilesEl = document.querySelector(".deals-map-tiles");
   if (!block || !svg || !vp) return;
   var data;
   try {
@@ -29,41 +35,38 @@
   } catch (error) {
     return;
   }
-  if (!data || !data.basemap_url || !data.points) return;
+  if (!data || !data.points) return;
 
   var tip = vp.querySelector(".deals-map-tip");
   var statusEl = vp.querySelector(".deals-map-status");
   var cardsEl = document.querySelector(".deals-map-cards");
   var hintEl = document.querySelector(".deals-map-hint");
-  var proj = null;
-  var aspect = 1;
-  var vb = { x: 0, y: 0, w: 0, h: 0 };
-  var fitBox = null;
-  var pins = [];
-  var labels = [];
-  var streets = null;
-  var subways = null;
   var pinLayer = null;
+  var pins = [];
   var selected = null;
-  var drag = null;
   var suppressClick = false;
   var chromeTimer = 0;
+  var raf = 0;
+  var vpW = 0;
+  var vpH = 0;
+  var cx = 0.5;
+  var cy = 0.5;
+  var zoom = 12;
+  var worldPx = TILE_PX * Math.pow(2, zoom);
+  var fitBox = null;
+  var tileZ = 0;
+  var currentKeys = null;
+  var tileEls = Object.create(null);
+  var media = window.matchMedia
+    ? window.matchMedia("(prefers-color-scheme: dark)")
+    : null;
+  var theme = media && media.matches ? "dark" : "light";
+  var pointers = Object.create(null);
+  var pointerCount = 0;
+  var drag = null;
+  var pinch = null;
 
   if (statusEl) statusEl.textContent = "Loading map…";
-
-  fetch(data.basemap_url, { credentials: "same-origin" })
-    .then(function (response) {
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      return response.json();
-    })
-    .then(function (basemap) {
-      proj = basemap.proj;
-      aspect = proj.w / proj.h;
-      build(basemap);
-    })
-    .catch(function () {
-      if (statusEl) statusEl.textContent = "The map could not load. Use the List view.";
-    });
 
   function element(name, attrs) {
     var node = document.createElementNS(SVG, name);
@@ -75,77 +78,46 @@
     return node;
   }
 
-  function build(basemap) {
-    var land = element("g", { class: "map-layer map-land-layer" });
-    (basemap.coastlines || []).forEach(function (path) {
-      land.appendChild(
-        element("path", {
-          d: path,
-          class: "map-land",
-          "vector-effect": "non-scaling-stroke",
-        })
-      );
-    });
-    svg.appendChild(land);
-
-    var parks = element("g", { class: "map-layer map-parks" });
-    (basemap.parks || []).forEach(function (path) {
-      parks.appendChild(element("path", { d: path, class: "map-park" }));
-    });
-    svg.appendChild(parks);
-
-    streets = element("path", {
-      d: basemap.streets || "",
-      class: "map-street",
-      "vector-effect": "non-scaling-stroke",
-    });
-    svg.appendChild(streets);
-
-    subways = element("g", { class: "map-layer map-subways" });
-    (basemap.subways || []).forEach(function (stop) {
-      var dot = element("circle", {
-        cx: stop[0],
-        cy: stop[1],
-        class: "map-subway-dot",
-      });
-      var title = element("title");
-      title.textContent = stop[2] + (stop[3] ? " · " + stop[3] : "");
-      dot.appendChild(title);
-      subways.appendChild(dot);
-      var label = element("text", {
-        class: "map-subway-label",
-        "text-anchor": "start",
-      });
-      label.textContent = stop[2];
-      subways.appendChild(label);
-      labels.push({ node: label, x: stop[0], y: stop[1], text: stop[2] });
-    });
-    svg.appendChild(subways);
-
-    pinLayer = element("g", { class: "map-layer map-pins" });
-    svg.appendChild(pinLayer);
-
-    buildPins();
-    fitBox = fitFor(pins);
-    setBox(cloneBox(fitBox), true);
-    wireControls();
+  function clamp(value, low, high) {
+    return Math.min(high, Math.max(low, value));
   }
 
-  function project(lat, lon) {
-    return {
-      x: (lon - proj.lon_min) * proj.px_per_lon,
-      y: (proj.lat_max - lat) * proj.px_per_lat,
-    };
+  // --- Mercator projection -------------------------------------------------
+  // Normalised world coordinates in [0, 1]; world pixel size is 256 * 2^zoom.
+
+  function lonToX(lon) {
+    return (lon + 180) / 360;
   }
+
+  function latToY(lat) {
+    var rad = (lat * Math.PI) / 180;
+    return (
+      (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2
+    );
+  }
+
+  function screenX(mx) {
+    return vpW / 2 + (mx - cx) * worldPx;
+  }
+
+  function screenY(my) {
+    return vpH / 2 + (my - cy) * worldPx;
+  }
+
+  // --- Pins ----------------------------------------------------------------
 
   function buildPins() {
-    var groups = {};
+    var groups = Object.create(null);
     data.points.forEach(function (point) {
       var key = point.lat.toFixed(5) + "," + point.lon.toFixed(5);
       var pin = groups[key];
       if (!pin) {
-        var at = project(point.lat, point.lon);
-        pin = groups[key] = { x: at.x, y: at.y, deals: [], multi: false };
+        pin = groups[key] = {
+          mx: lonToX(point.lon),
+          my: latToY(point.lat),
+          deals: [],
+          multi: false,
+        };
       }
       pin.deals.push(point);
     });
@@ -168,11 +140,13 @@
     pins.sort(function (a, b) {
       return b.rank - a.rank;
     });
+    pinLayer = element("g", { class: "map-layer map-pins" });
     var fragment = document.createDocumentFragment();
     pins.forEach(function (pin) {
       createPin(pin, fragment);
     });
     pinLayer.appendChild(fragment);
+    svg.appendChild(pinLayer);
   }
 
   function pinClass(pin) {
@@ -183,22 +157,29 @@
   }
 
   function createPin(pin, parent) {
+    var radius = pin.multi ? PIN_MULTI_PX : pin.top ? PIN_TOP_PX : PIN_PX;
     var group = element("g", {
       class: "map-pin " + pinClass(pin),
-      transform: "translate(" + pin.x.toFixed(2) + " " + pin.y.toFixed(2) + ")",
+      transform: "translate(0 0)",
     });
     if (pin.multi) {
-      pin.halo = element("circle", { cx: 0, cy: 0, class: "pin-halo" });
+      pin.halo = element("circle", {
+        cx: 0,
+        cy: 0,
+        r: radius + HALO_PX,
+        class: "pin-halo",
+      });
       group.appendChild(pin.halo);
     }
-    pin.hit = element("circle", { cx: 0, cy: 0, class: "pin-hit" });
+    pin.hit = element("circle", { cx: 0, cy: 0, r: HIT_PX, class: "pin-hit" });
     group.appendChild(pin.hit);
-    pin.body = element("circle", { cx: 0, cy: 0, class: "pin-body" });
+    pin.body = element("circle", { cx: 0, cy: 0, r: radius, class: "pin-body" });
     group.appendChild(pin.body);
     if (pin.multi) {
       pin.count = element("text", {
         x: 0,
         y: 0,
+        "font-size": 8.5,
         class: "pin-count",
         "text-anchor": "middle",
         "dominant-baseline": "central",
@@ -211,18 +192,65 @@
     parent.appendChild(group);
   }
 
+  function pinVisible(pin) {
+    var x = screenX(pin.mx);
+    var y = screenY(pin.my);
+    return x >= -40 && x <= vpW + 40 && y >= -40 && y <= vpH + 40;
+  }
+
+  function renderPins() {
+    pins.forEach(function (pin) {
+      if (!pinVisible(pin)) {
+        if (!pin.hidden) {
+          pin.group.setAttribute("display", "none");
+          pin.hidden = true;
+        }
+        return;
+      }
+      if (pin.hidden) {
+        pin.group.removeAttribute("display");
+        pin.hidden = false;
+      }
+      pin.group.setAttribute(
+        "transform",
+        "translate(" +
+          screenX(pin.mx).toFixed(2) +
+          " " +
+          screenY(pin.my).toFixed(2) +
+          ")"
+      );
+    });
+  }
+
+  // --- Auto-fit ------------------------------------------------------------
+
+  function percentile(sorted, fraction) {
+    var index = (sorted.length - 1) * fraction;
+    var low = Math.floor(index);
+    var high = Math.ceil(index);
+    return sorted[low] + (sorted[high] - sorted[low]) * (index - low);
+  }
+
   function fitFor(list) {
-    if (!list.length) return { x: 0, y: 0, w: proj.w, h: proj.h };
+    if (!list.length) {
+      // No matching pins: rest on the city rather than the middle of the world.
+      return {
+        x0: lonToX(-74.265),
+        y0: latToY(40.92),
+        x1: lonToX(-73.695),
+        y1: latToY(40.49),
+      };
+    }
     var xs = list
       .map(function (pin) {
-        return pin.x;
+        return pin.mx;
       })
       .sort(function (a, b) {
         return a - b;
       });
     var ys = list
       .map(function (pin) {
-        return pin.y;
+        return pin.my;
       })
       .sort(function (a, b) {
         return a - b;
@@ -234,164 +262,208 @@
       x1 = xs[xs.length - 1];
       y1 = ys[ys.length - 1];
     } else {
-      var lo = Math.max(0, Math.floor(0.02 * (list.length - 1)));
-      var hi = Math.min(list.length - 1, Math.ceil(0.98 * (list.length - 1)));
-      x0 = xs[lo];
-      y0 = ys[lo];
-      x1 = xs[hi];
-      y1 = ys[hi];
+      x0 = percentile(xs, 0.02);
+      y0 = percentile(ys, 0.02);
+      x1 = percentile(xs, 0.98);
+      y1 = percentile(ys, 0.98);
     }
-    var rawWidth = x1 - x0;
-    var rawHeight = y1 - y0;
-    // Keep a single pin or a tight cluster readable, but centre it in that minimum.
-    var width = Math.max(rawWidth, 26);
-    var height = Math.max(rawHeight, 26);
-    x0 -= (width - rawWidth) / 2;
-    y0 -= (height - rawHeight) / 2;
-    var pad = Math.max(width, height) * 0.08 + 6;
-    x0 -= pad;
-    y0 -= pad;
-    width += 2 * pad;
-    height += 2 * pad;
-    if (width / height > aspect) {
-      var taller = width / aspect;
-      y0 -= (taller - height) / 2;
-      height = taller;
-    } else {
-      var wider = height * aspect;
-      x0 -= (wider - width) / 2;
-      width = wider;
+    return { x0: x0, y0: y0, x1: x1, y1: y1 };
+  }
+
+  function fitZoom(width, height) {
+    // Math.log(x) / Math.LN2 is log2(x), kept explicit for old parsers.
+    var usableW = vpW * (1 - 2 * FIT_MARGIN);
+    var usableH = vpH * (1 - 2 * FIT_MARGIN);
+    var zW =
+      width > 0 ? Math.log(usableW / (width * TILE_PX)) / Math.LN2 : Infinity;
+    var zH =
+      height > 0 ? Math.log(usableH / (height * TILE_PX)) / Math.LN2 : Infinity;
+    var z = Math.min(zW, zH);
+    if (!isFinite(z)) z = FIT_MAX;
+    return clamp(z, FIT_MIN, FIT_MAX);
+  }
+
+  function applyFit() {
+    if (!fitBox) return;
+    cx = (fitBox.x0 + fitBox.x1) / 2;
+    cy = (fitBox.y0 + fitBox.y1) / 2;
+    zoom = fitZoom(fitBox.x1 - fitBox.x0, fitBox.y1 - fitBox.y0);
+    clampCenter();
+    worldPx = TILE_PX * Math.pow(2, zoom);
+  }
+
+  function clampCenter() {
+    cx = clamp(cx, 0, 1);
+    cy = clamp(cy, 0, 1);
+  }
+
+  // --- Raster tiles --------------------------------------------------------
+
+  function tileUrl(which, z, tx, ty) {
+    var template = which === "dark" ? data.tile_dark : data.tile_light;
+    if (!template) return "";
+    var hosts =
+      data.tile_subdomains && data.tile_subdomains.length
+        ? data.tile_subdomains
+        : ["a", "b", "c", "d"];
+    var sub = hosts[(tx + ty) % hosts.length];
+    return template
+      .replace("{s}", sub)
+      .replace("{z}", z)
+      .replace("{x}", tx)
+      .replace("{y}", ty);
+  }
+
+  function tileKey(z, tx, ty) {
+    return theme + "/" + z + "/" + tx + "/" + ty;
+  }
+
+  function removeTile(key) {
+    var img = tileEls[key];
+    if (!img) return;
+    if (img.parentNode) img.parentNode.removeChild(img);
+    delete tileEls[key];
+  }
+
+  function resetTiles() {
+    Object.keys(tileEls).forEach(removeTile);
+    currentKeys = null;
+    tileZ = 0;
+    if (tilesEl) {
+      while (tilesEl.firstChild) tilesEl.removeChild(tilesEl.firstChild);
     }
-    return { x: x0, y: y0, w: width, h: height };
   }
 
-  function cloneBox(box) {
-    return { x: box.x, y: box.y, w: box.w, h: box.h };
+  function makeTile(key, z, tx, ty) {
+    var img = document.createElement("img");
+    img.className = "map-tile";
+    img.decoding = "async";
+    img.draggable = false;
+    img.alt = "";
+    img.__tile = { z: z, tx: tx, ty: ty, theme: theme, loaded: false };
+    img.addEventListener("load", function () {
+      img.__tile.loaded = true;
+      if (currentKeys && allTilesReady(currentKeys)) pruneRetained();
+    });
+    img.addEventListener("error", function () {
+      img.__tile.failed = true;
+    });
+    img.src = tileUrl(theme, z, tx, ty);
+    tilesEl.appendChild(img);
+    tileEls[key] = img;
+    return img;
   }
 
-  function svgUnitsPerScreenPx() {
-    var matrix = svg.getScreenCTM();
-    if (matrix && matrix.a) return 1 / matrix.a;
-    return vb.w / (svg.clientWidth || proj.w);
+  function positionTile(img) {
+    var tile = img.__tile;
+    var count = Math.pow(2, tile.z);
+    var size = worldPx / count;
+    // A hair over one tile hides seams between independently scaled images.
+    img.style.width = (size + 0.6).toFixed(2) + "px";
+    img.style.height = (size + 0.6).toFixed(2) + "px";
+    img.style.transform =
+      "translate(" +
+      Math.floor(vpW / 2 + (tile.tx / count - cx) * worldPx) +
+      "px," +
+      Math.floor(vpH / 2 + (tile.ty / count - cy) * worldPx) +
+      "px)";
   }
 
-  function zoomFactor() {
-    return fitBox ? fitBox.w / vb.w : 1;
+  function allTilesReady(keys) {
+    var names = Object.keys(keys);
+    for (var i = 0; i < names.length; i++) {
+      var img = tileEls[names[i]];
+      if (!img) return false;
+      if (!img.__tile.loaded && !img.__tile.failed) return false;
+    }
+    return true;
   }
 
-  // Zoom against the whole city, not the filtered pins' fit box. A neighbourhood
-  // filter auto-fits at ~8-12x city scale, so streets and subway stops appear on
-  // load instead of waiting for the user to zoom past the neighbourhood fit.
-  function cityZoom() {
-    return proj && vb.w ? proj.w / vb.w : 1;
+  function pruneRetained() {
+    if (!currentKeys) return;
+    Object.keys(tileEls).forEach(function (key) {
+      if (currentKeys[key]) return;
+      var tile = tileEls[key].__tile;
+      if (tile.theme === theme && tile.z !== tileZ) removeTile(key);
+    });
   }
 
-  function setBox(box, resize) {
-    vb = box;
-    svg.setAttribute(
-      "viewBox",
-      vb.x + " " + vb.y + " " + vb.w + " " + vb.h
-    );
-    vp.classList.toggle("map-zoomed", zoomFactor() > 1.01);
-    if (resize) applySizes();
+  function renderTiles() {
+    if (!tilesEl || !vpW || !vpH) return;
+    var z = clamp(Math.round(zoom), TILE_MIN, TILE_MAX);
+    tileZ = z;
+    var count = Math.pow(2, z);
+    var halfW = vpW / 2;
+    var halfH = vpH / 2;
+    var mxMin = cx - halfW / worldPx;
+    var mxMax = cx + halfW / worldPx;
+    var myMin = cy - halfH / worldPx;
+    var myMax = cy + halfH / worldPx;
+    var xMin = clamp(Math.floor(mxMin * count), 0, count - 1);
+    var xMax = clamp(Math.floor(mxMax * count), 0, count - 1);
+    var yMin = clamp(Math.floor(myMin * count), 0, count - 1);
+    var yMax = clamp(Math.floor(myMax * count), 0, count - 1);
+    currentKeys = Object.create(null);
+    for (var ty = yMin; ty <= yMax; ty++) {
+      for (var tx = xMin; tx <= xMax; tx++) {
+        var key = tileKey(z, tx, ty);
+        currentKeys[key] = true;
+        positionTile(tileEls[key] || makeTile(key, z, tx, ty));
+      }
+    }
+    // Keep the previous integer zoom underneath while the new layer loads, then
+    // drop stale/offscreen images so zooming never accumulates DOM nodes.
+    Object.keys(tileEls).forEach(function (name) {
+      if (currentKeys[name]) return;
+      var tile = tileEls[name].__tile;
+      if (tile.theme === theme && tile.z !== z && !allTilesReady(currentKeys)) {
+        positionTile(tileEls[name]);
+      } else {
+        removeTile(name);
+      }
+    });
+    if (allTilesReady(currentKeys)) pruneRetained();
+  }
+
+  // --- Rendering -----------------------------------------------------------
+
+  function renderAll() {
+    if (!vpW || !vpH) return;
+    worldPx = TILE_PX * Math.pow(2, zoom);
+    renderTiles();
+    renderPins();
+    updateStatus();
     scheduleChrome();
   }
 
-  function applySizes() {
-    var unit = svgUnitsPerScreenPx();
-    pins.forEach(function (pin) {
-      var radius = pin.multi ? PIN_MULTI_PX : pin.top ? PIN_TOP_PX : PIN_PX;
-      pin.body.setAttribute("r", (radius * unit).toFixed(3));
-      pin.hit.setAttribute("r", (HIT_PX * unit).toFixed(3));
-      if (pin.halo) {
-        pin.halo.setAttribute("r", ((radius + HALO_PX) * unit).toFixed(3));
-      }
-      if (pin.count) {
-        pin.count.setAttribute("font-size", (8.5 * unit).toFixed(3));
-      }
-    });
-    labels.forEach(function (label) {
-      label.node.setAttribute("x", (label.x + 5 * unit).toFixed(2));
-      label.node.setAttribute("y", (label.y - 4 * unit).toFixed(2));
-      label.node.setAttribute("font-size", (LABEL_PX * unit).toFixed(3));
-    });
-    var dotRadius = 2.6 * unit;
-    subways.querySelectorAll(".map-subway-dot").forEach(function (dot) {
-      dot.setAttribute("r", dotRadius.toFixed(3));
+  function requestRender() {
+    if (raf) return;
+    raf = requestAnimationFrame(function () {
+      raf = 0;
+      renderAll();
     });
   }
 
   function scheduleChrome() {
     window.clearTimeout(chromeTimer);
-    chromeTimer = window.setTimeout(chrome, 90);
+    chromeTimer = window.setTimeout(renderSummary, 120);
   }
 
-  function chrome() {
-    if (!fitBox) return;
-    var zoom = cityZoom();
-    if (streets) streets.classList.toggle("is-hidden", zoom < STREET_ZOOM);
-    if (subways) subways.classList.toggle("is-hidden", zoom < SUBWAY_ZOOM);
-    declutterLabels(zoom);
-    updateStatus(zoom);
-    renderSummary();
-  }
-
-  function overlaps(a, b) {
-    return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-  }
-
-  function declutterLabels(zoom) {
-    var unit = svgUnitsPerScreenPx();
-    var width = svg.clientWidth || 1;
-    var height = svg.clientHeight || 1;
-    var taken = [];
-    labels.forEach(function (label) {
-      if (zoom < LABEL_ZOOM) {
-        label.node.classList.add("is-hidden");
-        return;
-      }
-      var sx = (label.x - vb.x) / unit;
-      var sy = (label.y - vb.y) / unit;
-      if (sx < -30 || sy < -30 || sx > width + 30 || sy > height + 30) {
-        label.node.classList.add("is-hidden");
-        return;
-      }
-      var rect = {
-        x: sx + 4,
-        y: sy - 11,
-        w: label.text.length * LABEL_PX * 0.55 + 4,
-        h: 12,
-      };
-      for (var i = 0; i < taken.length; i++) {
-        if (overlaps(rect, taken[i])) {
-          label.node.classList.add("is-hidden");
-          return;
-        }
-      }
-      taken.push(rect);
-      label.node.classList.remove("is-hidden");
-    });
-  }
-
-  function inView(pin) {
-    return (
-      pin.x >= vb.x &&
-      pin.x <= vb.x + vb.w &&
-      pin.y >= vb.y &&
-      pin.y <= vb.y + vb.h
-    );
-  }
-
-  function updateStatus(zoom) {
+  function updateStatus() {
     if (!statusEl) return;
     var count = data.points.length;
     var text = count.toLocaleString("en-US") + (count === 1 ? " deal" : " deals");
     if (data.total && data.total > count) {
-      text = count.toLocaleString("en-US") + " of " +
-        data.total.toLocaleString("en-US") + " deals";
+      text =
+        count.toLocaleString("en-US") +
+        " of " +
+        data.total.toLocaleString("en-US") +
+        " deals";
     }
-    statusEl.textContent = text + " · " + zoom.toFixed(1) + "×";
+    statusEl.textContent = text + " · z" + Math.round(zoom);
   }
+
+  // --- Detail panel --------------------------------------------------------
 
   function setChildren(node, children) {
     while (node.firstChild) node.removeChild(node.firstChild);
@@ -458,15 +530,20 @@
 
     var model = document.createElement("p");
     model.className = "map-card-line";
-    model.textContent = "Middle " + money(deal.mid) + " · 80% " +
-      money(deal.lo80) + " to " + money(deal.hi80);
+    model.textContent =
+      "Middle " +
+      money(deal.mid) +
+      " · 80% " +
+      money(deal.lo80) +
+      " to " +
+      money(deal.hi80);
     article.appendChild(model);
 
     var saving = document.createElement("p");
     saving.className = "map-card-line map-saving";
     if (deal.cs_usd !== null && deal.cs_usd > 0) {
-      saving.textContent = "Saves " + money(deal.cs_usd) +
-        "/mo below the 80% range";
+      saving.textContent =
+        "Saves " + money(deal.cs_usd) + "/mo below the 80% range";
       saving.classList.add("is-good");
     } else if (deal.cs_usd !== null && deal.cs_usd < 0) {
       saving.textContent = money(-deal.cs_usd) + "/mo above the 80% range";
@@ -502,9 +579,10 @@
 
     var listed = document.createElement("p");
     listed.className = "map-card-line";
-    listed.textContent = deal.dom === null || deal.dom === undefined
-      ? "Days listed not stated"
-      : deal.dom + (deal.dom === 1 ? " day listed" : " days listed");
+    listed.textContent =
+      deal.dom === null || deal.dom === undefined
+        ? "Days listed not stated"
+        : deal.dom + (deal.dom === 1 ? " day listed" : " days listed");
     article.appendChild(listed);
 
     if (deal.cautions && deal.cautions.length) {
@@ -558,7 +636,7 @@
   function renderSummary() {
     if (!cardsEl || selected) return;
     var visible = pins
-      .filter(inView)
+      .filter(pinVisible)
       .sort(function (a, b) {
         return a.rank - b.rank;
       })
@@ -591,9 +669,10 @@
     var children = [];
     var heading = document.createElement("h2");
     heading.className = "deals-map-detail-head";
-    heading.textContent = pin.deals.length > 1
-      ? pin.deals.length + " deals in this building"
-      : "Deal detail";
+    heading.textContent =
+      pin.deals.length > 1
+        ? pin.deals.length + " deals in this building"
+        : "Deal detail";
     children.push(heading);
     pin.deals.forEach(function (deal) {
       children.push(card(deal));
@@ -605,6 +684,8 @@
     if (selected) selected.group.classList.remove("pin-selected");
     selected = pin;
     pin.group.classList.add("pin-selected");
+    // Bring the selected building's pin above its neighbours.
+    if (pin.group.parentNode) pin.group.parentNode.appendChild(pin.group);
     renderDetail(pin);
   }
 
@@ -623,18 +704,33 @@
     return null;
   }
 
+  function textBlock(tag, className, text) {
+    var node = document.createElement(tag);
+    node.className = className;
+    node.textContent = text;
+    return node;
+  }
+
   function showTip(pin, clientX, clientY) {
     if (!tip) return;
     var deal = pin.deals[0];
     var count = pin.deals.length;
     var title = deal.addr || "Listing";
     if (deal.unit) title += " · " + deal.unit;
-    var line = money(deal.ask);
-    if (count > 1) line = count + " deals · from " + line;
-    setChildren(tip, [
+    var children = [
       textBlock("div", "tip-title", title),
-      textBlock("div", "tip-line", line),
-    ]);
+      textBlock("div", "tip-line", money(deal.ask) + " ask"),
+      textBlock("div", "tip-line", "Middle " + money(deal.mid)),
+    ];
+    if (deal.cs_usd !== null && deal.cs_usd > 0) {
+      children.push(
+        textBlock("div", "tip-line", "Saves " + money(deal.cs_usd) + "/mo")
+      );
+    }
+    if (count > 1) {
+      children.push(textBlock("div", "tip-title", count + " deals in building"));
+    }
+    setChildren(tip, children);
     tip.hidden = false;
     var rect = vp.getBoundingClientRect();
     var left = clientX - rect.left + 12;
@@ -649,78 +745,170 @@
     tip.style.top = Math.max(4, top) + "px";
   }
 
-  function textBlock(tag, className, text) {
-    var node = document.createElement(tag);
-    node.className = className;
-    node.textContent = text;
-    return node;
-  }
-
   function hideTip() {
     if (tip) tip.hidden = true;
   }
 
-  function toSvg(clientX, clientY) {
-    var point = svg.createSVGPoint();
-    point.x = clientX;
-    point.y = clientY;
-    var matrix = svg.getScreenCTM();
-    if (!matrix) {
-      return { x: vb.x + vb.w / 2, y: vb.y + vb.h / 2 };
-    }
-    return point.matrixTransform(matrix.inverse());
+  // --- Viewport and interaction -------------------------------------------
+
+  function measure() {
+    vpW = vp.clientWidth || 0;
+    vpH = vp.clientHeight || 0;
+    if (!vpW || !vpH) return false;
+    svg.setAttribute("viewBox", "0 0 " + vpW + " " + vpH);
+    return true;
   }
 
-  function clampBox(box) {
-    var width = Math.min(fitBox.w, Math.max(fitBox.w / MAX_ZOOM, box.w));
-    var height = width / aspect;
-    if (width >= fitBox.w - 0.5) return cloneBox(fitBox);
-    var centerX = box.x + box.w / 2;
-    var centerY = box.y + box.h / 2;
-    var x = centerX - width / 2;
-    var y = centerY - height / 2;
-    x = Math.min(
-      Math.max(x, fitBox.x - width * 0.7),
-      fitBox.x + fitBox.w - width * 0.3
-    );
-    y = Math.min(
-      Math.max(y, fitBox.y - height * 0.7),
-      fitBox.y + fitBox.h - height * 0.3
-    );
-    return { x: x, y: y, w: width, h: height };
+  function zoomAround(px, py, factor) {
+    var target = clamp(zoom + Math.log(factor) / Math.LN2, MIN_ZOOM, MAX_ZOOM);
+    if (target === zoom) return;
+    var wx = cx + (px - vpW / 2) / worldPx;
+    var wy = cy + (py - vpH / 2) / worldPx;
+    zoom = target;
+    worldPx = TILE_PX * Math.pow(2, zoom);
+    cx = wx - (px - vpW / 2) / worldPx;
+    cy = wy - (py - vpH / 2) / worldPx;
+    clampCenter();
+    requestRender();
   }
 
-  function zoomAround(x, y, factor) {
-    var width = Math.min(
-      fitBox.w,
-      Math.max(fitBox.w / MAX_ZOOM, vb.w * factor)
-    );
-    if (width >= fitBox.w - 0.5) {
-      setBox(cloneBox(fitBox), true);
+  function pointerIds() {
+    return Object.keys(pointers);
+  }
+
+  function pinchSetup() {
+    var ids = pointerIds();
+    if (ids.length < 2) {
+      pinch = null;
       return;
     }
-    var scale = width / vb.w;
-    setBox(
-      clampBox({
-        x: x - (x - vb.x) * scale,
-        y: y - (y - vb.y) * scale,
-        w: width,
-        h: width / aspect,
-      }),
-      true
+    var a = pointers[ids[0]];
+    var b = pointers[ids[1]];
+    var rect = vp.getBoundingClientRect();
+    pinch = {
+      distance: Math.sqrt(
+        (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)
+      ),
+      midX: (a.x + b.x) / 2 - rect.left,
+      midY: (a.y + b.y) / 2 - rect.top,
+      cx: cx,
+      cy: cy,
+      zoom: zoom,
+    };
+  }
+
+  function pinchUpdate() {
+    if (!pinch) return;
+    var ids = pointerIds();
+    if (ids.length < 2) return;
+    var a = pointers[ids[0]];
+    var b = pointers[ids[1]];
+    var rect = vp.getBoundingClientRect();
+    var midX = (a.x + b.x) / 2 - rect.left;
+    var midY = (a.y + b.y) / 2 - rect.top;
+    var distance = Math.sqrt(
+      (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)
     );
+    if (!pinch.distance || !distance) return;
+    var target = clamp(
+      pinch.zoom + Math.log(distance / pinch.distance) / Math.LN2,
+      MIN_ZOOM,
+      MAX_ZOOM
+    );
+    var startWorld = TILE_PX * Math.pow(2, pinch.zoom);
+    var wx = pinch.cx + (pinch.midX - vpW / 2) / startWorld;
+    var wy = pinch.cy + (pinch.midY - vpH / 2) / startWorld;
+    zoom = target;
+    worldPx = TILE_PX * Math.pow(2, zoom);
+    cx = wx - (midX - vpW / 2) / worldPx;
+    cy = wy - (midY - vpH / 2) / worldPx;
+    clampCenter();
+    requestRender();
+  }
+
+  function onPointerDown(event) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    pointers[event.pointerId] = {
+      x: event.clientX,
+      y: event.clientY,
+      type: event.pointerType,
+    };
+    pointerCount = pointerIds().length;
+    if (pointerCount === 1) {
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        cx: cx,
+        cy: cy,
+        moved: false,
+      };
+      pinch = null;
+    } else if (pointerCount === 2) {
+      drag = null;
+      pinchSetup();
+    }
+  }
+
+  function onPointerMove(event) {
+    var pointer = pointers[event.pointerId];
+    if (!pointer) return;
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+    if (pointerCount >= 2 && pinch) {
+      pinchUpdate();
+      return;
+    }
+    if (!drag || event.pointerId !== drag.id) return;
+    var dx = event.clientX - drag.x;
+    var dy = event.clientY - drag.y;
+    if (!drag.moved && Math.sqrt(dx * dx + dy * dy) < DRAG_SLOP) return;
+    drag.moved = true;
+    hideTip();
+    cx = drag.cx - dx / worldPx;
+    cy = drag.cy - dy / worldPx;
+    clampCenter();
+    requestRender();
+  }
+
+  function onPointerEnd(event) {
+    if (!(event.pointerId in pointers)) return;
+    var moved = drag && drag.id === event.pointerId && drag.moved;
+    delete pointers[event.pointerId];
+    pointerCount = pointerIds().length;
+    if (moved) {
+      suppressClick = true;
+      window.setTimeout(function () {
+        suppressClick = false;
+      }, 60);
+    }
+    if (pointerCount < 2) pinch = null;
+    if (pointerCount === 1) {
+      var id = pointerIds()[0];
+      var rest = pointers[id];
+      drag = {
+        id: id,
+        x: rest.x,
+        y: rest.y,
+        cx: cx,
+        cy: cy,
+        moved: false,
+      };
+    } else if (pointerCount === 0) {
+      drag = null;
+    }
   }
 
   function wireControls() {
-    svg.addEventListener(
+    vp.addEventListener(
       "wheel",
       function (event) {
         event.preventDefault();
-        var at = toSvg(event.clientX, event.clientY);
-        var step = event.deltaMode === 1 ? 0.05 : event.deltaMode === 2 ? 0.5 : 0.0016;
-        var factor = Math.exp(event.deltaY * step);
-        factor = Math.min(1.6, Math.max(0.62, factor));
-        zoomAround(at.x, at.y, factor);
+        var rect = vp.getBoundingClientRect();
+        var step =
+          event.deltaMode === 1 ? 0.05 : event.deltaMode === 2 ? 0.5 : 0.0016;
+        var factor = clamp(Math.exp(-event.deltaY * step), 0.5, 2);
+        zoomAround(event.clientX - rect.left, event.clientY - rect.top, factor);
       },
       { passive: false }
     );
@@ -730,60 +918,18 @@
         var kind = button.getAttribute("data-zoom");
         if (kind === "fit") {
           clearSelection();
-          setBox(cloneBox(fitBox), true);
+          applyFit();
+          requestRender();
         } else {
-          zoomAround(
-            vb.x + vb.w / 2,
-            vb.y + vb.h / 2,
-            kind === "in" ? 0.8 : 1.25
-          );
+          zoomAround(vpW / 2, vpH / 2, kind === "in" ? 2 : 0.5);
         }
       });
     });
 
-    svg.addEventListener("pointerdown", function (event) {
-      if (event.button !== undefined && event.button !== 0) return;
-      if (zoomFactor() <= 1.01) return;
-      drag = {
-        id: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        box: cloneBox(vb),
-        moved: false,
-      };
-    });
-
-    window.addEventListener("pointermove", function (event) {
-      if (!drag || event.pointerId !== drag.id) return;
-      var dx = event.clientX - drag.x;
-      var dy = event.clientY - drag.y;
-      if (!drag.moved && Math.sqrt(dx * dx + dy * dy) < 4) return;
-      drag.moved = true;
-      hideTip();
-      var unit = svgUnitsPerScreenPx();
-      setBox(
-        clampBox({
-          x: drag.box.x - dx * unit,
-          y: drag.box.y - dy * unit,
-          w: drag.box.w,
-          h: drag.box.h,
-        }),
-        false
-      );
-    });
-
-    function endDrag(event) {
-      if (!drag || event.pointerId !== drag.id) return;
-      if (drag.moved) {
-        suppressClick = true;
-        window.setTimeout(function () {
-          suppressClick = false;
-        }, 60);
-      }
-      drag = null;
-    }
-    window.addEventListener("pointerup", endDrag);
-    window.addEventListener("pointercancel", endDrag);
+    vp.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerup", onPointerEnd);
+    window.addEventListener("pointercancel", onPointerEnd);
 
     pinLayer.addEventListener("click", function (event) {
       if (suppressClick) return;
@@ -795,6 +941,7 @@
 
     pinLayer.addEventListener("pointermove", function (event) {
       if (event.pointerType === "touch") return;
+      if (drag && drag.moved) return;
       var group = closestPin(event.target);
       if (group) showTip(group.__pin, event.clientX, event.clientY);
       else hideTip();
@@ -806,10 +953,41 @@
       if (!closestPin(event.target)) clearSelection();
     });
 
-    window.addEventListener("resize", function () {
-      if (!fitBox) return;
-      applySizes();
-      scheduleChrome();
-    });
+    function onResize() {
+      if (!measure()) return;
+      requestRender();
+    }
+    if (window.ResizeObserver) {
+      new window.ResizeObserver(onResize).observe(vp);
+    } else {
+      window.addEventListener("resize", onResize);
+    }
+
+    function onThemeChange(event) {
+      theme = event.matches ? "dark" : "light";
+      resetTiles();
+      requestRender();
+    }
+    if (media) {
+      if (media.addEventListener) media.addEventListener("change", onThemeChange);
+      else if (media.addListener) media.addListener(onThemeChange);
+    }
   }
+
+  function start() {
+    buildPins();
+    fitBox = fitFor(pins);
+    function ready() {
+      if (!measure()) {
+        requestAnimationFrame(ready);
+        return;
+      }
+      applyFit();
+      wireControls();
+      renderAll();
+    }
+    ready();
+  }
+
+  start();
 })();

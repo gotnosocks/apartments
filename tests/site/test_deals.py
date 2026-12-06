@@ -1302,6 +1302,13 @@ def test_map_view_carries_every_filtered_point_and_hides_the_table(client, site_
     assert by_id["15"]["hood"] == "Williamsburg"
     assert by_id["15"]["basis"] == "building, 8 ads"
     assert "nyc-basemap.json" in payload["basemap_url"]
+    assert payload["tile_light"] == (
+        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png"
+    )
+    assert payload["tile_dark"] == (
+        "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png"
+    )
+    assert payload["tile_subdomains"] == ["a", "b", "c", "d"]
 
     # The form keeps Map on Apply, and the table with its pager is gone.
     assert '<input type="hidden" name="view" value="map">' in html
@@ -1309,6 +1316,22 @@ def test_map_view_carries_every_filtered_point_and_hides_the_table(client, site_
     assert 'class="pager"' not in html
     assert "deals-map.js?v=" in html
     assert 'aria-current="page">Map</a>' in html
+    assert '<div class="deals-map-tiles" aria-hidden="true"></div>' in html
+    assert "OpenStreetMap" in html and "carto.com/attributions" in html
+
+
+def test_map_view_allows_carto_tiles_and_the_list_view_does_not(client, site_root):
+    publish(site_root)
+    publish_diagnostics(site_root)
+    map_csp = client.get("/deals?view=map").headers["Content-Security-Policy"]
+    assert "img-src 'self' data:" in map_csp
+    assert "https://a.basemaps.cartocdn.com" in map_csp
+    assert "https://d.basemaps.cartocdn.com" in map_csp
+
+    for path in ("/deals", "/"):
+        csp = client.get(path).headers["Content-Security-Policy"]
+        assert "img-src 'self' data:;" in csp
+        assert "basemaps.cartocdn.com" not in csp
 
 
 def test_map_view_filters_points_and_list_link_drops_only_the_view(client, site_root):
