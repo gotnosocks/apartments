@@ -3,6 +3,8 @@
 import json
 
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 from rentfrontier import api_records, data, descriptions
@@ -260,3 +262,99 @@ def test_main_takes_a_granular_crawl_or_the_records_file(monkeypatch, records_ca
         descriptions.main(
             ["--records", "--granular", "/g", "--dataset", "/d", "--name", "n"]
         )
+
+
+def _reference(records, wanted):
+    """The walk of every record row that `record_descriptions` made before it filtered
+    at the arrow level, for comparison."""
+    latest, active = {}, {}
+    columns = ["listing_id", "collected_at", "snapshot_id", "raw_listing_json"]
+    for r in api_records.captures(records, columns):
+        listing = r["listing_id"]
+        if listing not in wanted:
+            continue
+        key = (r["collected_at"], r["snapshot_id"])
+        raw = r["raw_listing_json"]
+        ad = (json.loads(raw) or {}) if raw else {}
+        entry = (key, ad.get("description"), descriptions.security_deposit(ad))
+        if listing not in latest or key >= latest[listing][0]:
+            latest[listing] = entry
+        if ad.get("status") == "ACTIVE" and (
+            listing not in active or key >= active[listing][0]
+        ):
+            active[listing] = entry
+    rows = {
+        listing: (*active[listing][1:], "last_active")
+        if listing in active
+        else (text, deposit, "latest")
+        for listing, (_, text, deposit) in latest.items()
+    }
+    table = pd.DataFrame.from_dict(
+        rows, orient="index", columns=["description", "deposit", "record"], dtype=object
+    )
+    return table[["description", "record", "deposit"]].astype({"deposit": float})
+
+
+def _multi_group_records(tmp_path):
+    """A records file of one row group per row, with its own ads file, so the filtered
+    reader meets groups with no wanted id."""
+    rows = [
+        (1, 1.0, 1, {"description": "One", "status": "ACTIVE"}),
+        (2, 2.0, 1, {"description": "Two"}),
+        (3, 3.0, 1, {"description": "Three", "status": "ACTIVE"}),
+        (4, 4.0, 1, {"description": "Four", "status": "ACTIVE"}),
+    ]
+    table = pa.table(
+        {
+            "listing_id": pa.array([r[0] for r in rows], pa.int64()),
+            "last_collected_at": [r[1] for r in rows],
+            "response_id": pa.array([r[2] for r in rows], pa.int64()),
+            "raw_listing_json": [json.dumps(r[3]) for r in rows],
+        }
+    )
+    path = tmp_path / "records.parquet"
+    pq.write_table(table, path, row_group_size=1)
+    ads = pa.table(
+        {
+            "listing_id": ["1", "2", "3", "4"],
+            "exclusion_reasons": pa.array([[]] * 4, pa.list_(pa.string())),
+        }
+    )
+    ads_path = tmp_path / "ads.parquet"
+    pq.write_table(ads, ads_path)
+    return {"path": str(path), "ads": {"path": str(ads_path)}}
+
+
+def test_record_descriptions_filters_before_parsing_the_text(tmp_path):
+    records = _multi_group_records(tmp_path)
+    got = descriptions.record_descriptions(records, {"2", "4"})
+    assert got.description.to_dict() == {"2": "Two", "4": "Four"}
+    assert got.record.to_dict() == {"2": "latest", "4": "last_active"}
+    pd.testing.assert_frame_equal(got, _reference(records, {"2", "4"}))
+
+
+def test_record_descriptions_matches_a_full_scan(tmp_path, records_catalog):
+    """One row group of every listing: an id no ad names is skipped as before."""
+    records_catalog(
+        [
+            {
+                "listing_id": 1,
+                "collected_at": 1.0,
+                "record": {"description": "Sunny", "status": "ACTIVE"},
+            },
+            {"listing_id": 1, "collected_at": 2.0, "record": {"description": "Cut"}},
+            {"listing_id": 2, "collected_at": 1.0, "record": {"description": "Two"}},
+            {
+                "listing_id": 3,
+                "collected_at": 1.0,
+                "record": {"description": None, "status": "ACTIVE"},
+            },
+            {"listing_id": 4, "collected_at": 1.0, "record": {"description": "Four"}},
+        ]
+    )
+    records = api_records.records_file()
+    wanted = {"1", "3", "9"}
+    pd.testing.assert_frame_equal(
+        descriptions.record_descriptions(records, wanted),
+        _reference(records, wanted),
+    )
