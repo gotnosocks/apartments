@@ -453,29 +453,17 @@ def create_app(
 
         map_json = None
         if c.view == "map":
-            # The map's street tiles come from CARTO's four tile subdomains, so
-            # whitelist them in img-src for this view only (the review pages do
-            # the same for StreetEasy's photos).
-            g.img_hosts = (
-                "a.basemaps.cartocdn.com",
-                "b.basemaps.cartocdn.com",
-                "c.basemaps.cartocdn.com",
-                "d.basemaps.cartocdn.com",
-            )
+            # The map's street tiles come from OpenStreetMap, so whitelist its
+            # tile host in img-src for this view only (the review pages do the
+            # same for StreetEasy's photos).
+            g.img_hosts = ("tile.openstreetmap.org",)
             map_payload = {
                 "points": deals.map_points(
                     rows, lambda lid: url_for("listing", key=lid)
                 ),
                 "total": len(rows),
                 "basemap_url": static_url("nyc-basemap.json"),
-                "tile_light": (
-                    "https://{s}.basemaps.cartocdn.com/"
-                    "rastertiles/voyager/{z}/{x}/{y}@2x.png"
-                ),
-                "tile_dark": (
-                    "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png"
-                ),
-                "tile_subdomains": ["a", "b", "c", "d"],
+                "tile_url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
             }
             map_json = charts.embed_json(map_payload)
 

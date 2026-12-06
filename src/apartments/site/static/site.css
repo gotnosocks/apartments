@@ -430,6 +430,7 @@ table.deals thead th[title] { text-decoration: underline dotted var(--axis); tex
 .deals-map-tiles {
   position: absolute; inset: 0; overflow: hidden;
   pointer-events: none; z-index: 1;
+  filter: saturate(0.8) brightness(1.03);
 }
 .deals-map-tiles img.map-tile {
   position: absolute; top: 0; left: 0;
@@ -443,6 +444,10 @@ table.deals thead th[title] { text-decoration: underline dotted var(--axis); tex
 .deals-map-svg:active { cursor: grabbing; }
 @media (prefers-color-scheme: dark) {
   .deals-map-vp { background: #161b22; }
+  .deals-map-tiles {
+    filter: invert(0.92) hue-rotate(180deg) saturate(0.75) brightness(0.92)
+      contrast(0.95);
+  }
 }
 
 /* Pins: color says how the ask sits against the model; a ring marks a building

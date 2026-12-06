@@ -1,11 +1,12 @@
-// The Deals map (`/deals?view=map`). It draws CARTO's Voyager (light) and Dark
-// Matter (dark) raster tiles in true Web Mercator (EPSG:3857) under an SVG pin
-// overlay that shares the viewport's pixel grid, so pins keep a constant on-screen
-// size at every zoom. Tiles come from https://{s}.basemaps.cartocdn.com, which the
-// route whitelists in the CSP's img-src only for the map view. Tiles are created
-// with the DOM API and positioned through CSSOM (img.style), never inline style
-// attributes, so the site's strict CSP holds. Without this script the page still
-// carries the map data and the List view link.
+// The Deals map (`/deals?view=map`). It draws OpenStreetMap's standard raster
+// tiles in true Web Mercator (EPSG:3857) under an SVG pin overlay that shares
+// the viewport's pixel grid, so pins keep a constant on-screen size at every
+// zoom. Tiles come from https://tile.openstreetmap.org, which the route
+// whitelists in the CSP's img-src only for the map view; dark mode tints the
+// layer in CSS. Tiles are created with the DOM API and positioned through CSSOM
+// (img.style), never inline style attributes, so the site's strict CSP holds.
+// Without this script the page still carries the map data and the List view
+// link.
 (function () {
   "use strict";
   var SVG = "http://www.w3.org/2000/svg";
@@ -15,9 +16,9 @@
   var HALO_PX = 2.4;
   var HIT_PX = 15;
   var MIN_ZOOM = 10;
-  var MAX_ZOOM = 18.5;
+  var MAX_ZOOM = 19;
   var TILE_MIN = 10;
-  var TILE_MAX = 18;
+  var TILE_MAX = 19;
   var FIT_MIN = 10.5;
   var FIT_MAX = 16.5;
   var FIT_MARGIN = 0.14;
@@ -57,10 +58,6 @@
   var tileZ = 0;
   var currentKeys = null;
   var tileEls = Object.create(null);
-  var media = window.matchMedia
-    ? window.matchMedia("(prefers-color-scheme: dark)")
-    : null;
-  var theme = media && media.matches ? "dark" : "light";
   var pointers = Object.create(null);
   var pointerCount = 0;
   var drag = null;
@@ -299,23 +296,17 @@
 
   // --- Raster tiles --------------------------------------------------------
 
-  function tileUrl(which, z, tx, ty) {
-    var template = which === "dark" ? data.tile_dark : data.tile_light;
+  function tileUrl(z, tx, ty) {
+    var template = data.tile_url;
     if (!template) return "";
-    var hosts =
-      data.tile_subdomains && data.tile_subdomains.length
-        ? data.tile_subdomains
-        : ["a", "b", "c", "d"];
-    var sub = hosts[(tx + ty) % hosts.length];
     return template
-      .replace("{s}", sub)
       .replace("{z}", z)
       .replace("{x}", tx)
       .replace("{y}", ty);
   }
 
   function tileKey(z, tx, ty) {
-    return theme + "/" + z + "/" + tx + "/" + ty;
+    return z + "/" + tx + "/" + ty;
   }
 
   function removeTile(key) {
@@ -325,22 +316,13 @@
     delete tileEls[key];
   }
 
-  function resetTiles() {
-    Object.keys(tileEls).forEach(removeTile);
-    currentKeys = null;
-    tileZ = 0;
-    if (tilesEl) {
-      while (tilesEl.firstChild) tilesEl.removeChild(tilesEl.firstChild);
-    }
-  }
-
   function makeTile(key, z, tx, ty) {
     var img = document.createElement("img");
     img.className = "map-tile";
     img.decoding = "async";
     img.draggable = false;
     img.alt = "";
-    img.__tile = { z: z, tx: tx, ty: ty, theme: theme, loaded: false };
+    img.__tile = { z: z, tx: tx, ty: ty, loaded: false };
     img.addEventListener("load", function () {
       img.__tile.loaded = true;
       if (currentKeys && allTilesReady(currentKeys)) pruneRetained();
@@ -348,7 +330,7 @@
     img.addEventListener("error", function () {
       img.__tile.failed = true;
     });
-    img.src = tileUrl(theme, z, tx, ty);
+    img.src = tileUrl(z, tx, ty);
     tilesEl.appendChild(img);
     tileEls[key] = img;
     return img;
@@ -384,7 +366,7 @@
     Object.keys(tileEls).forEach(function (key) {
       if (currentKeys[key]) return;
       var tile = tileEls[key].__tile;
-      if (tile.theme === theme && tile.z !== tileZ) removeTile(key);
+      if (tile.z !== tileZ) removeTile(key);
     });
   }
 
@@ -416,7 +398,7 @@
     Object.keys(tileEls).forEach(function (name) {
       if (currentKeys[name]) return;
       var tile = tileEls[name].__tile;
-      if (tile.theme === theme && tile.z !== z && !allTilesReady(currentKeys)) {
+      if (tile.z !== z && !allTilesReady(currentKeys)) {
         positionTile(tileEls[name]);
       } else {
         removeTile(name);
@@ -961,16 +943,6 @@
       new window.ResizeObserver(onResize).observe(vp);
     } else {
       window.addEventListener("resize", onResize);
-    }
-
-    function onThemeChange(event) {
-      theme = event.matches ? "dark" : "light";
-      resetTiles();
-      requestRender();
-    }
-    if (media) {
-      if (media.addEventListener) media.addEventListener("change", onThemeChange);
-      else if (media.addListener) media.addListener(onThemeChange);
     }
   }
 
