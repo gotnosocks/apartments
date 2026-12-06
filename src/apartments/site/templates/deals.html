@@ -123,10 +123,15 @@
     <div class="deals-map-vp">
       <div class="deals-map-tiles" aria-hidden="true"></div>
       <svg class="deals-map-svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of matching NYC deals"></svg>
-      <div class="deals-map-hud" role="group" aria-label="Map zoom">
+      <div class="deals-map-hud" role="group" aria-label="Map controls">
         <button type="button" class="map-zoom" data-zoom="in" aria-label="Zoom in">+</button>
         <button type="button" class="map-zoom" data-zoom="out" aria-label="Zoom out">−</button>
         <button type="button" class="map-zoom map-fit" data-zoom="fit" aria-label="Fit all deals">Fit</button>
+        <button type="button" data-map="compass" aria-label="Compass: click to align Manhattan grid or reset North" title="Align Manhattan grid (29°) · Shift+drag or right-drag to rotate"><svg class="map-compass-icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><polygon class="compass-n" points="10,2 13,10 10,8.5 7,10"/><polygon class="compass-s" points="10,18 13,10 10,11.5 7,10"/></svg></button>
+        <div class="deals-map-rot-pair" role="group" aria-label="Rotate map">
+          <button type="button" data-map="rot-ccw" aria-label="Rotate map counterclockwise" title="Rotate counterclockwise ([ or Q)">↺</button>
+          <button type="button" data-map="rot-cw" aria-label="Rotate map clockwise" title="Rotate clockwise (] or E)">↻</button>
+        </div>
         <button type="button" data-map="theme" aria-label="Switch map color theme" aria-pressed="false" title="Toggle dark map">Dark</button>
       </div>
       <p class="deals-map-status" aria-live="polite">Loading map…</p>

@@ -1,12 +1,14 @@
 // The Deals map (`/deals?view=map`). It draws OpenStreetMap's standard raster
 // tiles in true Web Mercator (EPSG:3857) under an SVG pin overlay that shares
 // the viewport's pixel grid, so pins keep a constant on-screen size at every
-// zoom. Tiles come from https://tile.openstreetmap.org, which the route
-// whitelists in the CSP's img-src only for the map view; dark mode tints the
-// layer in CSS. Tiles are created with the DOM API and positioned through CSSOM
-// (img.style), never inline style attributes, so the site's strict CSP holds.
-// Without this script the page still carries the map data and the List view
-// link.
+// zoom. The tiles can be rotated (bearing) while the pins are placed through
+// the same rotated projection, so each pin stays on its building corner and its
+// count stays upright. Tiles come from https://tile.openstreetmap.org, which the
+// route whitelists in the CSP's img-src only for the map view; dark mode tints
+// the layer in CSS. Tiles are created with the DOM API and positioned through
+// CSSOM (img.style), never inline style attributes, so the site's strict CSP
+// holds. Without this script the page still carries the map data and the List
+// view link.
 (function () {
   "use strict";
   var SVG = "http://www.w3.org/2000/svg";
@@ -24,6 +26,10 @@
   var FIT_MARGIN = 0.14;
   var TILE_PX = 256;
   var DRAG_SLOP = 4;
+  var ROTATE_STEP = 15;
+  var MANHATTAN_BEARING = 29;
+  var TWIST_DEADZONE = 4;
+  var TWIST_DEADZONE_RAD = (TWIST_DEADZONE * Math.PI) / 180;
 
   var block = document.getElementById("deals-map-data");
   var svg = document.querySelector(".deals-map-svg");
@@ -55,6 +61,11 @@
   var cy = 0.5;
   var zoom = 12;
   var worldPx = TILE_PX * Math.pow(2, zoom);
+  // Bearing in degrees clockwise from North, in (-180, 180]. 29 lines
+  // Manhattan's avenues straight up.
+  var bearing = 0;
+  var cosB = 1;
+  var sinB = 0;
   var fitBox = null;
   var tileZ = 0;
   var currentKeys = null;
@@ -63,6 +74,10 @@
   var pointerCount = 0;
   var drag = null;
   var pinch = null;
+  var rotate = null;
+  var rightDragMoved = false;
+  var compassButton = null;
+  var compassIcon = null;
 
   if (statusEl) statusEl.textContent = "Loading map…";
 
@@ -78,6 +93,42 @@
 
   function clamp(value, low, high) {
     return Math.min(high, Math.max(low, value));
+  }
+
+  // --- Rotation ------------------------------------------------------------
+  // Bearing is the compass direction shown at the top of the map. The tile
+  // layer turns by -bearing around the viewport center while the SVG overlay
+  // stays upright, and project() applies the same rotation to each pin.
+
+  function normalizeBearing(value) {
+    var turned = value % 360;
+    if (turned > 180) turned -= 360;
+    if (turned <= -180) turned += 360;
+    return turned;
+  }
+
+  function setBearing(value) {
+    var next = normalizeBearing(value);
+    if (next === bearing) return;
+    bearing = next;
+    var rad = (-bearing * Math.PI) / 180;
+    cosB = Math.cos(rad);
+    sinB = Math.sin(rad);
+    if (tilesEl) {
+      tilesEl.style.transform = bearing
+        ? "rotate(" + (-bearing).toFixed(2) + "deg)"
+        : "";
+    }
+    if (compassIcon) {
+      compassIcon.style.transform = "rotate(" + (-bearing).toFixed(1) + "deg)";
+    }
+    if (compassButton) {
+      compassButton.setAttribute(
+        "aria-pressed",
+        Math.abs(bearing) > 0.5 ? "true" : "false"
+      );
+    }
+    updateStatus();
   }
 
   // --- Map theme -----------------------------------------------------------
@@ -173,12 +224,26 @@
     );
   }
 
-  function screenX(mx) {
-    return vpW / 2 + (mx - cx) * worldPx;
+  // Rotate world-normalised Mercator coordinates into viewport pixels around
+  // the viewport center. unproject() is the exact inverse, which keeps the
+  // point under the cursor fixed while zooming and the point under a finger
+  // fixed while pinching.
+  function project(mx, my) {
+    var dx = (mx - cx) * worldPx;
+    var dy = (my - cy) * worldPx;
+    return {
+      x: vpW / 2 + dx * cosB - dy * sinB,
+      y: vpH / 2 + dx * sinB + dy * cosB,
+    };
   }
 
-  function screenY(my) {
-    return vpH / 2 + (my - cy) * worldPx;
+  function unproject(sx, sy) {
+    var ux = sx - vpW / 2;
+    var uy = sy - vpH / 2;
+    return {
+      x: cx + (ux * cosB + uy * sinB) / worldPx,
+      y: cy + (-ux * sinB + uy * cosB) / worldPx,
+    };
   }
 
   // --- Pins ----------------------------------------------------------------
@@ -270,9 +335,10 @@
   }
 
   function pinVisible(pin) {
-    var x = screenX(pin.mx);
-    var y = screenY(pin.my);
-    return x >= -40 && x <= vpW + 40 && y >= -40 && y <= vpH + 40;
+    var pos = project(pin.mx, pin.my);
+    return (
+      pos.x >= -40 && pos.x <= vpW + 40 && pos.y >= -40 && pos.y <= vpH + 40
+    );
   }
 
   function renderPins() {
@@ -288,13 +354,10 @@
         pin.group.removeAttribute("display");
         pin.hidden = false;
       }
+      var pos = project(pin.mx, pin.my);
       pin.group.setAttribute(
         "transform",
-        "translate(" +
-          screenX(pin.mx).toFixed(2) +
-          " " +
-          screenY(pin.my).toFixed(2) +
-          ")"
+        "translate(" + pos.x.toFixed(2) + " " + pos.y.toFixed(2) + ")"
       );
     });
   }
@@ -364,7 +427,12 @@
     if (!fitBox) return;
     cx = (fitBox.x0 + fitBox.x1) / 2;
     cy = (fitBox.y0 + fitBox.y1) / 2;
-    zoom = fitZoom(fitBox.x1 - fitBox.x0, fitBox.y1 - fitBox.y0);
+    // A rotated box needs its rotated bounding extents to fit in the viewport.
+    var width = fitBox.x1 - fitBox.x0;
+    var height = fitBox.y1 - fitBox.y0;
+    var fitWidth = width * Math.abs(cosB) + height * Math.abs(sinB);
+    var fitHeight = width * Math.abs(sinB) + height * Math.abs(cosB);
+    zoom = fitZoom(fitWidth, fitHeight);
     clampCenter();
     worldPx = TILE_PX * Math.pow(2, zoom);
   }
@@ -459,8 +527,11 @@
     var z = clamp(Math.round(zoom), TILE_MIN, TILE_MAX);
     tileZ = z;
     var count = Math.pow(2, z);
-    var halfW = vpW / 2;
-    var halfH = vpH / 2;
+    // The viewport turns with the tile layer, so ask for the axis-aligned
+    // bounding box of that turn in unrotated layer pixels. Its corners are
+    // always covered, which keeps every rotated corner full of tile.
+    var halfW = (vpW * Math.abs(cosB) + vpH * Math.abs(sinB)) / 2;
+    var halfH = (vpW * Math.abs(sinB) + vpH * Math.abs(cosB)) / 2;
     var mxMin = cx - halfW / worldPx;
     var mxMax = cx + halfW / worldPx;
     var myMin = cy - halfH / worldPx;
@@ -526,7 +597,11 @@
         data.total.toLocaleString("en-US") +
         " deals";
     }
-    statusEl.textContent = text + " · z" + Math.round(zoom);
+    text += " · z" + Math.round(zoom);
+    if (Math.abs(bearing) >= 1) {
+      text += " · " + Math.round(bearing) + "°";
+    }
+    statusEl.textContent = text;
   }
 
   // --- Detail panel --------------------------------------------------------
@@ -825,16 +900,23 @@
     return true;
   }
 
+  function anchorAt(anchor, sx, sy) {
+    // Put a world point back under a viewport pixel for the current bearing,
+    // zoom and center constraints.
+    var ux = sx - vpW / 2;
+    var uy = sy - vpH / 2;
+    cx = anchor.x - (ux * cosB + uy * sinB) / worldPx;
+    cy = anchor.y - (-ux * sinB + uy * cosB) / worldPx;
+    clampCenter();
+  }
+
   function zoomAround(px, py, factor) {
     var target = clamp(zoom + Math.log(factor) / Math.LN2, MIN_ZOOM, MAX_ZOOM);
     if (target === zoom) return;
-    var wx = cx + (px - vpW / 2) / worldPx;
-    var wy = cy + (py - vpH / 2) / worldPx;
+    var anchor = unproject(px, py);
     zoom = target;
     worldPx = TILE_PX * Math.pow(2, zoom);
-    cx = wx - (px - vpW / 2) / worldPx;
-    cy = wy - (py - vpH / 2) / worldPx;
-    clampCenter();
+    anchorAt(anchor, px, py);
     requestRender();
   }
 
@@ -851,16 +933,27 @@
     var a = pointers[ids[0]];
     var b = pointers[ids[1]];
     var rect = vp.getBoundingClientRect();
+    var midX = (a.x + b.x) / 2 - rect.left;
+    var midY = (a.y + b.y) / 2 - rect.top;
     pinch = {
       distance: Math.sqrt(
         (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)
       ),
-      midX: (a.x + b.x) / 2 - rect.left,
-      midY: (a.y + b.y) / 2 - rect.top,
-      cx: cx,
-      cy: cy,
+      angle: Math.atan2(b.y - a.y, b.x - a.x),
+      prevAngle: Math.atan2(b.y - a.y, b.x - a.x),
+      bearing: bearing,
+      anchor: unproject(midX, midY),
       zoom: zoom,
+      pending: 0,
+      twist: false,
     };
+  }
+
+  function normalizeAngle(radians) {
+    var turned = radians % (Math.PI * 2);
+    if (turned > Math.PI) turned -= Math.PI * 2;
+    if (turned <= -Math.PI) turned += Math.PI * 2;
+    return turned;
   }
 
   function pinchUpdate() {
@@ -876,24 +969,53 @@
       (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)
     );
     if (!pinch.distance || !distance) return;
+    // Twist the map only after the fingers have turned past a small deadzone,
+    // so a plain pinch does not wobble it. Accumulate per-event turns so the
+    // rotation follows the fingers smoothly and back again.
+    var angle = Math.atan2(b.y - a.y, b.x - a.x);
+    var turned = normalizeAngle(angle - pinch.prevAngle);
+    pinch.prevAngle = angle;
+    var rotateBy = 0;
+    if (!pinch.twist) {
+      pinch.pending += turned;
+      if (Math.abs(pinch.pending) > TWIST_DEADZONE_RAD) {
+        pinch.twist = true;
+        rotateBy =
+          pinch.pending -
+          (pinch.pending > 0 ? TWIST_DEADZONE_RAD : -TWIST_DEADZONE_RAD);
+      }
+    } else {
+      rotateBy = turned;
+    }
+    if (rotateBy) {
+      setBearing(bearing + (rotateBy * 180) / Math.PI);
+    }
     var target = clamp(
       pinch.zoom + Math.log(distance / pinch.distance) / Math.LN2,
       MIN_ZOOM,
       MAX_ZOOM
     );
-    var startWorld = TILE_PX * Math.pow(2, pinch.zoom);
-    var wx = pinch.cx + (pinch.midX - vpW / 2) / startWorld;
-    var wy = pinch.cy + (pinch.midY - vpH / 2) / startWorld;
     zoom = target;
     worldPx = TILE_PX * Math.pow(2, zoom);
-    cx = wx - (midX - vpW / 2) / worldPx;
-    cy = wy - (midY - vpH / 2) / worldPx;
-    clampCenter();
+    anchorAt(pinch.anchor, midX, midY);
     requestRender();
   }
 
   function onPointerDown(event) {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (event.pointerType === "mouse") {
+      if (event.button === 2 || (event.button === 0 && event.shiftKey)) {
+        rotate = {
+          id: event.pointerId,
+          x: event.clientX,
+          bearing: bearing,
+          button: event.button,
+          moved: false,
+        };
+        drag = null;
+        return;
+      }
+      if (event.button !== 0) return;
+    }
     pointers[event.pointerId] = {
       x: event.clientX,
       y: event.clientY,
@@ -917,6 +1039,16 @@
   }
 
   function onPointerMove(event) {
+    if (rotate && event.pointerId === rotate.id) {
+      var rdx = event.clientX - rotate.x;
+      if (!rotate.moved && Math.abs(rdx) < DRAG_SLOP) return;
+      rotate.moved = true;
+      if (rotate.button === 2) rightDragMoved = true;
+      hideTip();
+      setBearing(rotate.bearing + rdx * 0.4);
+      requestRender();
+      return;
+    }
     var pointer = pointers[event.pointerId];
     if (!pointer) return;
     pointer.x = event.clientX;
@@ -931,13 +1063,30 @@
     if (!drag.moved && Math.sqrt(dx * dx + dy * dy) < DRAG_SLOP) return;
     drag.moved = true;
     hideTip();
-    cx = drag.cx - dx / worldPx;
-    cy = drag.cy - dy / worldPx;
+    // Drag the map under the pointer: move the center by the drag delta taken
+    // back through the rotation.
+    cx = drag.cx - (dx * cosB + dy * sinB) / worldPx;
+    cy = drag.cy - (-dx * sinB + dy * cosB) / worldPx;
     clampCenter();
     requestRender();
   }
 
   function onPointerEnd(event) {
+    if (rotate && event.pointerId === rotate.id) {
+      if (rotate.moved) {
+        suppressClick = true;
+        window.setTimeout(function () {
+          suppressClick = false;
+        }, 60);
+      }
+      if (rotate.button === 2 && rotate.moved) {
+        window.setTimeout(function () {
+          rightDragMoved = false;
+        }, 500);
+      }
+      rotate = null;
+      return;
+    }
     if (!(event.pointerId in pointers)) return;
     var moved = drag && drag.id === event.pointerId && drag.moved;
     delete pointers[event.pointerId];
@@ -990,6 +1139,60 @@
           zoomAround(vpW / 2, vpH / 2, kind === "in" ? 2 : 0.5);
         }
       });
+    });
+
+    compassButton = vp.querySelector('[data-map="compass"]');
+    compassIcon = vp.querySelector(".map-compass-icon");
+    if (compassButton) {
+      compassButton.addEventListener("click", function () {
+        // North up first, then the Manhattan grid, so one button does both.
+        setBearing(Math.abs(bearing) > 0.5 ? 0 : MANHATTAN_BEARING);
+        requestRender();
+      });
+    }
+    [
+      ["rot-ccw", -ROTATE_STEP],
+      ["rot-cw", ROTATE_STEP],
+    ].forEach(function (pair) {
+      var button = vp.querySelector('[data-map="' + pair[0] + '"]');
+      if (!button) return;
+      button.addEventListener("click", function () {
+        setBearing(bearing + pair[1]);
+        requestRender();
+      });
+    });
+
+    vp.addEventListener("contextmenu", function (event) {
+      // A right-button drag rotates; a plain right-click still opens the menu.
+      if (rightDragMoved) {
+        event.preventDefault();
+        rightDragMoved = false;
+      }
+    });
+
+    function isTypingTarget(target) {
+      if (!target) return false;
+      var tag = target.tagName ? target.tagName.toLowerCase() : "";
+      if (tag === "input" || tag === "select" || tag === "textarea") return true;
+      return target.isContentEditable === true;
+    }
+
+    window.addEventListener("keydown", function (event) {
+      if (event.defaultPrevented) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (isTypingTarget(event.target)) return;
+      var key = event.key;
+      if (key === "[" || key === "q" || key === "Q") {
+        setBearing(bearing - ROTATE_STEP);
+      } else if (key === "]" || key === "e" || key === "E") {
+        setBearing(bearing + ROTATE_STEP);
+      } else if (key === "n" || key === "N") {
+        setBearing(0);
+      } else {
+        return;
+      }
+      event.preventDefault();
+      requestRender();
     });
 
     vp.addEventListener("pointerdown", onPointerDown);

@@ -1329,6 +1329,37 @@ def test_map_view_has_a_light_dark_theme_toggle(client, site_root):
     assert '"nyc-rents-map-theme"' in script
 
 
+def test_map_view_has_compass_and_rotation_controls(client, site_root):
+    publish(site_root)
+    publish_diagnostics(site_root)
+    html = client.get("/deals?view=map").get_data(as_text=True)
+    assert 'data-map="compass"' in html
+    assert 'data-map="rot-ccw"' in html
+    assert 'data-map="rot-cw"' in html
+    assert 'class="deals-map-rot-pair"' in html
+    assert 'class="map-compass-icon"' in html
+    assert 'aria-label="Rotate map counterclockwise"' in html
+    assert 'aria-label="Rotate map clockwise"' in html
+    # The controls never carry inline style attributes under the strict CSP.
+    hud = re.search(
+        r'<div class="deals-map-hud".*?<p class="deals-map-status"', html, re.S
+    )
+    assert hud is not None and "style=" not in hud.group(0)
+    # The list view has no map, so no rotation controls either.
+    assert 'data-map="compass"' not in client.get("/deals").get_data(as_text=True)
+
+
+def test_map_script_rotates_tiles_and_pins_through_one_projection():
+    script = (Path(deals.__file__).parent / "static" / "deals-map.js").read_text()
+    assert "function project(" in script
+    assert "function unproject(" in script
+    assert "function normalizeBearing(" in script
+    assert '"rotate(" + (-bearing).toFixed(2) + "deg)' in script
+    assert "Math.abs(cosB)" in script and "Math.abs(sinB)" in script
+    assert "MANHATTAN_BEARING = 29" in script
+    assert "TWIST_DEADZONE" in script
+
+
 def test_map_view_allows_osm_tiles_and_the_list_view_does_not(client, site_root):
     publish(site_root)
     publish_diagnostics(site_root)
