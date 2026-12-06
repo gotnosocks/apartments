@@ -1,0 +1,15 @@
+[Unit]
+Description=Refresh the Deals page from the newest pipeline build (ops/deals-daily)
+
+[Service]
+Type=oneshot
+# Follow master first, so the script and the runtime it freezes are master's.
+ExecStartPre=-/data1/apartments/serve/master/ops/serve-master-sync
+ExecStart=/data1/apartments/serve/master/ops/deals-daily
+# A daily refresh reads the newest build, the base fit's posterior and today.parquet and
+# re-scores every continuing ad exactly; it peaked at 3.5 GiB, so the cap is 5G.
+MemoryMax=5G
+MemorySwapMax=0
+Nice=15
+Slice=apartments-light.slice
+TimeoutStartSec=30m

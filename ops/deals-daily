@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Refresh the Deals page from the newest pipeline build, every morning.
+#
+#   ops/deals-daily [PUBLISH ARGS...]
+#
+# The weekly fit publishes the Deals table with a full score of the market's ads
+# (`ops/deals-refresh`). This script keeps that table current between fits: it reads the newest
+# pipeline build and re-scores its open ads with the same gate-passing fit
+# (`rentfrontier.drift_deals_daily`), so a morning price cut, a rented ad or a new listing in a
+# known apartment reaches the page the same day. An apartment the fit never saw is counted in
+# `meta.json` rather than guessed.
+#
+# It holds `/data1/apartments/tmp/deals-daily.lock` for the whole run, so two triggers cannot
+# swap the folder against each other. If the pipeline build or the registry extension is
+# running, it waits for them for up to DEALS_DAILY_WAIT seconds (default 1800): a build appends
+# its catalog line only when it finishes, so waiting catches the freshest complete build.
+#
+# The service runs it from /data1/apartments/serve/master after `serve-master-sync`, and it
+# uses that checkout's frontier code. Without the frozen Python it falls back to `uv run
+# --locked` in the same checkout.
+set -euo pipefail
+
+data=${APARTMENTS_ROOT:-/data1/apartments}
+wait=${DEALS_DAILY_WAIT:-1800}
+lock=$data/tmp/deals-daily.lock
+catalog=$data/pipeline/datasets/catalog.ndjson
+site=$data/site
+runs=$data/frontier/runs
+
+log() { echo "$(date -Is) deals-daily: $*"; }
+
+mkdir -p "$(dirname "$lock")"
+exec 9>>"$lock"
+# A second trigger that finds this one running has nothing to add: exit cleanly.
+flock -n 9 || { log "another run holds $lock"; exit 0; }
+
+if command -v systemctl >/dev/null 2>&1; then
+    deadline=$((SECONDS + wait))
+    while ((SECONDS < deadline)); do
+        busy=0
+        for unit in apartments-pipeline-build.service apartments-registry-extend.service; do
+            if systemctl --user is-active --quiet "$unit"; then busy=1; fi
+        done
+        ((busy)) || break
+        log "waiting for the pipeline build or registry extension to finish"
+        sleep 30
+    done
+fi
+
+registry=$(ls -t "$data"/external/registry/*-extend*/registry.parquet 2>/dev/null | head -1)
+[[ -n $registry ]] || { log "no registry/*-extend*/registry.parquet" >&2; exit 1; }
+[[ -e $catalog ]] || { log "no pipeline catalog at $catalog" >&2; exit 1; }
+
+here=$(cd "$(dirname "$0")/.." && pwd)
+checkout=${DEALS_DAILY_CHECKOUT:-$here}
+py=$data/venvs/serve-frontier/bin/python
+common=(publish --site-root "$site" --pipeline-catalog "$catalog" \
+    --registry "$registry" --runs-dir "$runs")
+
+log "publishing with $registry"
+if [[ -x $py ]]; then
+    PYTHONPATH=$checkout/frontier/src exec "$py" -m rentfrontier.drift_deals_daily "${common[@]}" "$@"
+fi
+log "no $py; falling back to uv run --locked"
+uv=$(command -v uv || echo /home/ben/.local/bin/uv)
+cd "$checkout/frontier"
+PYTHONPATH=src exec "$uv" run --locked -q python -m rentfrontier.drift_deals_daily \
+    "${common[@]}" "$@"

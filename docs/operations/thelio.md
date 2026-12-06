@@ -159,10 +159,15 @@ The rents site is served on port 8600 (tailnet and loopback) and on port 8500 (t
 research dashboard's address) by `ops/systemd/apartments-site.service`, deployed with
 `ops/site-deploy.sh`; see [the site doc](../site.md).
 
-`ops/systemd/apartments-streeteasy-topup.timer` runs `ops/streeteasy-collect topup` every
-Friday at 05:35 New York time. It reads each region's current StreetEasy ads through the
-GraphQL API into the archive `/data1/apartments/archive/crawls/api`, and its export starts the
-pipeline build the site reads; see [the collection note](../data/graphql-collection.md).
+`ops/systemd/apartments-streeteasy-topup.timer` runs `ops/streeteasy-collect topup` every day
+at 05:35 New York time. It reads each region's current StreetEasy ads through the GraphQL API
+into the archive `/data1/apartments/archive/crawls/api`, and its export starts the pipeline
+build the site reads; see [the collection note](../data/graphql-collection.md).
+
+`ops/systemd/apartments-deals-daily.timer` runs `ops/deals-daily` at 06:15 New York time. It
+re-scores the newest build's open ads with the published gate-passing fit and swaps the Deals
+files in last, so the page's asks, cautions and pet policies are a morning old rather than a
+week old; see [the daily refresh note](../model/daily-deals.md).
 
 `ops/systemd/apartments-streeteasy-backup.timer` runs `ops/streeteasy-backup` at 09:00 New York
 time. It copies the API archive's database and files to `/data2/apartments-backup/streeteasy-api`
