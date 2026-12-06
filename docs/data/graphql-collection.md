@@ -463,10 +463,12 @@ ops/streeteasy-collect topup
   backfill stopped by a failed region exits before the export, and the next invocation exports
   its replies.
 
-`ops/systemd/apartments-streeteasy-topup.timer` runs `topup` every Friday at 05:35 New York
-time from the master checkout, in the light slice with 2 GB of memory. Ben asked on Oct 15 for
-a weekly top-up in place of a daily one. The service and timer go into `~/.config/systemd/user`
-as links into the master checkout, and only the timer is enabled:
+`ops/systemd/apartments-streeteasy-topup.timer` runs `topup` every day at 05:35 New York time
+from the master checkout, in the light slice with 2 GB of memory. The daily build feeds
+`ops/deals-daily` at 06:15, which refreshes the Deals page from the newest build
+([the daily refresh note](../model/daily-deals.md)); a reader who needs the old weekly cadence
+can stop the timer. The service and timer go into `~/.config/systemd/user` as links into the
+master checkout, and only the timer is enabled:
 
 ```sh
 ln -s /data1/apartments/serve/master/ops/systemd/apartments-streeteasy-topup.{service,timer} ~/.config/systemd/user/
