@@ -41,6 +41,7 @@ from markupsafe import Markup, escape
 from . import boroughs, facts, tags
 
 DEFAULT_SORT = "cautious"
+VIEWS = ("list", "map")
 SORTS: dict[str, str] = {
     "cautious": "Largest cautious saving",
     "score": "Lowest ask in the model's range",
@@ -150,6 +151,7 @@ class Choice:
     peers: bool = False
     sort: str = DEFAULT_SORT
     page: int = 1
+    view: str = "list"
     # Query values that `choice` could not use, in words for the page.
     ignored: list[str] = dataclasses.field(default_factory=list)
 
@@ -169,6 +171,7 @@ class Choice:
             "peers": "1" if self.peers else None,
             "sort": None if self.sort == DEFAULT_SORT else self.sort,
             "page": self.page if self.page > 1 else None,
+            "view": "map" if self.view == "map" else None,
         }
         if "sort" in changes and "page" not in changes:
             changes["page"] = None
@@ -254,6 +257,11 @@ def _number(value) -> float | None:
     except (TypeError, ValueError):
         return None
     return num if math.isfinite(num) else None
+
+
+def _finite(value) -> float | None:
+    """A finite number, or `None`; a boolean is not a number."""
+    return _number(value)
 
 
 def _pos_number(value) -> float | None:
@@ -594,6 +602,8 @@ def load_rows(
                 "ask": ask,
                 "below_share": share,
                 "model_median": mid,
+                "latitude": _finite(raw.get("latitude")),
+                "longitude": _finite(raw.get("longitude")),
                 "model_lo95": bounds["lo95"],
                 "model_lo80": bounds["lo80"],
                 "model_lo50": bounds["lo50"],
@@ -796,6 +806,10 @@ def choice(args) -> Choice:
     if pets and pets not in PETS:
         ignored.append(f'pets "{pets[:40]}" (not a pet filter this page has)')
         pets = None
+    view = str(args.get("view") or "").strip()
+    if view and view not in VIEWS:
+        ignored.append(f'view "{view[:40]}" (the choices are list or map)')
+        view = "list"
     return Choice(
         hood=hood,
         beds=beds,
@@ -810,6 +824,7 @@ def choice(args) -> Choice:
         peers=args.get("peers") == "1",
         sort=sort if sort in SORTS else DEFAULT_SORT,
         page=parsed("page", "page", _pos_int, "not a page number") or 1,
+        view=view or "list",
         ignored=ignored,
     )
 
@@ -951,6 +966,60 @@ def choose(rows: list[dict], c: Choice | None = None, **overrides) -> list[dict]
             )
         )
     return out
+
+
+def map_points(rows: list[dict], url_for_listing) -> list[dict]:
+    """The compact map payload for `rows`, which are already filtered and ordered.
+
+    Every row with a valid latitude and longitude becomes one JSON-ready dict holding
+    only what the map draws: the pin's rank in the current order, the address and
+    layout, the model's figures and the ad's links. `url_for_listing(listing_id)` gives
+    the internal listing page. Rounding keeps even a few thousand points compact.
+    """
+
+    def number(value, digits=0):
+        return (
+            None if value is None else round(value, digits) if digits else round(value)
+        )
+
+    points: list[dict] = []
+    for rank, row in enumerate(rows, start=1):
+        lat = row.get("latitude")
+        lon = row.get("longitude")
+        if lat is None or lon is None:
+            continue
+        if not (math.isfinite(lat) and math.isfinite(lon)):
+            continue
+        listing_id = row.get("listing_id")
+        points.append(
+            {
+                "id": listing_id,
+                "lat": round(lat, 5),
+                "lon": round(lon, 5),
+                "rank": rank,
+                "addr": row.get("address") or row.get("building") or "",
+                "unit": row.get("unit") or "",
+                "hood": row.get("hood_label") or "",
+                "beds": row.get("bedrooms"),
+                "baths": row.get("baths"),
+                "sqft": row.get("square_feet"),
+                "floor": row.get("floor"),
+                "pet": row.get("pet_label"),
+                "ask": number(row.get("ask")),
+                "mid": number(row.get("model_median")),
+                "lo80": number(row.get("model_lo80")),
+                "hi80": number(row.get("model_hi80")),
+                "cs_usd": number(row.get("cautious_usd")),
+                "gap_pct": number(row.get("gap_pct"), 1),
+                "below": number(row.get("below_share"), 4),
+                "dom": number(row.get("days_on_market")),
+                "basis": row.get("basis_badge"),
+                "cautions": [chip["label"] for chip in row.get("caution_chips") or []],
+                "href": url_for_listing(listing_id) if listing_id else None,
+                "se": row.get("url"),
+            }
+        )
+    return points
 
 
 def hidden_counts(

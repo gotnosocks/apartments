@@ -28,6 +28,16 @@
   --warn: #8a5a00;
   --warn-bg: #fff4d6;
   --focus: #2a78d6;
+  --map-water: #dfeaf3;
+  --map-land: #f3f2ec;
+  --map-park: #d7e8c9;
+  --map-street: #c7c6bd;
+  --map-coast: #aebfcb;
+  --map-subway: #4b5563;
+  --map-subway-label: #374151;
+  --pin-strong: #15803d;
+  --pin-below: #0969da;
+  --pin-mid: #64748b;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -56,6 +66,16 @@
     --warn: #fab219;
     --warn-bg: #33270a;
     --focus: #86b6ef;
+    --map-water: #0f1a24;
+    --map-land: #1d1d1b;
+    --map-park: #18321b;
+    --map-street: #3a3a36;
+    --map-coast: #334150;
+    --map-subway: #9aa4b2;
+    --map-subway-label: #c3cbd6;
+    --pin-strong: #3fb950;
+    --pin-below: #58a6ff;
+    --pin-mid: #8b949e;
   }
 }
 
@@ -376,6 +396,164 @@ table.deals thead th[title] { text-decoration: underline dotted var(--axis); tex
 .basis-badge.basis-unit { color: var(--good); background: var(--good-bg); }
 .basis-badge.basis-building { color: var(--ink); background: var(--neutral-bg); }
 .basis-badge.basis-area { color: var(--ink-2); background: var(--neutral-bg); border: 1px dashed currentColor; }
+
+/* === Deals view switch and map (/deals?view=map) === */
+.view-switch {
+  display: inline-flex; align-items: stretch; align-self: center;
+  border: 1px solid var(--axis); border-radius: 6px; overflow: hidden;
+  background: var(--surface);
+}
+.view-switch a {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0.28rem 0.9rem; font-size: 0.9rem; font-weight: 600;
+  color: var(--ink-2); text-decoration: none; border-bottom: 0;
+}
+.view-switch a + a { border-left: 1px solid var(--axis); }
+.view-switch a:hover { color: var(--ink); background: var(--neutral-bg); }
+.view-switch a.is-active,
+.view-switch a[aria-current="page"] { background: var(--accent); color: #fff; }
+
+.deals-map-section { margin: 1rem 0; }
+.deals-map-layout {
+  display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(17rem, 1fr);
+  gap: 1rem; align-items: start;
+}
+.deals-map-vp {
+  position: relative; overflow: hidden; margin: 0;
+  background: var(--map-water);
+  border: 1px solid var(--border); border-radius: 8px;
+  aspect-ratio: 820 / 815.1;
+  /* A thumb can scroll the page while the map sits at its default fit. */
+  touch-action: pan-y;
+}
+.deals-map-vp.map-zoomed { touch-action: none; }
+.deals-map-svg { display: block; width: 100%; height: 100%; cursor: grab; }
+.deals-map-svg:active { cursor: grabbing; }
+.deals-map-svg .map-land {
+  fill: var(--map-land); stroke: var(--map-coast); stroke-width: 1;
+  stroke-linejoin: round;
+}
+.deals-map-svg .map-park { fill: var(--map-park); stroke: none; }
+.deals-map-svg .map-street {
+  fill: none; stroke: var(--map-street); stroke-width: 1.1;
+  stroke-linecap: round; pointer-events: none;
+}
+.deals-map-svg .map-land,
+.deals-map-svg .map-park { pointer-events: none; }
+.deals-map-streets.is-hidden,
+.map-street.is-hidden,
+.map-subways.is-hidden { display: none; }
+.map-subway-dot { fill: var(--map-subway); stroke: var(--map-water); stroke-width: 1; }
+.map-subway-label {
+  fill: var(--map-subway-label); font-weight: 600; pointer-events: none;
+  paint-order: stroke; stroke: var(--map-water); stroke-width: 2;
+  stroke-linejoin: round;
+}
+.map-subway-label.is-hidden { display: none; }
+
+/* Pins: color says how the ask sits against the model; a ring marks a building
+   with more than one deal, and the best deal paints on top. */
+.map-pin { cursor: pointer; }
+.map-pin .pin-hit { fill: transparent; stroke: none; }
+.map-pin .pin-body { stroke: var(--surface); stroke-width: 1.4; }
+.map-pin.pin-strong .pin-body { fill: var(--pin-strong); }
+.map-pin.pin-below .pin-body { fill: var(--pin-below); }
+.map-pin.pin-mid .pin-body { fill: var(--pin-mid); }
+.map-pin.pin-strong { color: var(--pin-strong); }
+.map-pin.pin-below { color: var(--pin-below); }
+.map-pin.pin-mid { color: var(--pin-mid); }
+.map-pin .pin-halo {
+  fill: none; stroke: currentColor; stroke-opacity: 0.75; pointer-events: none;
+}
+.map-pin .pin-count {
+  fill: #fff; font-weight: 700; pointer-events: none;
+}
+.map-pin.pin-selected .pin-body { stroke: var(--ink); stroke-width: 2.6; }
+.map-pin.pin-selected .pin-halo {
+  stroke: var(--ink); stroke-opacity: 1; stroke-width: 2.2;
+}
+
+.deals-map-hud {
+  position: absolute; top: 0.5rem; right: 0.5rem; z-index: 4;
+  display: flex; flex-direction: column; gap: 0.3rem;
+}
+.deals-map-hud button {
+  min-width: 2.1rem; min-height: 2.1rem; padding: 0 0.5rem;
+  font-size: 1rem; line-height: 1; border-radius: 6px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--axis);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.deals-map-hud button:hover { background: var(--neutral-bg); filter: none; }
+.deals-map-hud .map-fit { font-size: 0.8rem; font-weight: 600; }
+
+.deals-map-legend {
+  position: absolute; top: 0.5rem; left: 0.5rem; z-index: 3;
+  margin: 0; padding: 0.35rem 0.55rem; list-style: none;
+  display: flex; flex-direction: column; gap: 0.15rem;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; font-size: 0.74rem; color: var(--ink-2);
+}
+.deals-map-legend li { display: flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.deals-map-legend .key-dot { flex: none; }
+.key-dot.pin-strong { background: var(--pin-strong); }
+.key-dot.pin-below { background: var(--pin-below); }
+.key-dot.pin-mid { background: var(--pin-mid); }
+
+.deals-map-status {
+  position: absolute; left: 0.5rem; bottom: 0.5rem; z-index: 3;
+  margin: 0; padding: 0.2rem 0.6rem; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--ink-2); font-size: 0.78rem; font-variant-numeric: tabular-nums;
+}
+
+.deals-map-tip {
+  position: absolute; z-index: 6; pointer-events: none;
+  min-width: 8rem; max-width: min(16rem, 70%);
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--border); border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+  padding: 0.35rem 0.55rem; font-size: 0.8rem;
+}
+.deals-map-tip .tip-title { color: var(--ink-2); margin-bottom: 0.1rem; }
+.deals-map-tip .tip-line { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.deals-map-detail {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 0.85rem 0.95rem;
+  max-height: min(44rem, 78vh); overflow-y: auto;
+}
+.deals-map-detail .deals-map-hint { margin-top: 0; }
+.deals-map-detail-head { margin: 0 0 0.55rem; font-size: 1rem; }
+.deals-map-top { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.deals-map-top li { font-size: 0.9rem; }
+.map-summary-detail { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.deals-map-card {
+  border-top: 1px solid var(--grid); padding: 0.65rem 0 0.55rem;
+}
+.deals-map-card:first-of-type { border-top: 0; padding-top: 0; }
+.map-card-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 0.6rem; }
+.map-card-title { margin: 0; font-size: 0.98rem; }
+.map-card-title a { color: var(--ink); text-decoration: none; }
+.map-card-title a:hover { text-decoration: underline; }
+.map-card-where { margin: 0.1rem 0 0; color: var(--muted); font-size: 0.82rem; }
+.map-card-ask { margin: 0.35rem 0 0.1rem; font-size: 1.25rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.map-card-ask span { font-size: 0.78rem; font-weight: 400; color: var(--muted); }
+.map-card-line { margin: 0.12rem 0; font-size: 0.85rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.map-saving.is-good { color: var(--good); font-weight: 600; }
+.map-card-chips { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.35rem 0 0.15rem; }
+.map-card-links { display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 0.35rem 0 0; font-size: 0.85rem; }
+
+@media (max-width: 820px) {
+  .deals-map-layout { grid-template-columns: 1fr; }
+  .deals-map-detail { max-height: none; }
+}
+@media (max-width: 640px) {
+  .view-switch a { min-height: 44px; padding: 0 1rem; }
+  .deals-map-hud button { min-height: 44px; min-width: 44px; }
+  .deals-map-legend { font-size: 0.7rem; padding: 0.3rem 0.45rem; }
+  .deals-map-detail { padding: 0.75rem; }
+  .deals-map-top li { font-size: 0.95rem; }
+}
 
 details.deals-backtest { margin: 1.2rem 0 0.8rem; }
 details.deals-backtest > summary { cursor: pointer; font-weight: 600; color: var(--link); }

@@ -24,6 +24,8 @@ ROWS = [
         "address": "10 West 9th Street",
         "unit": "4B",
         "neighbourhood": "west-village",
+        "latitude": 40.734,
+        "longitude": -73.999,
         "bedrooms": 1.0,
         "full_baths": 1.0,
         "half_baths": 0.0,
@@ -51,6 +53,8 @@ ROWS = [
         "building": "b-2",
         "unit": "",
         "neighbourhood": "Harlem",
+        "latitude": 40.804,
+        "longitude": -73.945,
         "bedrooms": 4.0,
         "full_baths": 2.0,
         "half_baths": 0.0,
@@ -73,6 +77,8 @@ ROWS = [
         "address": "200 Eighth Avenue",
         "unit": "2F",
         "neighbourhood": "chelsea",
+        "latitude": 40.746,
+        "longitude": -74.001,
         "bedrooms": 0.0,
         "full_baths": 1.0,
         "half_baths": 0.0,
@@ -96,6 +102,8 @@ ROWS = [
         "address": "88 Wythe Avenue",
         "unit": "6A",
         "neighbourhood": "Williamsburg",
+        "latitude": 40.718,
+        "longitude": -73.958,
         "bedrooms": 2.0,
         "full_baths": 1.0,
         "half_baths": 1.0,
@@ -118,6 +126,8 @@ ROWS = [
         "address": "1259 Jefferson Avenue",
         "unit": "1A",
         "neighbourhood": "Bushwick",
+        "latitude": 40.700,
+        "longitude": -73.930,
         "bedrooms": 3.0,
         "full_baths": 2.0,
         "half_baths": 0.0,
@@ -140,6 +150,8 @@ ROWS = [
         "address": "55 Bedford Street",
         "unit": "3R",
         "neighbourhood": "west-village",
+        "latitude": 40.730,
+        "longitude": -74.003,
         "bedrooms": 1.0,
         "full_baths": 1.0,
         "half_baths": 0.0,
@@ -1255,3 +1267,122 @@ def test_pet_labels_show_on_rows_when_diagnostics_state_a_policy(client, site_ro
         0
     ]
     assert "no pets" in shown_table
+
+
+def map_data(html: str) -> dict:
+    match = re.search(
+        r'<script type="application/json" id="deals-map-data">(.*?)</script>',
+        html,
+        re.S,
+    )
+    assert match, "the map data block is missing"
+    return json.loads(match.group(1))
+
+
+def test_map_view_carries_every_filtered_point_and_hides_the_table(client, site_root):
+    publish(site_root)
+    publish_diagnostics(site_root)
+    response = client.get("/deals?view=map")
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    payload = map_data(html)
+
+    # Default population with diagnostics: 15, 11, 13 in cautious saving order.
+    assert payload["total"] == 3
+    assert [p["id"] for p in payload["points"]] == ["15", "11", "13"]
+    assert [p["rank"] for p in payload["points"]] == [1, 2, 3]
+    by_id = {p["id"]: p for p in payload["points"]}
+    assert (by_id["11"]["lat"], by_id["11"]["lon"]) == (40.734, -73.999)
+    assert (by_id["15"]["lat"], by_id["15"]["lon"]) == (40.718, -73.958)
+    assert by_id["11"]["href"] == "/listings/11"
+    assert by_id["11"]["se"] == "https://streeteasy.com/rental/11"
+    assert by_id["15"]["ask"] == 2900 and by_id["15"]["mid"] == 3800
+    assert by_id["15"]["lo80"] == 3500 and by_id["15"]["hi80"] == 4150
+    assert by_id["15"]["cs_usd"] == 600
+    assert by_id["15"]["hood"] == "Williamsburg"
+    assert by_id["15"]["basis"] == "building, 8 ads"
+    assert "nyc-basemap.json" in payload["basemap_url"]
+
+    # The form keeps Map on Apply, and the table with its pager is gone.
+    assert '<input type="hidden" name="view" value="map">' in html
+    assert '<table class="data deals">' not in html
+    assert 'class="pager"' not in html
+    assert "deals-map.js?v=" in html
+    assert 'aria-current="page">Map</a>' in html
+
+
+def test_map_view_filters_points_and_list_link_drops_only_the_view(client, site_root):
+    publish(site_root)
+    publish_diagnostics(site_root)
+    html = client.get("/deals?view=map&hood=Chelsea").get_data(as_text=True)
+    payload = map_data(html)
+    assert [p["id"] for p in payload["points"]] == ["13"]
+    assert payload["points"][0]["hood"] == "Chelsea"
+
+    list_link = re.search(r'<a href="([^"]*)"[^>]*>List</a>', html)
+    assert list_link is not None
+    assert list_link.group(1) == "/deals?hood=Chelsea"
+    assert 'aria-current="page">Map</a>' in html
+
+
+def test_bad_view_falls_back_to_the_list_and_says_so(client, site_root):
+    publish(site_root)
+    html = client.get("/deals?view=bogus").get_data(as_text=True)
+    assert 'class="note ignored"' in html
+    assert "view &#34;bogus&#34; (the choices are list or map)" in html
+    assert '<table class="data deals">' in html
+    assert 'id="deals-map-data"' not in html
+    assert 'aria-current="page">List</a>' in html
+
+
+def test_view_is_not_a_narrowing_filter_and_map_is_the_only_url_change():
+    assert deals.VIEWS == ("list", "map")
+    plain = deals.choice({})
+    assert plain.view == "list" and plain.args() == {} and not plain.active()
+    mapped = deals.choice({"view": "map"})
+    assert mapped.view == "map" and mapped.args() == {"view": "map"}
+    assert not mapped.active()
+    assert deals.Choice(view="map").args(view=None) == {}
+    assert deals.Choice(view="map", hood=["Chelsea"]).args() == {
+        "hood": ["Chelsea"],
+        "view": "map",
+    }
+
+
+def test_map_points_need_finite_coordinates_and_round_for_the_page():
+    rows = deals.load_rows(
+        [
+            ROWS[0],
+            ROWS[0] | {"listing_id": "x", "latitude": None},
+            ROWS[0] | {"listing_id": "y", "longitude": "not a number"},
+        ]
+    )
+    points = deals.map_points(rows, lambda lid: f"/listings/{lid}")
+    assert [p["id"] for p in points] == ["11"]
+    point = points[0]
+    assert point["lat"] == 40.734 and point["lon"] == -73.999
+    assert point["gap_pct"] == round(100 * (3600.0 - 3000.0) / 3600.0, 1)
+    assert point["below"] == 0.012
+    assert point["cautions"] == []
+    assert point["href"] == "/listings/11"
+
+
+def test_the_map_basemap_asset_has_every_layer_and_the_projection():
+    path = Path(deals.__file__).parent / "static" / "nyc-basemap.json"
+    basemap = json.loads(path.read_text())
+    assert set(basemap) == {"proj", "coastlines", "parks", "streets", "subways"}
+    assert basemap["coastlines"] and basemap["parks"] and basemap["subways"]
+    assert basemap["streets"].startswith("M") and "L" in basemap["streets"]
+
+    projection = basemap["proj"]
+    assert projection["lat0"] == 40.71
+    assert (projection["lon_min"], projection["lon_max"]) == (-74.265, -73.695)
+    assert (projection["lat_min"], projection["lat_max"]) == (40.490, 40.920)
+    assert projection["w"] == 820 and projection["h"] == 815.1
+    assert projection["px_per_lon"] == round(820 / 0.57, 6)
+    assert projection["px_per_lat"] == round(815.1 / 0.43, 6)
+    assert all(
+        len(stop) == 4 and isinstance(stop[0], (int, float))
+        for stop in basemap["subways"]
+    )
+    assert path.stat().st_size <= 250 * 1024

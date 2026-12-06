@@ -263,6 +263,9 @@ def create_app(
     app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 365 * 24 * 3600
     versions = _asset_versions(Path(app.static_folder))
 
+    def static_url(name):
+        return url_for("static", filename=name, v=versions.get(name))
+
     def database_path() -> Path:
         return (root / "current" / "site.sqlite").resolve()
 
@@ -393,9 +396,6 @@ def create_app(
 
     @app.context_processor
     def helpers():
-        def static_url(name):
-            return url_for("static", filename=name, v=versions.get(name))
-
         def page_url(endpoint, filters, **changes):
             query = _query(filters.args(**changes))
             base = url_for(endpoint, **(request.view_args or {}))
@@ -451,6 +451,17 @@ def create_app(
             query = _query(c.args(**changes))
             return f"{base_url}?{query}" if query else base_url
 
+        map_json = None
+        if c.view == "map":
+            map_payload = {
+                "points": deals.map_points(
+                    rows, lambda lid: url_for("listing", key=lid)
+                ),
+                "total": len(rows),
+                "basemap_url": static_url("nyc-basemap.json"),
+            }
+            map_json = charts.embed_json(map_payload)
+
         return render_template(
             "deals.html",
             info=data["meta"],
@@ -468,6 +479,7 @@ def create_app(
             hidden=hidden,
             deals_url=deals_url,
             choice=c,
+            map_json=map_json,
             hood_summary=deals.hood_summary(c.hood),
             filters=c.filters(),
             basis_words=deals.BASIS_WORDS,
