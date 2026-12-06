@@ -1302,7 +1302,10 @@ def test_map_view_carries_every_filtered_point_and_hides_the_table(client, site_
     assert by_id["15"]["hood"] == "Williamsburg"
     assert by_id["15"]["basis"] == "building, 8 ads"
     assert "nyc-basemap.json" in payload["basemap_url"]
-    assert payload["tile_url"] == "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+    assert payload["tile_url"] == (
+        "https://server.arcgisonline.com/ArcGIS/rest/services/"
+        "World_Topo_Map/MapServer/tile/{z}/{y}/{x}"
+    )
     assert "tile_light" not in payload
     assert "tile_dark" not in payload
 
@@ -1313,7 +1316,8 @@ def test_map_view_carries_every_filtered_point_and_hides_the_table(client, site_
     assert "deals-map.js?v=" in html
     assert 'aria-current="page">Map</a>' in html
     assert '<div class="deals-map-tiles" aria-hidden="true"></div>' in html
-    assert "OpenStreetMap</a> contributors" in html
+    assert 'Tiles © <a href="https://www.esri.com/"' in html
+    assert ">Esri</a>" in html
     assert "carto.com/attributions" not in html
 
 
@@ -1360,16 +1364,17 @@ def test_map_script_rotates_tiles_and_pins_through_one_projection():
     assert "TWIST_DEADZONE" in script
 
 
-def test_map_view_allows_osm_tiles_and_the_list_view_does_not(client, site_root):
+def test_map_view_allows_esri_tiles_and_the_list_view_does_not(client, site_root):
     publish(site_root)
     publish_diagnostics(site_root)
     map_csp = client.get("/deals?view=map").headers["Content-Security-Policy"]
     assert "img-src 'self' data:" in map_csp
-    assert "https://tile.openstreetmap.org" in map_csp
+    assert "https://server.arcgisonline.com" in map_csp
 
     for path in ("/deals", "/"):
         csp = client.get(path).headers["Content-Security-Policy"]
         assert "img-src 'self' data:;" in csp
+        assert "server.arcgisonline.com" not in csp
         assert "tile.openstreetmap.org" not in csp
         assert "basemaps.cartocdn.com" not in csp
 
@@ -1451,8 +1456,17 @@ def test_the_map_basemap_asset_has_every_layer_and_the_projection():
     assert path.stat().st_size <= 250 * 1024
 
 
-def test_map_tile_images_send_origin_referrer_for_osm():
+def test_map_tile_images_send_origin_referrer():
     script = (Path(deals.__file__).parent / "static" / "deals-map.js").read_text()
     ref_pos = script.find('img.referrerPolicy = "origin"')
     src_pos = script.find("img.src = tileUrl(")
     assert ref_pos != -1 and src_pos != -1 and ref_pos < src_pos
+
+
+def test_map_tile_url_substitutes_by_token_name():
+    script = (Path(deals.__file__).parent / "static" / "deals-map.js").read_text()
+    # Esri orders its path {z}/{y}/{x}; the substitution is by token name, so
+    # that order passes straight through.
+    assert '.replace("{z}", z)' in script
+    assert '.replace("{x}", tx)' in script
+    assert '.replace("{y}", ty)' in script

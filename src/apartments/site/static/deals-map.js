@@ -1,9 +1,9 @@
-// The Deals map (`/deals?view=map`). It draws OpenStreetMap's standard raster
+// The Deals map (`/deals?view=map`). It draws Esri's World Topo Map raster
 // tiles in true Web Mercator (EPSG:3857) under an SVG pin overlay that shares
 // the viewport's pixel grid, so pins keep a constant on-screen size at every
 // zoom. The tiles can be rotated (bearing) while the pins are placed through
 // the same rotated projection, so each pin stays on its building corner and its
-// count stays upright. Tiles come from https://tile.openstreetmap.org, which the
+// count stays upright. Tiles come from https://server.arcgisonline.com, which the
 // route whitelists in the CSP's img-src only for the map view; dark mode tints
 // the layer in CSS. Tiles are created with the DOM API and positioned through
 // CSSOM (img.style), never inline style attributes, so the site's strict CSP
@@ -470,9 +470,10 @@
     img.decoding = "async";
     img.draggable = false;
     img.alt = "";
-    // The site sends Referrer-Policy: same-origin, which strips Referer on cross-origin
-    // requests; OpenStreetMap's tile policy blocks browser UAs with no Referer, so send
-    // only the bare origin (never paths or query filters) for map tiles.
+    // The site sends Referrer-Policy: same-origin, which strips Referer on
+    // cross-origin requests. Esri's tile service does not need it, but sending
+    // only the bare origin (never paths or query filters) is harmless and keeps
+    // the map working if the tile source is swapped again.
     img.referrerPolicy = "origin";
     img.__tile = { z: z, tx: tx, ty: ty, loaded: false };
     img.addEventListener("load", function () {
