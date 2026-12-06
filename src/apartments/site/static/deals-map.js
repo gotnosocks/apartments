@@ -42,6 +42,7 @@
   var statusEl = vp.querySelector(".deals-map-status");
   var cardsEl = document.querySelector(".deals-map-cards");
   var hintEl = document.querySelector(".deals-map-hint");
+  var themeButton = vp.querySelector('[data-map="theme"]');
   var pinLayer = null;
   var pins = [];
   var selected = null;
@@ -77,6 +78,85 @@
 
   function clamp(value, low, high) {
     return Math.min(high, Math.max(low, value));
+  }
+
+  // --- Map theme -----------------------------------------------------------
+  // The map has its own light/dark palette, so it can differ from the page.
+  // The button stores an explicit choice in localStorage; until then the map
+  // follows the device's prefers-color-scheme and tracks it live.
+
+  var THEME_KEY = "nyc-rents-map-theme";
+  var themeQuery =
+    window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  var savedTheme = readSavedTheme();
+
+  function readSavedTheme() {
+    try {
+      var value = window.localStorage.getItem(THEME_KEY);
+      return value === "dark" || value === "light" ? value : null;
+    } catch (error) {
+      // Private browsing can refuse storage; fall back to the device theme.
+      return null;
+    }
+  }
+
+  function writeSavedTheme(value) {
+    try {
+      window.localStorage.setItem(THEME_KEY, value);
+    } catch (error) {
+      // The switch still works for this page view without persistence.
+    }
+  }
+
+  function resolvedTheme(value) {
+    if (value === "dark" || value === "light") return value;
+    return themeQuery && themeQuery.matches ? "dark" : "light";
+  }
+
+  function applyTheme(value) {
+    var theme = resolvedTheme(value);
+    if (theme === "dark") {
+      vp.classList.add("map-dark");
+      vp.classList.remove("map-light");
+    } else {
+      vp.classList.add("map-light");
+      vp.classList.remove("map-dark");
+    }
+    if (themeButton) {
+      themeButton.textContent = theme === "dark" ? "Light" : "Dark";
+      themeButton.setAttribute(
+        "aria-pressed",
+        theme === "dark" ? "true" : "false"
+      );
+      themeButton.title =
+        theme === "dark" ? "Switch to light map" : "Switch to dark map";
+    }
+    return theme;
+  }
+
+  function currentTheme() {
+    return resolvedTheme(savedTheme);
+  }
+
+  function wireTheme() {
+    applyTheme(savedTheme);
+    if (themeButton) {
+      themeButton.addEventListener("click", function () {
+        savedTheme = currentTheme() === "dark" ? "light" : "dark";
+        writeSavedTheme(savedTheme);
+        applyTheme(savedTheme);
+      });
+    }
+    if (themeQuery) {
+      var onThemeChange = function () {
+        if (!savedTheme) applyTheme(null);
+      };
+      if (themeQuery.addEventListener) {
+        themeQuery.addEventListener("change", onThemeChange);
+      } else if (themeQuery.addListener) {
+        themeQuery.addListener(onThemeChange);
+      }
+    }
   }
 
   // --- Mercator projection -------------------------------------------------
@@ -959,6 +1039,7 @@
         return;
       }
       applyFit();
+      wireTheme();
       wireControls();
       renderAll();
     }
