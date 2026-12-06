@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -75,6 +76,62 @@ def test_export_keeps_each_buildings_latest_record(tmp_path):
     )
     out = m.export_buildings(m.latest_build(catalog))
     assert sorted(out.building) == ["b-new_york", "new-slug-brooklyn"]
+
+
+def test_export_reads_each_file_and_keeps_missing_fields_null(tmp_path):
+    catalog = _catalog(
+        tmp_path,
+        {
+            "building_id": [7],
+            "fetched": pd.to_datetime(["2026-10-15"]),
+            "record": [_record("old-slug-brooklyn", "BROOKLYN")],
+        },
+        {"building": ["b-new_york"], "building_id": [8]},
+    )
+    line = m.latest_build(catalog)
+    second = "buildings/run-0001/responses-3-4.parquet"
+    pd.DataFrame(
+        {
+            "building_id": [7, 9],
+            "fetched": pd.to_datetime(["2026-10-17", "2026-10-16"]),
+            # The later record of building 7 drops its point and address.
+            "record": [
+                _record("new-slug-brooklyn", "BROOKLYN", lat=None, lon=None),
+                '{"slug": "no-point-or-address"}',
+            ],
+        }
+    ).to_parquet(Path(line["export"]) / second)
+    line["buildings"]["files"][second] = "sha"
+    catalog.write_text(json.dumps(line) + "\n")
+
+    out = m.export_buildings(m.latest_build(catalog)).set_index("building_id")
+    assert set(out.index) == {7, 9}
+    assert out.loc[7, "building"] == "new-slug-brooklyn"
+    assert pd.isna(out.loc[7, "latitude"]) and out.loc[7, "city"] == "BROOKLYN"
+    assert pd.isna(out.loc[9, "longitude"]) and pd.isna(out.loc[9, "state"])
+
+
+def test_export_of_a_build_with_no_files_is_empty(tmp_path):
+    out = m.latest_export(
+        {"export": str(tmp_path), "buildings": {"files": {}}},
+        ["building_id", "building"],
+    )
+    assert out.empty and list(out.columns) == ["building_id", "building"]
+
+
+def test_rows_buildings_reads_the_distinct_buildings_in_first_seen_order(tmp_path):
+    path = tmp_path / "rows.parquet"
+    pd.DataFrame(
+        {
+            "listing_id": [1, 2, 3, 4, 5],
+            "building": ["b", "a", None, "b", "c"],
+            "building_id": [20, 10, 30, 21, 40],
+        }
+    ).to_parquet(path)
+    out = m.rows_buildings(path)
+    assert list(out.building) == ["b", "a", "c"]
+    # A building's first row gives its ID, as the pandas drop_duplicates did.
+    assert list(out.building_id) == [20, 10, 40]
 
 
 def test_rows_slug_missing_from_export_takes_its_ids_point():

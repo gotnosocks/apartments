@@ -362,32 +362,14 @@ def place(buildings: pd.DataFrame, parcels: pd.DataFrame) -> pd.DataFrame:
 
 def nj_buildings(build: dict) -> pd.DataFrame:
     """The export's buildings with an NJ address, with their street address."""
-    root = Path(build["export"])
-    parts = [
-        pd.read_parquet(root / f, columns=["building_id", "fetched", "record"])
-        for f in sorted(build["buildings"]["files"])
-    ]
-    frame = pd.concat(parts, ignore_index=True).dropna(subset=["record"])
-    frame = frame.sort_values("fetched").drop_duplicates("building_id", keep="last")
-    rows = []
-    for building_id, record in zip(frame.building_id, frame.record):
-        r = json.loads(record)
-        address = r.get("address") or {}
-        if str(address.get("state") or "").strip().upper() != "NJ":
-            continue
-        point = r.get("geoCenter") or {}
-        rows.append(
-            (
-                building_id,
-                r.get("slug"),
-                point.get("latitude"),
-                point.get("longitude"),
-                address.get("street"),
-                address.get("city"),
-            )
-        )
-    columns = ["building_id", "building", "latitude", "longitude", "street", "city"]
-    return pd.DataFrame(rows, columns=columns)
+    frame = registry_extend.latest_export(
+        build,
+        ["building_id", "building", "latitude", "longitude", "street", "city", "state"],
+    )
+    frame = frame[frame.state.fillna("").astype(str).str.strip().str.upper() == "NJ"]
+    return frame[
+        ["building_id", "building", "latitude", "longitude", "street", "city"]
+    ].reset_index(drop=True)
 
 
 def newest(root: Path, name: str) -> Path:

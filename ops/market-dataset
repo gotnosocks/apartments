@@ -143,7 +143,8 @@ if [[ -n $footprints ]]; then
     export FRONTIER_FOOTPRINTS="$footprints"
 fi
 
-for step in "${steps[@]}"; do
+run_step() {
+    local step=$1
     echo "== $step"
     case $step in
     codes)
@@ -322,4 +323,42 @@ print("non-finite design values", int((~np.isfinite(d.x)).sum()), "non-finite y 
         exit 1
         ;;
     esac
+}
+
+# The text snapshots and the building snapshots read different inputs, so their chains run
+# together when the invocation names both: codes -> amenities -> units and attrs -> age. The
+# steps that read these snapshots (market, backtest, verify) wait for both chains. Each step
+# runs in a scope capped at CAPPED_MEM (6 GB), and the machine has about 15 GB, so the two
+# chains are the most that run at once; a failure in either stops the run with its status.
+chain() {
+    local gate=$1
+    shift
+    [[ " ${steps[*]} " == *" $gate "* ]] || return 0
+    local s
+    for s in "$@"; do
+        [[ " ${steps[*]} " == *" $s "* ]] || continue
+        run_step "$s"
+    done
+}
+
+if [[ " ${steps[*]} " == *" codes "* || " ${steps[*]} " == *" amenities "* ||
+    " ${steps[*]} " == *" units "* || " ${steps[*]} " == *" attrs "* ||
+    " ${steps[*]} " == *" age "* ]]; then
+    pids=()
+    status=0
+    chain codes codes amenities units &
+    pids+=($!)
+    chain attrs attrs age &
+    pids+=($!)
+    for pid in "${pids[@]}"; do
+        wait "$pid" || status=$?
+    done
+    ((status == 0)) || exit "$status"
+fi
+
+for step in "${steps[@]}"; do
+    case $step in
+    codes | amenities | units | attrs | age) continue ;;
+    esac
+    run_step "$step"
 done

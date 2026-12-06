@@ -42,6 +42,7 @@ import os
 import time
 from pathlib import Path
 
+import duckdb
 import pandas as pd
 
 from .registry import EXTERNAL_ROOT, GEOSEARCH, MAX_DISTANCE_M, locate
@@ -85,28 +86,69 @@ def latest_build(catalog: Path = CATALOG) -> dict:
     return json.loads(lines[-1])
 
 
+# The scalar fields the registry reads from a building's export record, as SQL over the
+# record's JSON. A missing field is NULL, as a missing key is None in the parsed record.
+EXPORT_FIELDS = {
+    "building_id": "building_id",
+    "building": "json_extract_string(record, '$.slug')",
+    "latitude": "CAST(json_extract(record, '$.geoCenter.latitude') AS DOUBLE)",
+    "longitude": "CAST(json_extract(record, '$.geoCenter.longitude') AS DOUBLE)",
+    "city": "json_extract_string(record, '$.address.city')",
+    "state": "json_extract_string(record, '$.address.state')",
+    "street": "json_extract_string(record, '$.address.street')",
+}
+
+
+def latest_export(build: dict, names: list[str]) -> pd.DataFrame:
+    """Each building of the build's export at its latest record, with only the fields `names`.
+
+    DuckDB reads the export's parquet files in place and keeps one record per building, so
+    the 44 files and their 3.8 GiB of records never come into pandas together."""
+    root = Path(build["export"])
+    files = [str(root / f) for f in sorted(build["buildings"]["files"])]
+    if not files:
+        return pd.DataFrame(columns=names)
+    select = ", ".join(f"{EXPORT_FIELDS[n]} AS {n}" for n in names)
+    query = f"""WITH latest AS (
+        SELECT building_id, record, fetched, filename, file_row_number
+        FROM read_parquet(?, file_row_number=true)
+        WHERE record IS NOT NULL
+        QUALIFY row_number() OVER (
+            PARTITION BY building_id
+            ORDER BY fetched DESC NULLS FIRST, filename, file_row_number
+        ) = 1
+    )
+    SELECT {select} FROM latest ORDER BY fetched, filename, file_row_number"""
+    con = duckdb.connect()
+    try:
+        return con.execute(query, [files]).df()
+    finally:
+        con.close()
+
+
 def export_buildings(build: dict) -> pd.DataFrame:
     """Each building of the build's export at its latest record: building_id, building (slug),
     latitude, longitude, city, state."""
-    root = Path(build["export"])
-    parts = [
-        pd.read_parquet(root / f, columns=["building_id", "fetched", "record"])
-        for f in sorted(build["buildings"]["files"])
-    ]
-    frame = pd.concat(parts, ignore_index=True).dropna(subset=["record"])
-    frame = frame.sort_values("fetched").drop_duplicates("building_id", keep="last")
-    records = [json.loads(r) for r in frame.record]
-    point = [r.get("geoCenter") or {} for r in records]
-    return pd.DataFrame(
-        {
-            "building_id": frame.building_id.to_numpy(),
-            "building": [r.get("slug") for r in records],
-            "latitude": [p.get("latitude") for p in point],
-            "longitude": [p.get("longitude") for p in point],
-            "city": [(r.get("address") or {}).get("city") for r in records],
-            "state": [(r.get("address") or {}).get("state") for r in records],
-        }
+    return latest_export(
+        build,
+        ["building_id", "building", "latitude", "longitude", "city", "state"],
     )
+
+
+def rows_buildings(path: Path) -> pd.DataFrame:
+    """The distinct buildings of a rows file, in the order each first appears, as `building`,
+    `building_id`. DuckDB reads the two columns alone, so 2.86M rows never come into pandas."""
+    query = """SELECT building, building_id FROM (
+        SELECT building, building_id, file_row_number,
+            row_number() OVER (PARTITION BY building ORDER BY file_row_number) AS n
+        FROM read_parquet(?, file_row_number=true)
+        WHERE building IS NOT NULL
+    ) WHERE n = 1 ORDER BY file_row_number"""
+    con = duckdb.connect()
+    try:
+        return con.execute(query, [str(path)]).df()
+    finally:
+        con.close()
 
 
 def in_new_york(buildings: pd.DataFrame) -> pd.DataFrame:
@@ -176,9 +218,7 @@ def main(argv=None):
     base_dir = args.base or newest_registry()
     base = pd.read_parquet(base_dir / "registry.parquet")
     build = latest_build(args.catalog)
-    rows = pd.read_parquet(
-        args.catalog.parent / build["rows"]["path"], columns=["building", "building_id"]
-    )
+    rows = rows_buildings(args.catalog.parent / build["rows"]["path"])
     todo = missing(base, in_new_york(wanted(export_buildings(build), rows)))
     new = todo[~todo.building.isin(base.building)]
     print(

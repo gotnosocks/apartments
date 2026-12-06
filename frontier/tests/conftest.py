@@ -5,7 +5,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from rentfrontier import api_records, leaderboard
+from rentfrontier import api_records, leaderboard, textcache
 
 
 @pytest.fixture(autouse=True)
@@ -13,6 +13,13 @@ def _no_lot_registry(monkeypatch):
     """Paired SEs in tests are iid unless a test gives rows their lots: the
     real lot lookup loads the whole dataset and the NB8 registry."""
     monkeypatch.setattr(leaderboard, "_row_lots", lambda: None)
+
+
+@pytest.fixture(autouse=True)
+def _text_cache_in_tmp(tmp_path, monkeypatch):
+    """The text caches of `listing_codes`, `b0bedtext` and `b0textflags` stay in the test's
+    folder, never in the machine's shared cache."""
+    monkeypatch.setenv(textcache.ENV, str(tmp_path / "text-cache"))
 
 
 @pytest.fixture

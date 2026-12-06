@@ -45,8 +45,14 @@ a run picks the units, histories and buildings to read, it starts from its regio
 
 With --active-only the search keeps ACTIVE ads only. A top-up run in this mode reads the
 region's current ads and re-reads the region's ads with a status other than RENTED,
-NO_LONGER_AVAILABLE or DELISTED. Each answer is saved as a raw batch response in `bodies/`
-and `graphql_search_responses`, and `graphql_search_ads` keeps the latest record hash.
+NO_LONGER_AVAILABLE or DELISTED. A DRAFT ad that has never been ACTIVE and whose record has
+not changed in STALE_DRAFT_DAYS (30) is left alone, since it is no listing going live or
+off-market. Each answer is saved as a raw batch response in `bodies/` and
+`graphql_search_responses`, and `graphql_search_ads` keeps the latest record hash.
+
+`--regions` reads several regions in one invocation. They share one client, so the rate and
+the request budget cover them together, and their HTTP reads run side by side; their SQLite
+writes wait on a lock, one region's transaction at a time. --region reads one.
 
 The collector sends at most --rate requests a minute, never more than 64, and stops at
 --max-requests. It stops earlier on an Oxylabs credential or billing refusal, a StreetEasy
@@ -86,6 +92,7 @@ import time
 import urllib.parse
 from collections import Counter, deque
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from itertools import islice
@@ -138,6 +145,9 @@ ROOT_DEPTH = 18
 # The bedroom split's last band holds this many bedrooms or more.
 TOP_BEDS = 8
 FINAL = frozenset({"RENTED", "NO_LONGER_AVAILABLE", "DELISTED"})
+# A DRAFT ad that has never been ACTIVE and has not changed since this many days before the
+# run is no longer re-read: 17,380 of 35,287 non-final ads on 2026-12-06 were such DRAFTs.
+STALE_DRAFT_DAYS = 30
 FAILURES_IN_A_ROW = 6
 MAX_RATE = 64
 AD_ROUNDS = 4
@@ -424,6 +434,25 @@ def _iso(seconds):
     return datetime.fromtimestamp(seconds, UTC).isoformat()
 
 
+def _epoch(value):
+    """The epoch seconds of an ISO time from a record, or None when it has none."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        return datetime.fromisoformat(value).timestamp()
+    except ValueError:
+        return None
+
+
+def _ever_active(record):
+    """Whether the record says the listing itself was ACTIVE, now or earlier."""
+    statuses = [record.get("status")]
+    for change in record.get("statusChanges") or ():
+        if isinstance(change, dict):
+            statuses.append(change.get("status"))
+    return int("ACTIVE" in statuses)
+
+
 class Stop(RuntimeError):
     """A refusal, a block or repeated failures: the run stops."""
 
@@ -595,6 +624,10 @@ class Client:
         return Reply(True, status, body, redact(provider), fetched, attempts, 200)
 
 
+# One backfill at a time, so regions started together read the export once, not once each.
+_BACKFILL = threading.Lock()
+
+
 class Collector:
     """A run of the collector over a region's areas, in the archive every region shares."""
 
@@ -618,9 +651,11 @@ class Collector:
         self.ad_ceiling = MAX_BATCH
         self.db.executescript(SCHEMA)
         self._add_band_columns()
+        self._add_ad_columns()
         self.generation = store.current_generation() or store.new_generation(
             "graphql-search"
         )
+        self._backfill_ads()
         cutoff_row = self.db.execute(
             "SELECT value FROM metadata WHERE key=?",
             (f"collection_policy_min_listing_id:{self.generation}",),
@@ -691,6 +726,78 @@ class Collector:
                     SELECT {", ".join([*old, *map(str, added.values())])} FROM {table}_old"""
                 )
                 self.db.execute(f"DROP TABLE {table}_old")
+
+    def _add_ad_columns(self):
+        """Add the fields the top-up reads to leave a stale DRAFT ad alone."""
+        with self.store._tx():
+            old = {
+                r[1] for r in self.db.execute("PRAGMA table_info(graphql_search_ads)")
+            }
+            for column, kind in (("ever_active", "INTEGER"), ("updated", "REAL")):
+                if column not in old:
+                    self.db.execute(
+                        f"ALTER TABLE graphql_search_ads ADD COLUMN {column} {kind}"
+                    )
+
+    def _backfill_ads(self):
+        """Fill the DRAFT ads from before `ever_active` and `updated` from the export's stored
+        records, once. Without an export the ads stay as they are and are still re-read."""
+        with _BACKFILL:
+            self._backfill_ads_once()
+
+    def _backfill_ads_once(self):
+        key = f"draft_fields_backfill:{self.generation}"
+        if self.db.execute("SELECT 1 FROM metadata WHERE key=?", (key,)).fetchone():
+            return
+        rows = self.db.execute(
+            """SELECT listing_id, record_sha256 FROM graphql_search_ads
+            WHERE status='DRAFT' AND (ever_active IS NULL OR updated IS NULL)"""
+        ).fetchall()
+        files = sorted(
+            (self.store.root / "export" / "ads").glob("run-*/responses-*.parquet")
+        )
+        if not rows or not files:
+            return
+        import duckdb
+
+        con = duckdb.connect()
+        try:
+            con.execute("CREATE TEMP TABLE wanted(record_sha256 TEXT)")
+            con.executemany(
+                "INSERT INTO wanted VALUES (?)",
+                [(r["record_sha256"],) for r in rows if r["record_sha256"]],
+            )
+            found = con.execute(
+                """SELECT w.record_sha256, r.record FROM read_parquet(?) r
+                JOIN wanted w USING (record_sha256)
+                WHERE r.outcome='record'
+                QUALIFY row_number() OVER (PARTITION BY w.record_sha256) = 1""",
+                [[str(f) for f in files]],
+            ).fetchall()
+        finally:
+            con.close()
+        updates = {}
+        for sha, text in found:
+            record = json.loads(text)
+            updates[sha] = (_ever_active(record), _epoch(record.get("updatedAt")))
+        with self.store._tx():
+            for row in rows:
+                if row["record_sha256"] in updates:
+                    active, updated = updates[row["record_sha256"]]
+                    self.db.execute(
+                        """UPDATE graphql_search_ads SET ever_active=?, updated=?
+                        WHERE generation=? AND listing_id=? AND record_sha256=?""",
+                        (
+                            active,
+                            updated,
+                            self.generation,
+                            row["listing_id"],
+                            row["record_sha256"],
+                        ),
+                    )
+            self.db.execute(
+                "INSERT OR REPLACE INTO metadata VALUES(?,?)", (key, str(time.time()))
+            )
 
     # Requests
 
@@ -986,8 +1093,8 @@ class Collector:
         self._join_region(listing_id)
         sha = _sha256(json.dumps(record, sort_keys=True))
         old = self.db.execute(
-            """SELECT response_id, record_sha256, status FROM graphql_search_ads
-            WHERE generation=? AND listing_id=?""",
+            """SELECT response_id, record_sha256, status, ever_active, updated
+            FROM graphql_search_ads WHERE generation=? AND listing_id=?""",
             (self.generation, listing_id),
         ).fetchone()
         if old and old["response_id"] is not None and old["record_sha256"] == sha:
@@ -1003,8 +1110,18 @@ class Collector:
         episodes = [
             _int_id(e.get("listingId")) for e in history or [] if isinstance(e, dict)
         ]
+        active = _ever_active(record)
+        updated = _epoch(record.get("updatedAt"))
+        if old is not None:
+            # A record's statusChanges can be shorter than the listing's history, and its
+            # updatedAt can be missing, so neither field goes backwards.
+            active = max(active, old["ever_active"] or 0)
+            updated = max(updated or 0, old["updated"] or 0) or None
         self.db.execute(
-            "INSERT OR REPLACE INTO graphql_search_ads VALUES(?,?,?,?,?,?,?,?,?,?,NULL,NULL)",
+            """INSERT OR REPLACE INTO graphql_search_ads(
+                generation, listing_id, run, response_id, building_id, latest_id, status,
+                history, record_sha256, read, unit_written, written_run, ever_active, updated)
+            VALUES(?,?,?,?,?,?,?,?,?,?,NULL,NULL,?,?)""",
             (
                 self.generation,
                 listing_id,
@@ -1018,6 +1135,8 @@ class Collector:
                 json.dumps([e for e in dict.fromkeys(episodes) if e is not None]),
                 sha,
                 fetched,
+                active,
+                updated,
             ),
         )
 
@@ -1162,6 +1281,12 @@ class Collector:
         )
         final = ", ".join(f"'{s}'" for s in sorted(FINAL))
         live = f"(a.status IS NULL OR a.status NOT IN ({final}))"
+        # A DRAFT ad that has never been ACTIVE and whose record has not changed in
+        # STALE_DRAFT_DAYS is left alone: it is not a listing going live or off-market.
+        stale = (
+            "(a.status='DRAFT' AND coalesce(a.ever_active,0)=0 "
+            "AND a.updated IS NOT NULL AND a.updated<:stale_before)"
+        )
         parts = [
             f"SELECT h.listing_id FROM graphql_search_hits h WHERE h.run=:run "
             f"AND {unread.format('h.listing_id')}",
@@ -1172,7 +1297,7 @@ class Collector:
             AND {hits if self.active_only else MINE}""",
             f"""SELECT a.listing_id FROM graphql_search_ads a WHERE a.generation=:g
             AND a.response_id IS NOT NULL AND a.read<:started
-            AND {f"(({live} AND {MINE}) OR {hits})" if self.active_only else f"{live} AND {hits}"}""",
+            AND {f"(({live} AND {MINE} AND NOT {stale}) OR {hits})" if self.active_only else f"{live} AND {hits}"}""",
         ]
         if self.follow_history:
             parts.append(
@@ -1189,6 +1314,7 @@ class Collector:
                 "region": self.region,
                 "invoked": self.invoked,
                 "started": self.started,
+                "stale_before": self.invoked - STALE_DRAFT_DAYS * 86400,
             },
         )
         return sorted({r[0] for r in rows if r[0] is not None and r[0] >= self.cutoff})
@@ -1311,9 +1437,34 @@ class Collector:
         return report
 
 
+def _serialize(store, lock):
+    """Make a store's body writes and transactions wait on `lock`, so regions sharing one
+    archive in one process write in turn while their HTTP reads run side by side. Pass a
+    reentrant lock: a transaction can write a body of its own."""
+    tx = store._tx
+    put_body = store.put_body
+
+    @contextmanager
+    def locked():
+        with lock, tx():
+            yield
+
+    def serialized_put_body(body):
+        with lock:
+            return put_body(body)
+
+    store._tx = locked
+    store.put_body = serialized_put_body
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--region", required=True)
+    parser.add_argument("--region", help="one region to read")
+    parser.add_argument(
+        "--regions",
+        nargs="+",
+        help="regions to read in one invocation, sharing its rate and budget",
+    )
     parser.add_argument(
         "--area", type=int, action="append", help="area IDs in place of the region's"
     )
@@ -1329,14 +1480,23 @@ def main(argv=None):
         help="resume the latest run, even a finished one",
     )
     args = parser.parse_args(argv)
-    if args.area:
-        areas, follow_history = args.area, True
-    elif args.region in REGIONS:
-        areas, follow_history = REGIONS[args.region]
-    else:
-        parser.error(f"unknown region {args.region}; give --area")
+    names = args.regions or ([args.region] if args.region else [])
+    if not names:
+        parser.error("give --region or --regions")
+    if args.region and args.regions:
+        parser.error("--region and --regions exclude each other")
+    if args.area and len(names) > 1:
+        parser.error("--area fits one region")
     if args.new_run and args.reopen:
         parser.error("--new-run and --reopen exclude each other")
+    regions = {}
+    for name in names:
+        if args.area:
+            regions[name] = (list(args.area), True)
+        elif name in REGIONS:
+            regions[name] = REGIONS[name]
+        else:
+            parser.error(f"unknown region {name}; give --area")
     data = args.data or ARCHIVE
     data.mkdir(parents=True, exist_ok=True)
     with (data / "collector.lock").open("a") as lock:
@@ -1345,24 +1505,43 @@ def main(argv=None):
         except BlockingIOError:
             parser.error(f"another collector holds {data / 'collector.lock'}")
         client = Client(args.max_requests, args.rate)
-        store = ArchiveStore(data)
-        try:
-            collector = Collector(
-                store,
-                client,
-                args.region,
-                areas,
-                follow_history=follow_history,
-                active_only=args.active_only,
-                new_run=args.new_run,
-                reopen=args.reopen,
-                workers=args.workers,
-            )
-            report = collector.collect()
-        finally:
-            store.close()
-    print(json.dumps(report, sort_keys=True))
-    return 2 if report["invocation"]["stopped"] else 0
+        tx_lock = threading.RLock()
+
+        def run(name):
+            areas, follow_history = regions[name]
+            # One generation for every region, and one schema migration, whichever regions
+            # start together.
+            with tx_lock:
+                store = ArchiveStore(data)
+                if len(names) > 1:
+                    _serialize(store, tx_lock)
+                try:
+                    collector = Collector(
+                        store,
+                        client,
+                        name,
+                        areas,
+                        follow_history=follow_history,
+                        active_only=args.active_only,
+                        new_run=args.new_run,
+                        reopen=args.reopen,
+                        workers=args.workers,
+                    )
+                except BaseException:
+                    store.close()
+                    raise
+            try:
+                return collector.collect()
+            finally:
+                store.close()
+
+        if len(names) == 1:
+            reports = [run(names[0])]
+        else:
+            with ThreadPoolExecutor(len(names)) as pool:
+                reports = list(pool.map(run, names))
+    print(json.dumps(reports[0] if len(reports) == 1 else reports, sort_keys=True))
+    return 2 if any(r["invocation"]["stopped"] for r in reports) else 0
 
 
 if __name__ == "__main__":

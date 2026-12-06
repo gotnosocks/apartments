@@ -112,3 +112,54 @@ def test_place_keeps_jersey_city_addresses_out_of_hoboken():
     )
     out = njregistry.place(buildings, parcels)
     assert out.lot.tolist() == ["0906_9_1"]
+
+
+def test_nj_buildings_reads_each_new_jersey_buildings_latest_record(tmp_path):
+    export = tmp_path / "export"
+    (export / "buildings" / "run-1").mkdir(parents=True)
+    name = "buildings/run-1/responses-1-2.parquet"
+
+    def record(slug, state, street, city, lat=40.74, lon=-74.03):
+        return json.dumps(
+            {
+                "slug": slug,
+                "address": {"state": state, "street": street, "city": city},
+                "geoCenter": {"latitude": lat, "longitude": lon},
+            }
+        )
+
+    pd.DataFrame(
+        {
+            "building_id": [7, 7, 8, 9],
+            "fetched": pd.to_datetime(
+                ["2026-10-15", "2026-10-17", "2026-10-16", "2026-10-16"]
+            ),
+            "record": [
+                record("old-hoboken", "NJ", "1 Old St", "HOBOKEN"),
+                record("new-hoboken", "NJ", "2 New St", "HOBOKEN", 40.75, -74.04),
+                record("a-new_york", "NY", "3 A St", "NEW YORK"),
+                json.dumps({"slug": "no-address"}),
+            ],
+        }
+    ).to_parquet(export / name)
+    build = {"export": str(export), "buildings": {"files": {name: "sha"}}}
+
+    out = njregistry.nj_buildings(build)
+    assert list(out.columns) == [
+        "building_id",
+        "building",
+        "latitude",
+        "longitude",
+        "street",
+        "city",
+    ]
+    assert out.to_dict("records") == [
+        {
+            "building_id": 7,
+            "building": "new-hoboken",
+            "latitude": 40.75,
+            "longitude": -74.04,
+            "street": "2 New St",
+            "city": "HOBOKEN",
+        }
+    ]

@@ -234,6 +234,56 @@ def test_topup_build_equals_a_full_build(tmp_path, build):
     ]
 
 
+def test_a_build_that_rebuilds_nothing_does_not_rewrite_the_files(
+    tmp_path, build, monkeypatch
+):
+    export = copy_export(tmp_path)
+    first = build(export, tmp_path / "state", tmp_path / "out")
+    real = build.__globals__["write"]
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("rewrote the rows and ads files")
+
+    monkeypatch.setitem(build.__globals__, "write", refuse)
+    second = build(export, tmp_path / "state", tmp_path / "out")
+    assert second["rows"] == first["rows"]
+    assert second["ads_file"] == first["ads_file"]
+    assert all(model["seconds"] is None for model in second["models"].values())
+
+    # --force writes them again.
+    written = []
+
+    def record(*args, **kwargs):
+        written.append(args[2])
+        return real(*args, **kwargs)
+
+    monkeypatch.setitem(build.__globals__, "write", record)
+    third = build(export, tmp_path / "state", tmp_path / "out", force=True)
+    assert written == ["rows", "ads"]
+    assert third["rows"] == first["rows"] and third["ads_file"] == first["ads_file"]
+
+
+def test_a_build_that_rebuilds_nothing_keeps_a_file_that_changed(
+    tmp_path, build, monkeypatch
+):
+    """A row or ads file that no longer holds the bytes its catalog line recorded is written
+    again, even when the plan rebuilt nothing."""
+    export = copy_export(tmp_path)
+    first = build(export, tmp_path / "state", tmp_path / "out")
+    (tmp_path / "out" / first["rows"]["path"]).write_bytes(b"damaged")
+    written = []
+    real = build.__globals__["write"]
+
+    def record(*args, **kwargs):
+        written.append(args[2])
+        return real(*args, **kwargs)
+
+    monkeypatch.setitem(build.__globals__, "write", record)
+    second = build(export, tmp_path / "state", tmp_path / "out")
+    assert written == ["rows", "ads"]
+    assert second["rows"] == first["rows"]
+
+
 def test_merge_code_change_rebuilds_the_merge_models(tmp_path, monkeypatch):
     """An edit to the materialization `merge` gives ads.changes new data, and so every model of
     kind `merge` a new fingerprint, and the plan rebuilds them."""

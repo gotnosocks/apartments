@@ -58,6 +58,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from . import b0data, textcache
 from .b0data import MIN_DESCRIPTION, sha256
 
 COLUMNS = ("bed_text", "bed_text_fewer", "bed_text_more", "bed_flex_at")
@@ -314,10 +315,32 @@ def code(own: list[int], flex: list[int], found: bool, bedrooms: float) -> dict:
     return out
 
 
+def _read_record(raw: str | None) -> tuple:
+    """`read` of the description of one raw record, as the cache holds it."""
+    listing = json.loads(raw) if raw else {}
+    return read(str(listing.get("description") or ""))
+
+
 def latest_reads(path: Path, ids: set[str]) -> dict[str, tuple]:
     """For each listing in `ids` with a record in the records file `path`, `read` of the
     description of its latest record. The latest record is picked as
     `b0textflags.latest_flags` picks it."""
+    rows = textcache.candidates(path, ids, times=("collected_at", "last_collected_at"))
+    cache = textcache.Cache(
+        "b0bedtext", textcache.code_digest(Path(__file__), Path(b0data.__file__))
+    )
+    if rows is None or not cache.enabled:
+        return _latest_reads_uncached(path, ids)
+    values = textcache.parsed(path, rows, cache, _read_record)
+    seen: dict[str, tuple] = {}
+    for i, t, sha in rows:
+        if i not in seen or seen[i][0] < t:
+            seen[i] = (t, *values[sha])
+    return {i: v[1:] for i, v in seen.items()}
+
+
+def _latest_reads_uncached(path: Path, ids: set[str]) -> dict[str, tuple]:
+    """`latest_reads` without the record cache, reading the record texts it keeps."""
     seen: dict[str, tuple] = {}
     file = pq.ParquetFile(path)
     names = set(file.schema_arrow.names)

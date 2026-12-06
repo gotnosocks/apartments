@@ -3,8 +3,12 @@
 import json
 import math
 import re
+import threading
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 
+import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 import requests
@@ -861,6 +865,150 @@ def test_topup_run_rereads_live_ads_and_finds_new_ones(tmp_path):
         == rented_read
     )
     assert_legacy_tables_empty(topup.db)
+
+
+def test_two_regions_share_one_client_and_take_turns_writing(tmp_path):
+    """Two regions reading one archive at once make one client's requests and their writes
+    take the archive transaction lock in turn."""
+    api = make_api()
+    lock = threading.RLock()
+    client = Client(
+        100,
+        64,
+        post=api,
+        credentials=lambda: ("user", "secret"),
+        sleep=lambda s: None,
+    )
+
+    def run(region):
+        with lock:
+            store = ArchiveStore(tmp_path / "archive")
+            gs._serialize(store, lock)
+            try:
+                collector = Collector(store, client, region, [103])
+            except BaseException:
+                store.close()
+                raise
+        try:
+            return collector.collect()
+        finally:
+            store.close()
+
+    with ThreadPoolExecutor(2) as pool:
+        reports = list(pool.map(run, ["one", "two"]))
+    assert [report["region"] for report in reports] == ["one", "two"]
+    assert len({report["generation"] for report in reports}) == 1
+    assert all(report["invocation"]["stopped"] is None for report in reports)
+    # The client counted every request of both regions.
+    assert client.calls == sum(
+        sum(report["run_requests"].values()) for report in reports
+    )
+    store = ArchiveStore(tmp_path / "archive")
+    try:
+        regions = {
+            row[0]
+            for row in store.db.execute(
+                "SELECT DISTINCT region FROM graphql_search_members"
+            )
+        }
+        assert regions == {"one", "two"}
+        runs = store.db.execute("SELECT count(*) FROM graphql_search_runs").fetchone()[
+            0
+        ]
+        assert runs == 2
+    finally:
+        store.close()
+
+
+def test_the_draft_fields_backfill_from_the_export(tmp_path):
+    """A DRAFT row from before the new columns gets its ever-active mark and updated time
+    from the export's stored record, once."""
+    api = make_api()
+    root = tmp_path / "archive"
+    first = make_collector(root, api)
+    first.collect()
+    sha = first.db.execute(
+        "SELECT record_sha256 FROM graphql_search_ads WHERE listing_id=1300001"
+    ).fetchone()[0]
+    with first.store._tx():
+        first.db.execute(
+            """UPDATE graphql_search_ads SET status='DRAFT', ever_active=NULL, updated=NULL
+            WHERE listing_id=1300001"""
+        )
+        first.db.execute(
+            "DELETE FROM metadata WHERE key LIKE 'draft_fields_backfill:%'"
+        )
+    first.store.close()
+
+    record = dict(api.ads["1300001"], status="DRAFT")
+    record["updatedAt"] = "2026-01-01T00:00:00Z"
+    record["statusChanges"] = [{"changedAt": "2026-01-01T00:00:00Z", "status": "DRAFT"}]
+    folder = root / "export" / "ads" / "run-0001"
+    folder.mkdir(parents=True)
+    pq.write_table(
+        pa.table(
+            {
+                "listing_id": [1300001],
+                "outcome": ["record"],
+                "record_sha256": [sha],
+                "record": [json.dumps(record)],
+            }
+        ),
+        folder / "responses-0000001-0000001.parquet",
+    )
+    second = make_collector(root, api)
+    try:
+        row = second.db.execute(
+            "SELECT ever_active, updated FROM graphql_search_ads WHERE listing_id=1300001"
+        ).fetchone()
+        assert row["ever_active"] == 0
+        assert row["updated"] == datetime(2026, 1, 1, tzinfo=UTC).timestamp()
+    finally:
+        second.store.close()
+
+
+def test_topup_leaves_a_stale_draft_ad_alone(tmp_path):
+    """A DRAFT ad that has never been ACTIVE and has not changed in 30 days is not re-read,
+    while a fresh DRAFT and a DRAFT that was ACTIVE before still are."""
+    api = make_api()
+    now = datetime.now(UTC)
+
+    def draft(ad, days, statuses=("DRAFT",)):
+        stamp = (now - timedelta(days=days)).isoformat()
+        ad_record = record(ad, "10a", "DRAFT", 2200, 1, [ad], ad)
+        ad_record["updatedAt"] = stamp
+        ad_record["statusChanges"] = [
+            {"changedAt": stamp, "status": status} for status in statuses
+        ]
+        return ad_record
+
+    stale, fresh, revived = 1300030, 1300031, 1300032
+    api.ads[str(stale)] = draft(stale, 90)
+    api.ads[str(fresh)] = draft(fresh, 2)
+    api.ads[str(revived)] = draft(revived, 90, ("DRAFT", "ACTIVE", "DRAFT"))
+    api.search = search_rows(api.ads, [int(a) for a in api.ads])
+    first = make_collector(tmp_path / "archive", api)
+    first.collect()
+    assert {
+        r["status"]
+        for r in first.db.execute(
+            "SELECT status FROM graphql_search_ads WHERE listing_id>=?",
+            (stale,),
+        )
+    } == {"DRAFT"}
+    first.store.close()
+
+    # The top-up's search finds only the ACTIVE ads; the three DRAFTs are re-read from the
+    # region unless they are stale.
+    api.search = search_rows(
+        api.ads, [int(a) for a in api.ads if api.ads[a]["status"] == "ACTIVE"]
+    )
+    api.queries.clear()
+    topup = make_collector(tmp_path / "archive", api, active_only=True, new_run=True)
+    topup.collect()
+    read_ids = reads(api)
+    assert stale not in read_ids
+    assert fresh in read_ids and revived in read_ids
 
 
 def test_an_ad_gone_from_the_api_keeps_its_last_record(tmp_path):
