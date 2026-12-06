@@ -111,3 +111,18 @@ def test_report_refuses_a_run_without_kept_levels(tmp_path):
     run, _, _ = _run(tmp_path)
     with pytest.raises(SystemExit, match="does not keep kept/bld"):
         drift_kept_report.report(run)
+
+
+def test_report_reads_the_runs_pred_scores_when_present(tmp_path, monkeypatch):
+    """With a `pred_scores.npz` of the run's rows, the report reads its cdf instead of
+    scoring the run again, and reads the same ads."""
+    run = _kept(tmp_path)
+    before = drift_kept_report.report(run)
+    np.savez(run / "pred_scores.npz", **drift_kept_report.drift_score.score_run(run))
+
+    def refuse(*args, **kw):
+        raise AssertionError("the report rescored the run beside its pred_scores")
+
+    monkeypatch.setattr(drift_kept_report.drift_score, "score_run", refuse)
+    monkeypatch.setattr(drift_kept_report.drift_score, "score_run_cdf", refuse)
+    assert drift_kept_report.report(run) == before

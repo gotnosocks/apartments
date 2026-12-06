@@ -38,6 +38,7 @@ import os
 import subprocess
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.compute as pc
@@ -240,6 +241,55 @@ def security_deposit(ad: dict) -> float | None:
     return None
 
 
+def _wanted_numeric(wanted) -> np.ndarray:
+    """The wanted listing ids as the records file holds them, sorted int64, leaving out
+    any id that is not a number (none is: the file's ids are integers)."""
+    nums = []
+    for x in wanted:
+        try:
+            nums.append(int(x))
+        except (TypeError, ValueError):
+            continue
+    return np.sort(np.array(nums, dtype=np.int64))
+
+
+def _filtered_captures(records: dict, columns: list[str], wanted):
+    """The rows of the checked records file `records` whose listing is in `wanted`, as
+    `api_records.captures` gives them. I read only the `listing_id` column of a row group
+    and skip the group when none of its ids is wanted, so the record text of the 3.39M
+    rows no one asked for is never decompressed or parsed into Python dicts."""
+    ids = api_records.listed(records["ads"])
+    want = _wanted_numeric(wanted)
+    if not len(want):
+        return
+    file = pq.ParquetFile(records["path"])
+    read = list(dict.fromkeys([*(api_records.NAMES[c] for c in columns), "listing_id"]))
+    for i in range(file.metadata.num_row_groups):
+        lid = file.read_row_group(i, columns=["listing_id"]).column("listing_id")
+        lid = lid.combine_chunks()
+        keep = np.isin(pc.cast(lid, pa.int64()).to_numpy(zero_copy_only=False), want)
+        keep &= api_records.among(ids, lid)
+        if not keep.any():
+            continue
+        table = file.read_row_group(i, columns=read).filter(pa.array(keep))
+        for row in table.to_pylist():
+            out = {c: row[api_records.NAMES[c]] for c in columns}
+            if "listing_id" in out:
+                out["listing_id"] = str(out["listing_id"])
+            yield out
+
+
+def _wanted_captures(records, columns: list[str], wanted):
+    """`api_records.captures` over `records`, with only the rows of a wanted listing: read
+    a row group's ids first when the file is on disk, else filter the stream."""
+    if isinstance(records, dict) and "path" in records and "ads" in records:
+        yield from _filtered_captures(records, columns, wanted)
+        return
+    for r in api_records.captures(records, columns):
+        if r["listing_id"] in wanted:
+            yield r
+
+
 def record_descriptions(records: dict, wanted: set[str]) -> pd.DataFrame:
     """Each wanted listing id's own ad text in the pipeline's records file `records`.
 
@@ -250,13 +300,14 @@ def record_descriptions(records: dict, wanted: set[str]) -> pd.DataFrame:
     the listing id, `description` holds the text (None when that record has
     none), `record` holds `last_active` or `latest` for the record I read, and
     `deposit` that record's flat security deposit (`security_deposit`, NaN when it
-    has none), which the Deals caution `deposit_net` reads."""
+    has none), which the Deals caution `deposit_net` reads.
+
+    Only the wanted listings' rows are parsed: `_wanted_captures` reads each row
+    group's ids and skips the record text of every row group with none."""
     latest, active = {}, {}
     columns = ["listing_id", "collected_at", "snapshot_id", "raw_listing_json"]
-    for r in api_records.captures(records, columns):
+    for r in _wanted_captures(records, columns, wanted):
         listing = r["listing_id"]
-        if listing not in wanted:
-            continue
         key = (r["collected_at"], r["snapshot_id"])
         raw = r["raw_listing_json"]
         ad = (json.loads(raw) or {}) if raw else {}

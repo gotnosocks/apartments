@@ -684,3 +684,35 @@ def test_thin_level_reads_the_runs_levels_and_the_training_rows(tmp_path, monkey
     monkeypatch.setattr(drift_diagnostics, "levels", lambda *a: (None, "no order"))
     with pytest.raises(SystemExit, match="no thin_level caution for r: no order"):
         drift_deals._thin(run, frame, held)
+
+
+def test_validate_reuses_the_runs_pred_scores(tmp_path, monkeypatch):
+    """With a `pred_scores.npz` of the run's own held-out rows, `validate` reads its
+    scores and its metrics are the ones scoring the run gives."""
+    run, ads, _ = _run(tmp_path)
+    before = drift_deals.validate(run, ads, bins=2)
+    np.savez(run / "pred_scores.npz", **drift_deals.drift_score.score_run(run))
+
+    def refuse(*args, **kw):
+        raise AssertionError("validate rescored the run beside its pred_scores")
+
+    monkeypatch.setattr(drift_deals.drift_score, "score_run", refuse)
+    assert drift_deals.validate(run, ads, bins=2) == before
+
+
+def test_validate_ignores_pred_scores_of_other_rows(tmp_path, monkeypatch):
+    run, ads, _ = _run(tmp_path)
+    scores = drift_deals.drift_score.score_run(run)
+    wrong = np.asarray(scores["heldout"]).copy()
+    wrong[1] = not wrong[1]
+    np.savez(run / "pred_scores.npz", **{**scores, "heldout": wrong})
+    seen = {}
+    score_run = drift_deals.drift_score.score_run
+
+    def spy(run_dir, at=None):
+        seen["at"] = at
+        return score_run(run_dir, at=at)
+
+    monkeypatch.setattr(drift_deals.drift_score, "score_run", spy)
+    drift_deals.validate(run, ads)
+    assert np.allclose(np.exp(seen["at"]), [2700, 3000, 3600, 3000])

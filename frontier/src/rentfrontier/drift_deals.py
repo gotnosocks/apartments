@@ -569,7 +569,16 @@ def validate(
     no_basis = int((np.isfinite(gross) & (gross > 0) & ~ok).sum())
     at_vals = np.log(np.where(ok, first, final))
     extra = {"rows": row_sel} if row_sel is not None else {}
-    res = drift_score.score_run(run_dir, at=at_vals, **extra)
+    # A `pred_scores.npz` beside the run already holds its rows' scores: read them and
+    # compute only the `cdf_at` this check needs, which takes seconds where scoring the
+    # whole run takes minutes.
+    stored = drift_score.stored_scores(run_dir, held)
+    if stored is not None:
+        res = {k: (v if row_sel is None else v[row_sel]) for k, v in stored.items()} | {
+            "cdf_at": drift_score.score_run_cdf_at(run_dir, at_vals, rows=row_sel)
+        }
+    else:
+        res = drift_score.score_run(run_dir, at=at_vals, **extra)
     place = res["cdf_at"]
     day = pd.to_datetime(h.final_day if "final_day" in h else h.latest_day)
     off = pd.to_datetime(a.off_day).to_numpy()

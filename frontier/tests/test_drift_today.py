@@ -1691,3 +1691,14 @@ def test_load_reads_steps_per_year_from_result_json(tmp_path, monkeypatch):
     rd_bad = write_run("mismatch", base_rec, with_ar=False)
     with pytest.raises(SystemExit, match="disagree on building AR"):
         dt.load(rd_bad, draws=4, log=lambda s: None)
+
+
+def test_the_sampled_table_is_the_same_on_threads(monkeypatch):
+    # Each block keeps its own stream and the blocks are laid back in order, so the
+    # threads change nothing.
+    n = 9
+    monkeypatch.setattr(dt, "CHUNK", 4)
+    fit, apts, comp, rw, _ = table_inputs(n)
+    one = dt.table(fit, apts, comp, rw, None, exact=False, workers=1)
+    many = dt.table(fit, apts, comp, rw, None, exact=False, workers=4)
+    pd.testing.assert_frame_equal(one, many)

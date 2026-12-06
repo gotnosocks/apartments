@@ -136,6 +136,7 @@ import multiprocessing
 import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -896,7 +897,9 @@ def quantiles(loc, usd, sig, nu, seed=0, samples=SAMPLES) -> tuple:
     rep = (
         loc + usd * rng.standard_normal(shape) + sig * rng.standard_t(nu_, size=shape)
     ).reshape(-1, loc.shape[1])
-    return np.quantile(rep, drift_score.Q, axis=0).T, np.median(rep, axis=0)
+    # The quantiles and the median in one pass: one sort, not two.
+    quant = np.quantile(rep, (*drift_score.Q, 0.5), axis=0)
+    return quant[:-1].T, quant[-1]
 
 
 # ------------------------------------------------------------------ the run
@@ -1929,17 +1932,18 @@ def check_rows(fit: Fit) -> Rows:
     )
 
 
-def check(fit: Fit, comp: dict, rw: Rows, theirs: dict) -> dict:
+def check(fit: Fit, comp: dict, rw: Rows, theirs: dict, workers: int = 1) -> dict:
     """These predictions of the fit's own predicted rows `rw` against the fit's, `theirs`
     (`drift_score.score_run`): elpd at the asks, the medians, the 80% widths and the
-    coverage of both."""
+    coverage of both. The blocks are scored on `workers` threads, each on its own seed, as
+    `drift_score.score_run` scores them."""
     y = np.log(fit.frame.latest_ask.to_numpy(float)[fit.held])
     if not np.allclose(theirs["y"], y):
         raise SystemExit("the fit's predicted rows are not the rebuilt held-out rows")
-    mine = {k: [] for k in ("elpd", "q", "pred")}
-    for a in range(0, len(y), drift_score.CHUNK):
+
+    def part(a):
         sl = slice(a, a + drift_score.CHUNK)
-        part = drift_score.score_rows(
+        return drift_score.score_rows(
             comp["loc"][:, sl].astype(float),
             comp["usd"][:, sl].astype(float),
             mixture_sd(comp, rw, sl),
@@ -1947,9 +1951,15 @@ def check(fit: Fit, comp: dict, rw: Rows, theirs: dict) -> dict:
             y[sl],
             seed=a,
         )
-        for k in mine:
-            mine[k].append(part[k])
-    mine = {k: np.concatenate(v) for k, v in mine.items()} | {"y": y}
+
+    starts = range(0, len(y), drift_score.CHUNK)
+    if workers > 1 and len(starts) > 1:
+        with ThreadPoolExecutor(workers) as pool:
+            parts = list(pool.map(part, starts))
+    else:
+        parts = [part(a) for a in starts]
+    keys = ("elpd", "q", "pred")
+    mine = {k: np.concatenate([p[k] for p in parts]) for k in keys} | {"y": y}
     ours, fit_s = drift_score.summary(mine), drift_score.summary(theirs)
     gap = mine["pred"] - theirs["pred"]
     width = lambda q: q[:, 5] - q[:, 2]  # noqa: E731
@@ -1989,13 +1999,14 @@ def table(
 ) -> pd.DataFrame:
     """The Today table from the apartments' predictive mixtures, with each listing's unit
     label from the ads table `ads` when given. The median and the bounds are sampled block
-    by block (`quantiles`), each block's stream seeded with its first place. With `exact`
-    they are the roots of each mixture's cdf (`drift_quantiles.quantiles`, on `workers`
-    threads), which depend on no seed, and on `CHUNK` only in the fourteenth digit."""
+    by block (`quantiles`), each block's stream seeded with its first place, and the blocks
+    are worked on `workers` threads. With `exact` they are the roots of each mixture's cdf
+    (`drift_quantiles.quantiles`), which depend on no seed, and on `CHUNK` only in the
+    fourteenth digit; their blocks are then split over `workers` inside `drift_quantiles`,
+    so the outer loop stays on one thread."""
     n = len(apts)
-    q = np.empty((n, len(drift_score.Q)))
-    med = np.empty(n)
-    for a in range(0, n, CHUNK):
+
+    def part(a):
         sl = slice(a, a + CHUNK)
         block = (
             comp["loc"][:, sl].astype(float),
@@ -2004,9 +2015,22 @@ def table(
             comp["nu"],
         )
         if exact:
-            q[sl], med[sl] = drift_quantiles.quantiles(*block, workers=workers)
-        else:
-            q[sl], med[sl] = quantiles(*block, seed=a)
+            return drift_quantiles.quantiles(*block, workers=workers)
+        return quantiles(*block, seed=a)
+
+    starts = range(0, n, CHUNK)
+    if exact:
+        parts = [part(a) for a in starts]
+    elif workers > 1 and len(starts) > 1:
+        with ThreadPoolExecutor(workers) as pool:
+            parts = list(pool.map(part, starts))
+    else:
+        parts = [part(a) for a in starts]
+    q = np.empty((n, len(drift_score.Q)))
+    med = np.empty(n)
+    for a, (qb, mb) in zip(starts, parts):
+        sl = slice(a, a + CHUNK)
+        q[sl], med[sl] = qb, mb
     f = fit.frame.iloc[apts.row.to_numpy()]
     text = lambda c: f[c].where(f[c].notna(), "").astype(str).to_numpy()  # noqa: E731
     usd = comp["usd"].astype(float)
@@ -2085,7 +2109,12 @@ def publish(
     )
     today, own = today_rows(fit, apts, day), check_rows(fit)
     comp, comp_own = predict(fit, [today, own], workers, log=log)
-    checked = check(fit, comp_own, own, drift_score.score_run(run_dir))
+    # The fit's own scores beside its posterior save rescoring its rows: read them when
+    # they are this fit's held-out rows, else score the run.
+    theirs = drift_score.stored_scores(run_dir, fit.held) or drift_score.score_run(
+        run_dir
+    )
+    checked = check(fit, comp_own, own, theirs, workers)
     log(f"against the fit's own predictions: {json.dumps(checked)}")
     frame = table(
         fit,

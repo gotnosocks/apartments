@@ -111,7 +111,8 @@ def report(run_dir: Path) -> dict:
     if levels is None:
         raise SystemExit(f"no building levels for {run_dir.name}: {why}")
 
-    share = drift_score.score_run(run_dir)["cdf"]
+    stored = drift_score.stored_scores(run_dir, held, ("cdf",))
+    share = stored["cdf"] if stored is not None else drift_score.score_run_cdf(run_dir)
     loc = run_module.building_diagnostics(z["kept/pred_loc"])["rhat"]
     ads = ads_over(frame.listing_id[held].to_numpy(), places(share), share, loc)
 

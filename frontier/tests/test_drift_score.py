@@ -140,3 +140,65 @@ def test_score_run_open_scale_widens_predictive_intervals(tmp_path):
     )
     with pytest.raises(ValueError, match="open_scale"):
         drift_score.score_run(tmp_path, open_scale=0.0)
+
+
+def _many_rows_posterior(tmp_path, rows=20, draws=6, groups=3):
+    """A run whose held-out rows span several `CHUNK` blocks at a small CHUNK."""
+    rng = np.random.default_rng(11)
+    loc = 8 + rng.normal(0, 0.2, (draws, rows))
+    usd = np.full((draws, rows), 0.08)
+    sigma = rng.uniform(0.03, 0.1, (draws, groups))
+    nu = rng.uniform(3, 9, draws)
+    y = 8 + rng.normal(0, 0.3, rows)
+    np.savez(
+        tmp_path / "posterior.npz",
+        **{
+            "kept/pred_loc": loc[None],
+            "kept/pred_unit_sd": usd[None],
+            "kept/sigma": sigma[None],
+            "kept/nu": nu[None],
+            "kept/pred_y": y,
+            "kept/pred_group": np.arange(rows) % groups,
+        },
+        heldout=np.ones(rows, dtype=bool),
+    )
+    return loc, usd, sigma, nu, y
+
+
+@pytest.mark.parametrize("exact", [False, True])
+def test_score_run_on_threads_matches_one_thread(tmp_path, monkeypatch, exact):
+    monkeypatch.setattr(drift_score, "CHUNK", 7)
+    _many_rows_posterior(tmp_path)
+    one = drift_score.score_run(tmp_path, seed=3, exact=exact, workers=1)
+    many = drift_score.score_run(tmp_path, seed=3, exact=exact, workers=4)
+    for k in ("elpd", "cdf", "q", "pred", "unit_sd"):
+        np.testing.assert_allclose(many[k], one[k], rtol=0, atol=1e-12)
+
+
+def test_score_run_cdf_at_only_matches_score_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(drift_score, "CHUNK", 7)
+    _, _, _, _, y = _many_rows_posterior(tmp_path)
+    at = y + 0.01
+    full = drift_score.score_run(tmp_path, at=at)
+    only = drift_score.score_run_cdf_at(tmp_path, at)
+    np.testing.assert_allclose(only, full["cdf_at"], rtol=0, atol=1e-12)
+    # The row's own cdf, without the sampled quantiles.
+    np.testing.assert_array_equal(drift_score.score_run_cdf(tmp_path), full["cdf"])
+    # And on more than one thread.
+    np.testing.assert_array_equal(
+        drift_score.score_run_cdf_at(tmp_path, at, workers=4), only
+    )
+
+
+def test_stored_scores_are_read_only_when_they_are_the_runs_rows(tmp_path):
+    _, _, _, _, _ = _many_rows_posterior(tmp_path)
+    saved = drift_score.score_run(tmp_path)
+    np.savez(tmp_path / "pred_scores.npz", **saved)
+    got = drift_score.stored_scores(tmp_path, saved["heldout"], ("cdf",))
+    np.testing.assert_array_equal(got["cdf"], saved["cdf"])
+    other = saved["heldout"].copy()
+    other[0] = not other[0]
+    assert drift_score.stored_scores(tmp_path, other) is None
+    # A calibrated score of the same rows is not the score of this run.
+    np.savez(tmp_path / "pred_scores.npz", **saved, open_scale=np.float64(1.1))
+    assert drift_score.stored_scores(tmp_path, saved["heldout"]) is None

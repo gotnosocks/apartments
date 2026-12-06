@@ -41,6 +41,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -86,14 +88,43 @@ def _density(y, loc, usd, sigma, lam, logw):
     return logsumexp(lp, axis=2), cdf
 
 
+def _cdf(y, loc, usd, sigma, lam, logw):
+    """The cdf at `y` (rows,) of each draw's mixture, (draws, rows): `_density`'s cdf
+    without the log density, for a caller that wants only `cdf_at`."""
+    var = usd[:, :, None] ** 2 + sigma[:, :, None] ** 2 / lam[:, None, :]
+    dev = y[None, :, None] - loc[:, :, None]
+    return (np.exp(logw)[:, None, :] * ndtr(dev / np.sqrt(var))).sum(axis=2)
+
+
+def score_cdf_at(loc, usd, sigma, nu, at, nodes=NODES) -> np.ndarray:
+    """The predictive probability of a log rent below `at` for a block of rows whose
+    components are `loc`, `usd` and `sigma` (draws, rows), each with noise degrees of
+    freedom `nu` (draws,): `score_rows`' `cdf_at`, without its `elpd`, `q`, `pred` or
+    replicates."""
+    loc, usd, sigma = (np.asarray(v, float) for v in (loc, usd, sigma))
+    at = np.asarray(at, float)
+    lam, logw = mixture(nu, nodes)
+    return _cdf(at, loc, usd, sigma, lam, logw).mean(axis=0)
+
+
 def score_rows(
-    loc, usd, sigma, nu, y, seed=0, nodes=NODES, samples=SAMPLES, at=None, exact=False
+    loc,
+    usd,
+    sigma,
+    nu,
+    y,
+    seed=0,
+    nodes=NODES,
+    samples=SAMPLES,
+    at=None,
+    exact=False,
+    workers: int = 1,
 ) -> dict:
     """Scores for a block of rows: `loc` and `usd` (draws, rows), `sigma` (draws, rows) the
     noise scale of each row's group, `nu` (draws,), `y` (rows,). With `at` (rows,), also
     `cdf_at`, the predictive probability of a log rent below `at`. With `exact`, `q` and
-    `pred` solve cdf(q) = p (`drift_quantiles.exact`) and `seed` and `samples` are not
-    read."""
+    `pred` solve cdf(q) = p (`drift_quantiles.exact`, on `workers` threads) and `seed` and
+    `samples` are not read."""
     loc, usd, sigma = (np.asarray(v, float) for v in (loc, usd, sigma))
     y = np.asarray(y, float)
     nu_ = np.asarray(nu, float)[:, None, None]
@@ -104,7 +135,7 @@ def score_rows(
     if exact:
         from . import drift_quantiles
 
-        q, pred = drift_quantiles.quantiles(loc, usd, sigma, nu, nodes)
+        q, pred = drift_quantiles.quantiles(loc, usd, sigma, nu, nodes, workers=workers)
     else:
         rng = np.random.default_rng(seed)
         shape = (samples, *loc.shape)
@@ -114,7 +145,9 @@ def score_rows(
             + sigma
             * rng.standard_t(np.broadcast_to(nu_[:, :, 0], loc.shape), size=shape)
         ).reshape(-1, loc.shape[1])
-        q, pred = np.quantile(rep, Q, axis=0).T, np.median(rep, axis=0)
+        # The quantiles and the median in one pass: one sort, not two.
+        quant = np.quantile(rep, (*Q, 0.5), axis=0)
+        q, pred = quant[:-1].T, quant[-1]
     # `q` is kept in single precision when sampled, as it always was, and in double when
     # exact, where rounding it would move a quantile by up to 5e-7 in log rent.
     out = dict(
@@ -130,24 +163,17 @@ def score_rows(
     return out
 
 
-def score_run(
-    run_dir: Path,
-    seed: int = 0,
-    at=None,
-    exact: bool = False,
-    open_scale: float = 1.0,
-    rows=None,
-) -> dict:
-    """Scores for every row the run at `run_dir` predicted (or the subset `rows` when
-    given, a boolean mask or index array over the held-out rows). `at` (rows,) asks for
-    `cdf_at`, the predictive probability of a log rent below each row's value. `exact`
-    takes the quantiles and the median from the cdf's roots, not from replicates.
-    `open_scale` (> 0) scales both `pred_unit_sd` and observation `sigma` uniformly for
-    held-out scoring (e.g. to calibrate closed-ad fits for wider open-market ask dispersion
-    without target leakage)."""
-    open_scale = float(open_scale)
-    if not np.isfinite(open_scale) or open_scale <= 0:
-        raise ValueError(f"open_scale must be finite and > 0, got {open_scale}")
+def _workers_for(rows: int, workers: int | None) -> int:
+    """The threads to score `rows` rows on: `workers` when given, else eight on a machine
+    that has them for a run of more than one block and one for a small block."""
+    if workers is not None:
+        return max(1, int(workers))
+    return min(8, os.cpu_count() or 1) if rows > CHUNK else 1
+
+
+def _predicted(run_dir: Path, rows=None) -> dict:
+    """The components, asks and group of every row the run at `run_dir` predicted, or of
+    the subset `rows` (a boolean mask or index array over the held-out rows)."""
     z = np.load(run_dir / "posterior.npz")
     if "kept/pred_loc" not in z:
         raise SystemExit(f"{run_dir} predicted no rows")
@@ -159,7 +185,7 @@ def score_run(
         flat("nu"),
     )
     y, group = z["kept/pred_y"], z["kept/pred_group"]
-    phase = None
+    phase = factor = None
     if "kept/pred_phase" in z:
         phase, factor = z["kept/pred_phase"], flat("phase_scale")
     row_sel = None if rows is None else np.asarray(rows)
@@ -170,30 +196,94 @@ def score_run(
         group = group[row_sel]
         if phase is not None:
             phase = phase[row_sel]
+    return dict(
+        z=z,
+        loc=loc,
+        usd=usd,
+        sig=sig,
+        nu=nu,
+        y=y,
+        group=group,
+        phase=phase,
+        factor=factor,
+        row_sel=row_sel,
+    )
+
+
+def _row_sigma(sig, group, phase, factor, sl):
+    """The noise scale of the rows `sl` of each draw, with the factor of the row's noise
+    phase where the run has them."""
+    return (
+        sig[:, group[sl]] if phase is None else sig[:, group[sl]] * factor[:, phase[sl]]
+    )
+
+
+def _chunks(starts, part, workers: int):
+    """`part` over `starts` in order, on `workers` threads when there is more than one
+    block. Each block is independent, so the order and the values do not change."""
+    starts = list(starts)
+    if workers > 1 and len(starts) > 1:
+        with ThreadPoolExecutor(workers) as pool:
+            return list(pool.map(part, starts))
+    return [part(a) for a in starts]
+
+
+def score_run(
+    run_dir: Path,
+    seed: int = 0,
+    at=None,
+    exact: bool = False,
+    open_scale: float = 1.0,
+    rows=None,
+    workers: int | None = None,
+) -> dict:
+    """Scores for every row the run at `run_dir` predicted (or the subset `rows` when
+    given, a boolean mask or index array over the held-out rows). `at` (rows,) asks for
+    `cdf_at`, the predictive probability of a log rent below each row's value. `exact`
+    takes the quantiles and the median from the cdf's roots, not from replicates.
+    `open_scale` (> 0) scales both `pred_unit_sd` and observation `sigma` uniformly for
+    held-out scoring (e.g. to calibrate closed-ad fits for wider open-market ask dispersion
+    without target leakage). The `CHUNK`-row blocks are scored on `workers` threads
+    (default: eight for a run of more than one block, one for a small block); each block
+    keeps its own seed, so the scores do not change."""
+    open_scale = float(open_scale)
+    if not np.isfinite(open_scale) or open_scale <= 0:
+        raise ValueError(f"open_scale must be finite and > 0, got {open_scale}")
+    p = _predicted(run_dir, rows)
+    z, loc, usd, sig, nu = p["z"], p["loc"], p["usd"], p["sig"], p["nu"]
+    y, group, phase, factor = p["y"], p["group"], p["phase"], p["factor"]
+    row_sel = p["row_sel"]
     out = {k: [] for k in ("elpd", "cdf", "q", "pred", "unit_sd")}
     if at is not None:
         out["cdf_at"] = []
         at = np.asarray(at, float)
         if row_sel is not None and len(at) != len(y):
             at = at[row_sel]
-    for a in range(0, len(y), CHUNK):
+
+    def part(a):
         sl = slice(a, a + CHUNK)
-        row_sig = (
-            sig[:, group[sl]]
-            if phase is None
-            else sig[:, group[sl]] * factor[:, phase[sl]]
-        )
-        part = score_rows(
+        return score_rows(
             loc[:, sl],
             usd[:, sl] * open_scale,
-            row_sig * open_scale,
+            _row_sigma(sig, group, phase, factor, sl) * open_scale,
             nu,
             y[sl],
             seed + a,
             at=None if at is None else at[sl],
             exact=exact,
+            # With `exact` the roots are the whole cost and `drift_quantiles` already
+            # splits its blocks over `workers` threads: keep the outer loop sequential so
+            # the two pools do not nest.
+            workers=1 if not exact else _workers_for(len(y), workers),
         )
-        for k, v in part.items():
+
+    starts = range(0, len(y), CHUNK)
+    if exact:
+        parts = [part(a) for a in starts]
+    else:
+        parts = _chunks(starts, part, _workers_for(len(y), workers))
+    for part_out in parts:
+        for k, v in part_out.items():
             out[k].append(v)
     res = {k: np.concatenate(v) for k, v in out.items()}
     res |= dict(y=y, group=group, quantiles=np.array(Q), heldout=z["heldout"])
@@ -214,6 +304,86 @@ def score_run(
             day=frame.latest_day.astype(str).to_numpy().astype("U"),
         )
     return res
+
+
+def score_run_cdf_at(
+    run_dir: Path, at=None, rows=None, workers: int | None = None
+) -> np.ndarray:
+    """Only `cdf_at` for every row the run at `run_dir` predicted (or the subset `rows`),
+    the predictive probability of a log rent below each row's value `at` (rows,), or
+    below the row's own ask when `at` is None. It reads no seed, draws no replicates and
+    computes no `elpd`, `q` or `pred`: the Deals check needs only the cdf, and this is
+    `score_run(..., at=...)["cdf_at"]` at a fraction of the memory and time. The `CHUNK`
+    blocks are scored on `workers` threads (default: eight for a run of more than one
+    block)."""
+    p = _predicted(run_dir, rows)
+    loc, usd, sig, nu = p["loc"], p["usd"], p["sig"], p["nu"]
+    y, group, phase, factor, row_sel = (
+        p["y"],
+        p["group"],
+        p["phase"],
+        p["factor"],
+        p["row_sel"],
+    )
+    given = at is not None
+    at = np.asarray(y if not given else at, float)
+    if given and row_sel is not None and len(at) != len(y):
+        at = at[row_sel]
+
+    def part(a):
+        sl = slice(a, a + CHUNK)
+        return score_cdf_at(
+            loc[:, sl],
+            usd[:, sl],
+            _row_sigma(sig, group, phase, factor, sl),
+            nu,
+            at[sl],
+        )
+
+    starts = range(0, len(y), CHUNK)
+    parts = _chunks(starts, part, _workers_for(len(y), workers))
+    return np.concatenate(parts) if parts else np.empty(0)
+
+
+def score_run_cdf(run_dir: Path, rows=None, workers: int | None = None) -> np.ndarray:
+    """The predictive probability of a log rent below each row's own ask, `score_run`'s
+    `cdf`, with no replicates and none of `score_run`'s other arrays."""
+    return score_run_cdf_at(run_dir, None, rows, workers)
+
+
+def stored_scores(
+    run_dir: Path, held, keys=("elpd", "cdf", "q", "pred", "unit_sd", "y")
+):
+    """The arrays `keys` of the `pred_scores.npz` beside the run at `run_dir` when it
+    scores the run's own held-out rows `held`, else None. A reader that needs one of them
+    can skip the 15 minutes `score_run` takes on a market run, and a file of other rows,
+    or of a calibrated fit, is ignored rather than trusted."""
+    path = run_dir / "pred_scores.npz"
+    if not path.exists():
+        return None
+    with np.load(path) as z:
+        keys = tuple(keys)
+        files = set(z.files)
+        if any(k not in files for k in keys):
+            return None
+        if "open_scale" in files and float(z["open_scale"]) != 1.0:
+            return None
+        held = np.asarray(held)
+        mask = held.astype(bool) if held.dtype == bool else None
+        if "heldout" in files:
+            stored = np.asarray(z["heldout"])
+            if stored.dtype == bool:
+                if mask is None or not np.array_equal(stored, mask):
+                    return None
+            elif mask is None or not np.array_equal(
+                np.asarray(stored, np.int64), np.flatnonzero(mask)
+            ):
+                # The run kept its held-out rows as indices; compare them as such.
+                return None
+        rows = int(mask.sum()) if mask is not None else len(held)
+        if any(len(z[k]) != rows for k in keys):
+            return None
+        return {k: np.array(z[k]) for k in keys}
 
 
 def dataset_dir(run_dir: Path) -> Path | None:
