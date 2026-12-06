@@ -420,53 +420,44 @@ table.deals thead th[title] { text-decoration: underline dotted var(--axis); tex
 }
 .deals-map-vp {
   position: relative; overflow: hidden; margin: 0;
-  background: var(--map-water);
+  background: #e8e4dc;
   border: 1px solid var(--border); border-radius: 8px;
   aspect-ratio: 820 / 815.1;
-  /* A thumb can scroll the page while the map sits at its default fit. */
-  touch-action: pan-y;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.deals-map-vp.map-zoomed { touch-action: none; }
-.deals-map-svg { display: block; width: 100%; height: 100%; cursor: grab; }
+.deals-map-tiles {
+  position: absolute; inset: 0; overflow: hidden;
+  pointer-events: none; z-index: 1;
+  filter: saturate(0.8) brightness(1.03);
+}
+.deals-map-tiles img.map-tile {
+  position: absolute; top: 0; left: 0;
+  max-width: none; pointer-events: none; user-select: none;
+  will-change: transform;
+}
+.deals-map-svg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  z-index: 2; cursor: grab;
+}
 .deals-map-svg:active { cursor: grabbing; }
-/* Strokes are screen-space hairlines: vector-effect keeps these widths in CSS
-   pixels however far the viewBox is zoomed in, instead of scaling them into
-   wide bands around the pins and streets. */
-.deals-map-svg .map-land {
-  fill: var(--map-land); stroke: var(--map-coast); stroke-width: 1;
-  stroke-linejoin: round; vector-effect: non-scaling-stroke;
+@media (prefers-color-scheme: dark) {
+  .deals-map-vp { background: #161b22; }
+  .deals-map-tiles {
+    filter: invert(0.92) hue-rotate(180deg) saturate(0.75) brightness(0.92)
+      contrast(0.95);
+  }
 }
-.deals-map-svg .map-park {
-  fill: var(--map-park); stroke: none; vector-effect: non-scaling-stroke;
-}
-.deals-map-svg .map-street {
-  fill: none; stroke: var(--map-street); stroke-width: 1.1;
-  stroke-linecap: round; pointer-events: none;
-  vector-effect: non-scaling-stroke;
-}
-.deals-map-svg .map-land,
-.deals-map-svg .map-park { pointer-events: none; }
-.deals-map-streets.is-hidden,
-.map-street.is-hidden,
-.map-subways.is-hidden { display: none; }
-.map-subway-dot {
-  fill: var(--map-subway); stroke: var(--map-water); stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-.map-subway-label {
-  fill: var(--map-subway-label); font-weight: 600; pointer-events: none;
-  paint-order: stroke; stroke: var(--map-water); stroke-width: 2;
-  stroke-linejoin: round; vector-effect: non-scaling-stroke;
-}
-.map-subway-label.is-hidden { display: none; }
 
 /* Pins: color says how the ask sits against the model; a ring marks a building
-   with more than one deal, and the best deal paints on top. */
+   with more than one deal, and the best deal paints on top. The SVG viewBox is
+   the viewport's pixel grid, so these radii and strokes are literal screen px. */
 .map-pin { cursor: pointer; }
 .map-pin .pin-hit { fill: transparent; stroke: none; }
 .map-pin .pin-body {
-  stroke: var(--surface); stroke-width: 1.4;
-  vector-effect: non-scaling-stroke;
+  stroke: #fff; stroke-width: 1.6;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.35));
 }
 .map-pin.pin-strong .pin-body { fill: var(--pin-strong); }
 .map-pin.pin-below .pin-body { fill: var(--pin-below); }
@@ -476,18 +467,22 @@ table.deals thead th[title] { text-decoration: underline dotted var(--axis); tex
 .map-pin.pin-mid { color: var(--pin-mid); }
 .map-pin .pin-halo {
   fill: none; stroke: currentColor; stroke-opacity: 0.75; pointer-events: none;
-  stroke-width: 1.1; vector-effect: non-scaling-stroke;
+  stroke-width: 1.1;
 }
 .map-pin .pin-count {
   fill: #fff; font-weight: 700; pointer-events: none;
 }
-.map-pin.pin-selected .pin-body { stroke: var(--ink); stroke-width: 2.4; }
+.map-pin.pin-selected .pin-body { stroke: var(--ink); stroke-width: 2.6; }
 .map-pin.pin-selected .pin-halo {
-  stroke: var(--ink); stroke-opacity: 1; stroke-width: 2.2;
+  stroke: var(--ink); stroke-opacity: 1; stroke-width: 2.4;
+}
+@media (prefers-color-scheme: dark) {
+  .map-pin .pin-body { stroke: #0d1117; }
+  .map-pin.pin-selected .pin-body { stroke: var(--ink); }
 }
 
 .deals-map-hud {
-  position: absolute; top: 0.5rem; right: 0.5rem; z-index: 4;
+  position: absolute; top: 0.5rem; right: 0.5rem; z-index: 3;
   display: flex; flex-direction: column; gap: 0.3rem;
 }
 .deals-map-hud button {
@@ -520,7 +515,7 @@ table.deals thead th[title] { text-decoration: underline dotted var(--axis); tex
 }
 
 .deals-map-tip {
-  position: absolute; z-index: 6; pointer-events: none;
+  position: absolute; z-index: 3; pointer-events: none;
   min-width: 8rem; max-width: min(16rem, 70%);
   background: var(--surface); color: var(--ink);
   border: 1px solid var(--border); border-radius: 6px;
@@ -529,6 +524,15 @@ table.deals thead th[title] { text-decoration: underline dotted var(--axis); tex
 }
 .deals-map-tip .tip-title { color: var(--ink-2); margin-bottom: 0.1rem; }
 .deals-map-tip .tip-line { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.deals-map-attrib {
+  position: absolute; bottom: 0.35rem; right: 0.45rem; z-index: 3;
+  font-size: 0.68rem; line-height: 1.2;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  padding: 0.1rem 0.35rem; border-radius: 3px;
+  color: var(--ink-2);
+}
+.deals-map-attrib a { color: inherit; }
 
 .deals-map-detail {
   background: var(--surface); border: 1px solid var(--border);
