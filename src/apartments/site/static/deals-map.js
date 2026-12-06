@@ -14,8 +14,8 @@
   var HALO_PX = 2.4;
   var HIT_PX = 15;
   var LABEL_PX = 9;
-  var STREET_ZOOM = 2.0;
-  var SUBWAY_ZOOM = 2.0;
+  var STREET_ZOOM = 2.2;
+  var SUBWAY_ZOOM = 2.2;
   var LABEL_ZOOM = 3.2;
   var MAX_ZOOM = 40;
 
@@ -279,6 +279,13 @@
     return fitBox ? fitBox.w / vb.w : 1;
   }
 
+  // Zoom against the whole city, not the filtered pins' fit box. A neighbourhood
+  // filter auto-fits at ~8-12x city scale, so streets and subway stops appear on
+  // load instead of waiting for the user to zoom past the neighbourhood fit.
+  function cityZoom() {
+    return proj && vb.w ? proj.w / vb.w : 1;
+  }
+
   function setBox(box, resize) {
     vb = box;
     svg.setAttribute(
@@ -295,11 +302,9 @@
     pins.forEach(function (pin) {
       var radius = pin.multi ? PIN_MULTI_PX : pin.top ? PIN_TOP_PX : PIN_PX;
       pin.body.setAttribute("r", (radius * unit).toFixed(3));
-      pin.body.setAttribute("stroke-width", (1.4 * unit).toFixed(3));
       pin.hit.setAttribute("r", (HIT_PX * unit).toFixed(3));
       if (pin.halo) {
         pin.halo.setAttribute("r", ((radius + HALO_PX) * unit).toFixed(3));
-        pin.halo.setAttribute("stroke-width", (1.1 * unit).toFixed(3));
       }
       if (pin.count) {
         pin.count.setAttribute("font-size", (8.5 * unit).toFixed(3));
@@ -323,7 +328,7 @@
 
   function chrome() {
     if (!fitBox) return;
-    var zoom = zoomFactor();
+    var zoom = cityZoom();
     if (streets) streets.classList.toggle("is-hidden", zoom < STREET_ZOOM);
     if (subways) subways.classList.toggle("is-hidden", zoom < SUBWAY_ZOOM);
     declutterLabels(zoom);
