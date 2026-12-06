@@ -1406,3 +1406,10 @@ def test_the_map_basemap_asset_has_every_layer_and_the_projection():
         for stop in basemap["subways"]
     )
     assert path.stat().st_size <= 250 * 1024
+
+
+def test_map_tile_images_send_origin_referrer_for_osm():
+    script = (Path(deals.__file__).parent / "static" / "deals-map.js").read_text()
+    ref_pos = script.find('img.referrerPolicy = "origin"')
+    src_pos = script.find("img.src = tileUrl(")
+    assert ref_pos != -1 and src_pos != -1 and ref_pos < src_pos

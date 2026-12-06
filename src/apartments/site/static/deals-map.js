@@ -322,6 +322,10 @@
     img.decoding = "async";
     img.draggable = false;
     img.alt = "";
+    // The site sends Referrer-Policy: same-origin, which strips Referer on cross-origin
+    // requests; OpenStreetMap's tile policy blocks browser UAs with no Referer, so send
+    // only the bare origin (never paths or query filters) for map tiles.
+    img.referrerPolicy = "origin";
     img.__tile = { z: z, tx: tx, ty: ty, loaded: false };
     img.addEventListener("load", function () {
       img.__tile.loaded = true;
