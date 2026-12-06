@@ -2,12 +2,14 @@
 {% block title %}Deals{% endblock %}
 {% block scripts %}
 <script src="{{ static_url('tags.js') }}" defer></script>
+{% if choice.view == "map" %}<script src="{{ static_url('deals-map.js') }}" defer></script>{% endif %}
 {% endblock %}
 {% block content %}
 <h1>Deals</h1>
 <p class="lede">Apartments on the market{% if info.scoring_day %} on {{ day(info.scoring_day) }}{% endif %}, ordered by the saving against the low end of the model's range. The model can't tell condition, layout or light from an ad, so read the ad before trusting a gap.</p>
 
 <form class="filters deals-filters" action="{{ base_url }}" method="get" aria-label="Filter and sort the deals">
+  {% if choice.view == "map" %}<input type="hidden" name="view" value="map">{% endif %}
   {% if hood_groups %}
   <div class="field hood-field">
     <span class="field-label">Neighborhoods</span>
@@ -105,12 +107,42 @@
 <div class="results-head">
   <p><strong>{{ "{:,}".format(total) }}</strong> of {{ "{:,}".format(current) }} ad{{ "" if current == 1 else "s" }} on the market{% if pages > 1 %}, showing {{ "{:,}".format((choice.page - 1) * page_size + 1) }} to {{ "{:,}".format((choice.page - 1) * page_size + (rows | length)) }}{% endif %}.{% if hidden.area or hidden.suspect or hidden.cautioned or hidden.peers or hidden.tagged %}
   {% set sep = namespace(first=true) %}Hidden:{% if hidden.area %} <a href="{{ deals_url(area='1', page=none) }}">{{ "{:,}".format(hidden.area) }} area-only</a>{% set sep.first = false %}{% endif %}{% if hidden.suspect %}{{ "" if sep.first else "," }} <a href="{{ deals_url(suspect='1', page=none) }}">{{ "{:,}".format(hidden.suspect) }} suspect</a>{% set sep.first = false %}{% endif %}{% if hidden.cautioned %}{{ "" if sep.first else "," }} <a href="{{ deals_url(all='1', page=none) }}">{{ "{:,}".format(hidden.cautioned) }} with a caution</a>{% set sep.first = false %}{% endif %}{% if hidden.peers %}{{ "" if sep.first else "," }} <a href="{{ deals_url(peers='1', page=none) }}" title="Ads asking below the model's range and about the same as the building's other ads of the same bedroom count.">{{ "{:,}".format(hidden.peers) }} at their building's asks</a>{% set sep.first = false %}{% endif %}{% if hidden.tagged %}{{ "" if sep.first else "," }} <a href="{{ deals_url(tagged='1', page=none) }}">{{ "{:,}".format(hidden.tagged) }} ruled out by your tags</a>{% endif %}.{% endif %}</p>
+  <div class="view-switch" role="group" aria-label="View">
+    <a href="{{ deals_url(view=None, page=None) }}"{% if choice.view == "list" %} class="is-active" aria-current="page"{% endif %}>List</a>
+    <a href="{{ deals_url(view='map', page=None) }}"{% if choice.view == "map" %} class="is-active" aria-current="page"{% endif %}>Map</a>
+  </div>
   <p class="results-links">Order: {% for key, short in (("cautious", "Saving"), ("score", "Lowest in range"), ("discount", "% under"), ("new", "Newest")) %}{% if not loop.first %} · {% endif %}{% if choice.sort == key %}<strong>{{ short }}</strong>{% else %}<a href="{{ deals_url(sort=key) }}">{{ short }}</a>{% endif %}{% endfor %}</p>
 </div>
 
 {% if choice.ignored %}
 <p class="note ignored" role="status">Ignored: {{ choice.ignored | join("; ") }}.</p>
 {% endif %}
+{% if choice.view == "map" %}
+<section class="deals-map-section" aria-label="Map of matching deals">
+  <div class="deals-map-layout">
+    <div class="deals-map-vp">
+      <svg class="deals-map-svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of matching NYC deals"></svg>
+      <div class="deals-map-hud" role="group" aria-label="Map zoom">
+        <button type="button" class="map-zoom" data-zoom="in" aria-label="Zoom in">+</button>
+        <button type="button" class="map-zoom" data-zoom="out" aria-label="Zoom out">−</button>
+        <button type="button" class="map-zoom map-fit" data-zoom="fit" aria-label="Fit all deals">Fit</button>
+      </div>
+      <p class="deals-map-status" aria-live="polite">Loading map…</p>
+      <ul class="deals-map-legend">
+        <li><span class="key-dot pin-strong"></span> Strong deal (below 80% range)</li>
+        <li><span class="key-dot pin-below"></span> Below middle</li>
+        <li><span class="key-dot pin-mid"></span> Near or above middle</li>
+      </ul>
+      <div class="deals-map-tip" hidden></div>
+    </div>
+    <aside class="deals-map-detail" aria-label="Deal detail" aria-live="polite">
+      <p class="note deals-map-hint">Click or tap any pin to inspect a deal (or multiple deals in the same building).</p>
+      <div class="deals-map-cards"></div>
+    </aside>
+  </div>
+  <script type="application/json" id="deals-map-data">{{ map_json | safe }}</script>
+</section>
+{% else %}
 <p class="note range-legend">Range bar: the shaded bands are the model's 50%, 80% and 95% ranges, the line is its middle, the dot is the ask and the ring is the unit's previous ask.</p>
 <div class="table-wrap">
 <table class="data deals">
@@ -175,6 +207,7 @@
   <span>Page {{ choice.page }} of {{ "{:,}".format(pages) }}</span>
   {% if choice.page < pages %}<a href="{{ deals_url(page=choice.page + 1) }}" rel="next">Next 50 →</a>{% else %}<span class="disabled">Next 50 →</span>{% endif %}
 </nav>
+{% endif %}
 {% endif %}
 
 {% if validation.by_first_ask_place %}
