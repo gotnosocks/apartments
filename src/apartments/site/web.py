@@ -453,17 +453,22 @@ def create_app(
 
         map_json = None
         if c.view == "map":
-            # The map's street tiles come from OpenStreetMap, so whitelist its
-            # tile host in img-src for this view only (the review pages do the
-            # same for StreetEasy's photos).
-            g.img_hosts = ("tile.openstreetmap.org",)
+            # The map's tiles come from Esri's World Topo Map service, so
+            # whitelist its host in img-src for this view only (the review pages
+            # do the same for StreetEasy's photos). Esri orders its tile path
+            # {z}/{y}/{x}; deals-map.js substitutes by token name, so that order
+            # passes straight through.
+            g.img_hosts = ("server.arcgisonline.com",)
             map_payload = {
                 "points": deals.map_points(
                     rows, lambda lid: url_for("listing", key=lid)
                 ),
                 "total": len(rows),
                 "basemap_url": static_url("nyc-basemap.json"),
-                "tile_url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                "tile_url": (
+                    "https://server.arcgisonline.com/ArcGIS/rest/services/"
+                    "World_Topo_Map/MapServer/tile/{z}/{y}/{x}"
+                ),
             }
             map_json = charts.embed_json(map_payload)
 

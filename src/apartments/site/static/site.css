@@ -431,7 +431,8 @@ table.deals thead th[title] { text-decoration: underline dotted var(--axis); tex
   position: absolute; inset: 0; overflow: visible;
   pointer-events: none; z-index: 1;
   transform-origin: center center;
-  filter: grayscale(0.85) contrast(0.95) brightness(1.07);
+  /* Esri World Topo renders best in its own crisp light palette. */
+  filter: none;
 }
 .deals-map-tiles img.map-tile {
   position: absolute; top: 0; left: 0;
@@ -446,9 +447,10 @@ table.deals thead th[title] { text-decoration: underline dotted var(--axis); tex
 
 /* The map carries its own theme so it can differ from the page: the theme
    button sets .map-dark or .map-light on the viewport, and with neither the map
-   follows the device. Inverting the tiles reads as a dark basemap; the
-   viewport's own chrome follows, because the page's --surface/--ink would
-   otherwise leave light controls floating on a dark map (or the reverse). */
+   follows the device. Inverting Esri World Topo's light tiles yields a clean
+   dark graphite basemap; the viewport's own chrome follows, because the page's
+   --surface/--ink would otherwise leave light controls floating on a dark map
+   (or the reverse). */
 .deals-map-vp.map-dark { background: #161b22; }
 .deals-map-vp.map-dark .deals-map-tiles {
   filter: invert(0.92) hue-rotate(180deg) saturate(0.75) brightness(0.92)
@@ -469,6 +471,7 @@ table.deals thead th[title] { text-decoration: underline dotted var(--axis); tex
 .deals-map-vp.map-dark .map-pin.pin-selected .pin-body { stroke: #f0f6fc; }
 
 .deals-map-vp.map-light { background: #e8e4dc; }
+.deals-map-vp.map-light .deals-map-tiles { filter: none; }
 .deals-map-vp.map-light .deals-map-legend,
 .deals-map-vp.map-light .deals-map-status,
 .deals-map-vp.map-light .deals-map-attrib,
