@@ -232,7 +232,6 @@ def _read_rows(path: Path) -> pd.DataFrame:
 
 
 def _read_ads(path: Path) -> pd.DataFrame:
-    schema = set(pq.ParquetFile(path).schema_arrow.names)
     wanted = [
         "listing_id",
         "building",
