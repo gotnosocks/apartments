@@ -550,12 +550,6 @@ table.deals thead th[title] { text-decoration: underline dotted var(--axis); tex
 }
 .compass-n { fill: #d73a49; }
 .compass-s { fill: var(--muted); opacity: 0.65; }
-.deals-map-rot-pair {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
-}
-.deals-map-rot-pair button {
-  min-width: 2.1rem; padding: 0; font-size: 1.05rem;
-}
 .deals-map-vp.map-dark .compass-s { fill: #9aa4af; }
 .deals-map-vp.map-light .compass-s { fill: #6b6a66; }
 @media (prefers-color-scheme: dark) {
@@ -638,8 +632,6 @@ table.deals thead th[title] { text-decoration: underline dotted var(--axis); tex
 @media (max-width: 640px) {
   .view-switch a { min-height: 44px; padding: 0 1rem; }
   .deals-map-hud button { min-height: 44px; min-width: 44px; }
-  .deals-map-rot-pair { gap: 2px; }
-  .deals-map-rot-pair button { min-width: 44px; }
   .deals-map-legend { font-size: 0.7rem; padding: 0.3rem 0.45rem; }
   .deals-map-detail { padding: 0.75rem; }
   .deals-map-top li { font-size: 0.95rem; }
