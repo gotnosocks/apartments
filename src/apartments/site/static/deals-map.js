@@ -26,10 +26,7 @@
   var FIT_MARGIN = 0.14;
   var TILE_PX = 256;
   var DRAG_SLOP = 4;
-  var ROTATE_STEP = 15;
   var MANHATTAN_BEARING = 29;
-  var TWIST_DEADZONE = 4;
-  var TWIST_DEADZONE_RAD = (TWIST_DEADZONE * Math.PI) / 180;
 
   var block = document.getElementById("deals-map-data");
   var svg = document.querySelector(".deals-map-svg");
@@ -74,8 +71,6 @@
   var pointerCount = 0;
   var drag = null;
   var pinch = null;
-  var rotate = null;
-  var rightDragMoved = false;
   var compassButton = null;
   var compassIcon = null;
 
@@ -96,9 +91,10 @@
   }
 
   // --- Rotation ------------------------------------------------------------
-  // Bearing is the compass direction shown at the top of the map. The tile
-  // layer turns by -bearing around the viewport center while the SVG overlay
-  // stays upright, and project() applies the same rotation to each pin.
+  // The map has exactly two orientations: true North (0°) and Manhattan grid
+  // North (29°). Bearing is the compass direction shown at the top of the map:
+  // the tile layer turns by -bearing around the viewport center while the SVG
+  // overlay stays upright, and project() applies the same rotation to each pin.
 
   function normalizeBearing(value) {
     var turned = value % 360;
@@ -114,6 +110,7 @@
     var rad = (-bearing * Math.PI) / 180;
     cosB = Math.cos(rad);
     sinB = Math.sin(rad);
+    var aligned = Math.abs(bearing) > 0.5;
     if (tilesEl) {
       tilesEl.style.transform = bearing
         ? "rotate(" + (-bearing).toFixed(2) + "deg)"
@@ -123,9 +120,10 @@
       compassIcon.style.transform = "rotate(" + (-bearing).toFixed(1) + "deg)";
     }
     if (compassButton) {
+      compassButton.setAttribute("aria-pressed", aligned ? "true" : "false");
       compassButton.setAttribute(
-        "aria-pressed",
-        Math.abs(bearing) > 0.5 ? "true" : "false"
+        "title",
+        aligned ? "Reset to true North" : "Align Manhattan grid (29°)"
       );
     }
     updateStatus();
@@ -599,8 +597,8 @@
         " deals";
     }
     text += " · z" + Math.round(zoom);
-    if (Math.abs(bearing) >= 1) {
-      text += " · " + Math.round(bearing) + "°";
+    if (Math.abs(bearing) > 0.5) {
+      text += " · Grid " + Math.round(bearing) + "°";
     }
     statusEl.textContent = text;
   }
@@ -940,21 +938,9 @@
       distance: Math.sqrt(
         (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)
       ),
-      angle: Math.atan2(b.y - a.y, b.x - a.x),
-      prevAngle: Math.atan2(b.y - a.y, b.x - a.x),
-      bearing: bearing,
       anchor: unproject(midX, midY),
       zoom: zoom,
-      pending: 0,
-      twist: false,
     };
-  }
-
-  function normalizeAngle(radians) {
-    var turned = radians % (Math.PI * 2);
-    if (turned > Math.PI) turned -= Math.PI * 2;
-    if (turned <= -Math.PI) turned += Math.PI * 2;
-    return turned;
   }
 
   function pinchUpdate() {
@@ -970,27 +956,7 @@
       (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)
     );
     if (!pinch.distance || !distance) return;
-    // Twist the map only after the fingers have turned past a small deadzone,
-    // so a plain pinch does not wobble it. Accumulate per-event turns so the
-    // rotation follows the fingers smoothly and back again.
-    var angle = Math.atan2(b.y - a.y, b.x - a.x);
-    var turned = normalizeAngle(angle - pinch.prevAngle);
-    pinch.prevAngle = angle;
-    var rotateBy = 0;
-    if (!pinch.twist) {
-      pinch.pending += turned;
-      if (Math.abs(pinch.pending) > TWIST_DEADZONE_RAD) {
-        pinch.twist = true;
-        rotateBy =
-          pinch.pending -
-          (pinch.pending > 0 ? TWIST_DEADZONE_RAD : -TWIST_DEADZONE_RAD);
-      }
-    } else {
-      rotateBy = turned;
-    }
-    if (rotateBy) {
-      setBearing(bearing + (rotateBy * 180) / Math.PI);
-    }
+    // Pinch changes zoom only; the bearing stays on true North or the grid.
     var target = clamp(
       pinch.zoom + Math.log(distance / pinch.distance) / Math.LN2,
       MIN_ZOOM,
@@ -1003,20 +969,7 @@
   }
 
   function onPointerDown(event) {
-    if (event.pointerType === "mouse") {
-      if (event.button === 2 || (event.button === 0 && event.shiftKey)) {
-        rotate = {
-          id: event.pointerId,
-          x: event.clientX,
-          bearing: bearing,
-          button: event.button,
-          moved: false,
-        };
-        drag = null;
-        return;
-      }
-      if (event.button !== 0) return;
-    }
+    if (event.pointerType === "mouse" && event.button !== 0) return;
     pointers[event.pointerId] = {
       x: event.clientX,
       y: event.clientY,
@@ -1040,16 +993,6 @@
   }
 
   function onPointerMove(event) {
-    if (rotate && event.pointerId === rotate.id) {
-      var rdx = event.clientX - rotate.x;
-      if (!rotate.moved && Math.abs(rdx) < DRAG_SLOP) return;
-      rotate.moved = true;
-      if (rotate.button === 2) rightDragMoved = true;
-      hideTip();
-      setBearing(rotate.bearing + rdx * 0.4);
-      requestRender();
-      return;
-    }
     var pointer = pointers[event.pointerId];
     if (!pointer) return;
     pointer.x = event.clientX;
@@ -1073,21 +1016,6 @@
   }
 
   function onPointerEnd(event) {
-    if (rotate && event.pointerId === rotate.id) {
-      if (rotate.moved) {
-        suppressClick = true;
-        window.setTimeout(function () {
-          suppressClick = false;
-        }, 60);
-      }
-      if (rotate.button === 2 && rotate.moved) {
-        window.setTimeout(function () {
-          rightDragMoved = false;
-        }, 500);
-      }
-      rotate = null;
-      return;
-    }
     if (!(event.pointerId in pointers)) return;
     var moved = drag && drag.id === event.pointerId && drag.moved;
     delete pointers[event.pointerId];
@@ -1146,30 +1074,11 @@
     compassIcon = vp.querySelector(".map-compass-icon");
     if (compassButton) {
       compassButton.addEventListener("click", function () {
-        // North up first, then the Manhattan grid, so one button does both.
+        // The only two orientations: true North (0°) and the grid (29°).
         setBearing(Math.abs(bearing) > 0.5 ? 0 : MANHATTAN_BEARING);
         requestRender();
       });
     }
-    [
-      ["rot-ccw", -ROTATE_STEP],
-      ["rot-cw", ROTATE_STEP],
-    ].forEach(function (pair) {
-      var button = vp.querySelector('[data-map="' + pair[0] + '"]');
-      if (!button) return;
-      button.addEventListener("click", function () {
-        setBearing(bearing + pair[1]);
-        requestRender();
-      });
-    });
-
-    vp.addEventListener("contextmenu", function (event) {
-      // A right-button drag rotates; a plain right-click still opens the menu.
-      if (rightDragMoved) {
-        event.preventDefault();
-        rightDragMoved = false;
-      }
-    });
 
     function isTypingTarget(target) {
       if (!target) return false;
@@ -1183,15 +1092,8 @@
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (isTypingTarget(event.target)) return;
       var key = event.key;
-      if (key === "[" || key === "q" || key === "Q") {
-        setBearing(bearing - ROTATE_STEP);
-      } else if (key === "]" || key === "e" || key === "E") {
-        setBearing(bearing + ROTATE_STEP);
-      } else if (key === "n" || key === "N") {
-        setBearing(0);
-      } else {
-        return;
-      }
+      if (key !== "n" && key !== "N") return;
+      setBearing(0);
       event.preventDefault();
       requestRender();
     });

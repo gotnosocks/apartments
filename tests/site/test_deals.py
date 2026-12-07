@@ -1333,27 +1333,30 @@ def test_map_view_has_a_light_dark_theme_toggle(client, site_root):
     assert '"nyc-rents-map-theme"' in script
 
 
-def test_map_view_has_compass_and_rotation_controls(client, site_root):
+def test_map_view_has_compass_only_no_step_rotation(client, site_root):
     publish(site_root)
     publish_diagnostics(site_root)
     html = client.get("/deals?view=map").get_data(as_text=True)
     assert 'data-map="compass"' in html
-    assert 'data-map="rot-ccw"' in html
-    assert 'data-map="rot-cw"' in html
-    assert 'class="deals-map-rot-pair"' in html
+    assert 'data-map="rot-ccw"' not in html
+    assert 'data-map="rot-cw"' not in html
+    assert 'class="deals-map-rot-pair"' not in html
     assert 'class="map-compass-icon"' in html
-    assert 'aria-label="Rotate map counterclockwise"' in html
-    assert 'aria-label="Rotate map clockwise"' in html
+    assert 'aria-label="Rotate map counterclockwise"' not in html
+    assert 'aria-label="Rotate map clockwise"' not in html
+    # The compass sits between Fit and Dark and starts on true North.
+    assert 'title="Align Manhattan grid (29°)"><svg class="map-compass-icon"' in html
+    assert 'data-map="compass" aria-label="Toggle Manhattan grid orientation"' in html
     # The controls never carry inline style attributes under the strict CSP.
     hud = re.search(
         r'<div class="deals-map-hud".*?<p class="deals-map-status"', html, re.S
     )
     assert hud is not None and "style=" not in hud.group(0)
-    # The list view has no map, so no rotation controls either.
+    # The list view has no map, so no compass or rotation controls either.
     assert 'data-map="compass"' not in client.get("/deals").get_data(as_text=True)
 
 
-def test_map_script_rotates_tiles_and_pins_through_one_projection():
+def test_map_script_has_only_north_and_grid_bearings():
     script = (Path(deals.__file__).parent / "static" / "deals-map.js").read_text()
     assert "function project(" in script
     assert "function unproject(" in script
@@ -1361,7 +1364,18 @@ def test_map_script_rotates_tiles_and_pins_through_one_projection():
     assert '"rotate(" + (-bearing).toFixed(2) + "deg)' in script
     assert "Math.abs(cosB)" in script and "Math.abs(sinB)" in script
     assert "MANHATTAN_BEARING = 29" in script
-    assert "TWIST_DEADZONE" in script
+    # The compass toggles strictly between 0 and 29 degrees.
+    assert "Math.abs(bearing) > 0.5 ? 0 : MANHATTAN_BEARING" in script
+    # No free rotation: no twist, no step buttons, no rotate keys or drags.
+    assert "TWIST_DEADZONE" not in script
+    assert "rot-ccw" not in script and "rot-cw" not in script
+    assert "ROTATE_STEP" not in script
+    assert 'data-map="rot-' not in script
+    assert "rightDragMoved" not in script
+    assert "event.button === 2" not in script
+    assert "shiftKey" not in script
+    assert "contextmenu" not in script
+    assert '"["' not in script and '"]"' not in script
 
 
 def test_map_view_allows_esri_tiles_and_the_list_view_does_not(client, site_root):
