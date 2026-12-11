@@ -82,7 +82,7 @@ def draw(c):
                 row["listing_id"]
             ]
         packets += cases
-    print(len(packets), len({r["listing_id"] for r in packets}))
+    (OUT / "blind").mkdir(parents=True, exist_ok=True)
     assert len(packets) == len({r["listing_id"] for r in packets}) == 180
     random.Random(12112026).shuffle(packets)
     with (

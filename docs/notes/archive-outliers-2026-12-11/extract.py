@@ -1,6 +1,5 @@
 """Capture the text of a listing once. Restrict the local audit cache to text signals."""
 
-from pathlib import Path
 import duckdb
 from sample import DATA, OUT, DB
 

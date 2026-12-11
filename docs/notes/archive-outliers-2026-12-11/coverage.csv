@@ -1,0 +1,8 @@
+in_rows,fate,label_fate,ads,with_ledger
+false,conflicting_layout_same_unit_month,,26931,0
+false,kept,conflicting_layout_same_label_month,2169,23
+false,kept,superseded_in_label_month,19398,16
+false,kept,,3473,3473
+false,superseded_in_unit_month,,101320,0
+false,,,202928,0
+true,kept,,2867342,5217

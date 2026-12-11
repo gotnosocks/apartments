@@ -12,10 +12,9 @@ PATTERNS = {
 }
 if __name__ == "__main__":
     with duckdb.connect(config=DB) as c:
-        rows = []
-        for tag, source, where in [
-            ("archive", "review-pool", ""),
-            ("fit", "model-tails", ""),
+        for tag, source in [
+            ("archive", "review-pool"),
+            ("fit", "model-tails"),
         ]:
             c.sql(f"""create or replace temp view hits as select listing_id,txt,square_feet,months_free,b.listing_id is not null as in_tail
                 from '{OUT}/{tag}-signals.parquet' a left join '{OUT}/{source}.parquet' b using(listing_id)

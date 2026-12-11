@@ -51,3 +51,113 @@ against the $40 allowance including the earlier $2.80 bathroom run.
 
 Rebuild with the scripts in the [experiment directory](archive-outliers-2026-12-11/).
 The dataset hash is `55c73ef319c422d42dc66ed6faa5f615bdfa10d0445c2a35c49d75cda8672b75`.
+
+## How much history the screen covers
+
+The December 11 [pipeline counts](archive-outliers-2026-12-11/coverage.csv)
+account for 3,223,561 ads. Of these, 202,928 never reached the unit-month
+check, 120,718 were superseded, 29,100 had conflicts within a unit or label
+month, and 3,473 more had ledger entries and dropped out. We screened the
+remaining **2,867,342 fit-ready ads** in 157,427 buildings from 2010 to 2026.
+The [year totals](archive-outliers-2026-12-11/years.csv) show how little
+support exists before 2014. The 2010–12 years together have only 21 rows.
+
+* 2,628,051 ads had at least 100 outside-building comparisons. Of those,
+  31,282 were below the first percentile and 39,251 above the 99th. Removing
+  each building separately and using midpoint ranks means the fractions
+  need not equal 1%. Another 239,291 ads had fewer peers. Keep them visible.
+* A same-unit check across **all** strata found 45,495 ads with at least one
+  layout change, including 4,207 in sparse strata. Compare consecutive,
+  uniquely dated records. Count a full-bath change only at equal bedrooms
+  and an area change only at a ratio of at least 1.3 between positive sizes.
+  [Screen totals](archive-outliers-2026-12-11/archive.csv) overlap.
+* The separate [December 5 check](archive-outliers-2026-12-11/model.csv)
+  uses actual predictive percentiles in Manhattan, Brooklyn and Queens.
+  The 4,830 extreme misses comprise 2,685 below and 2,145 above. Of these,
+  2,841 precede 2024. Only 454 had a layout change against earlier training
+  ads or an existing bedroom-text or flex signal. The split favors repeats.
+  Income restrictions were present in 58 misses out of 582 restricted ads.
+  Eligibility and other real market differences can explain extreme asks.
+  Do not add these counts to the December 11 screen or use ranks as features.
+
+### Blind evidence
+
+Sample without replacement by a seeded hash within each discovery stratum.
+Shuffle and mask prices, scores, and group assignments. Show the latest
+active capture when available, otherwise the latest capture, and an earlier
+same-unit history where available (training only for model cases). A hundred
+ads had a prior. The 180 spanned 14 years and 82 neighborhoods. There were
+36 asks below $2,000, 90 from $2,000 to below $4,000, and 54 higher.
+Only one had stored photos, showing an open sleeping loft. None had stored
+plans. The [rubric](archive-outliers-2026-12-11/rubric.md) distinguishes
+source discrepancies, unusual rentals, insufficient evidence and ordinary ads.
+
+| Discovery stratum | Pool | Read | Both original readers flagged | All three flagged |
+|---|---:|---:|---:|---:|
+| Low peer rank | 15,664 | 30 | 6 | 3 |
+| High peer rank | 18,782 | 30 | 2 | 1 |
+| Other supported | 1,279,622 | 30 | 1 | 1 |
+| Sparse | 121,230 | 30 | 2 | 1 |
+| Low model percentile | 1,366 | 20 | 1 | 1 |
+| High model percentile | 1,052 | 20 | 0 | 0 |
+| Middle model half | 58,608 | 20 | 0 | 0 |
+
+Claude Haiku and Gemini Hydrogen agreed on the verdict for 145/180 ads.
+They both flagged nine bedroom discrepancies, two missing concession terms
+and one half bath. The Claude review reused a generic reason for ordinary
+ads after a failed export. An independent OpenAI read agreed on seven of the
+12, including all three fractional examples, and agreed with Gemini on two
+more low model misses. [Individual votes](archive-outliers-2026-12-11/discovery.csv)
+are evidence about the source, with no guarantee of physical layout or rent.
+
+Weighting the first four rates by their discovery populations gives **3.84%**
+flagged by the original pair. Recoding the single ordinary-stratum finding
+as unresolved would give **0.87%**. That finding concerns missing free-month
+metadata. Do not extrapolate a count of incorrect rents from this sample.
+The model sample omits intermediate percentiles and has no full-population estimate.
+
+### Which repair earned the refit
+
+1. **Bedroom wording** was both common among the discrepancies and testable
+   without changing the underlying record. Ads 3679131, 1744087 and 1286598
+   advertised 2½, 3½ and 1½ bedrooms while coded 3, 4 and 2. The
+   [whole-archive scan](archive-outliers-2026-12-11/fractional-years.csv)
+   found 4,843 unmarked claims. Of them 207 were low, 16 high, 351 sparse
+   and **4,269 ordinary**. Restricting repairs to outliers would miss most.
+   This count and the 4,766 on the frozen model differ in date and coverage.
+2. **Interior area** came close enough to test, but carries a higher risk of
+   adding wrong numbers. The strict parser found 4,940 missing areas. In
+   confirmation buildings, 13,159 of 13,359 known values agreed within 10%.
+   On missing values with an earlier same-unit reference, agreement fell to
+   608/684. Twelve differed by over 30%. Earlier measures are imperfect
+   proxies. Leave missing fields intact.
+3. **Concessions** have high potential impact and serious double-counting
+   risk. In December 11 discovery buildings, 55,213 descriptions mentioned
+   one to three months free without a structured value. Of 40 records with
+   terms and equal latest ask and gross, 37 had a page price within $2 of
+   grossing the ask back up. The pipeline already guards against a second
+   discount in analysis.ledger_rows. Separately, on the December 5 parent
+   rows, three strict gross/net examples with matching term arithmetic and
+   first ask equal to gross all had a net latest ask. These are leads for
+   metadata recovery. None warrants automatically changing the target.
+4. **Other products** were less common. In the same December 11 discovery
+   half, 530 descriptions matched furnishing phrases, 363 matched temporary
+   lease phrases and 237 matched room phrases. Respectively 28, 17 and 44
+   were in a peer tail. A living room can trigger a room phrase.
+
+The confirmation readers, OpenAI and Gemini, independently supported
+[97/100 flagged claims](archive-outliers-2026-12-11/confirmation.csv)
+drawn from 2,468 positives in other buildings. Three were ambiguous.
+The Wilson 95% interval for the two-reader rate is approximately 91.5–99.0%
+assuming independent ads. Among 40 drawn from 6,547 unmarked near-matches,
+both readers supported four additional claims and rejected 34, with two
+unresolved. This is a hard-negative check. It cannot measure recall on all
+descriptions. The broad raw-text prefilter can miss HTML entities and some
+punctuation even where the parser alone would succeed.
+
+Of 4,766 changed model rows in 2,824 buildings, 4,412 were training rows and
+354 were held out, including five open ads. The stated counts were 1½ on
+3,648, 2½ on 754, 3½ on 342 and 4½ on 22. The integrity pass compared every
+field in all 2,719,218 rows and the pinned input map. Only the two designated
+text fields changed. A clean rebuild of the extraction reproduced the
+treatment checksum and both blinded packets byte for byte.

@@ -30,3 +30,19 @@ if __name__ == "__main__":
     parser.add_argument("tag", choices=["fit", "archive"])
     a = parser.parse_args()
     scan(a.fold, a.tag)
+    if a.tag == "archive":
+        with duckdb.connect(config=DB) as db:
+            from sample import DATA
+
+            db.sql("set timezone='UTC'")
+            print(
+                "Matched to earlier months, within 10%, over 30% away",
+                db.sql(f"""select count(*),countif(abs(prev-proposed)<=.10*prev),
+                    countif(abs(prev-proposed)>.30*prev) from (
+                    select a.listing_id,median(b.square_feet) prev,a.proposed
+                    from '{OUT}/archive-size-{a.fold}.parquet' a
+                    join '{DATA}/rows-909cb2223723d2e6.parquet' b
+                    on a.building=b.building and a.split_unit=b.split_unit
+                    and a.bedrooms=b.bedrooms and strftime(b.price_at,'%Y-%m')<a.ym
+                    where a.square_feet is null and b.square_feet is not null group by all)""").fetchone(),
+            )
