@@ -18,8 +18,9 @@ This refresher keeps the same weekly fit and re-scores the newest build's open a
 - an ad that is new but sits in an apartment the fit knows (`today.parquet`, published from
   the same base run) takes that apartment's published quantiles, scaled by the same walk;
   its `below_share` is the probit/log-rent interpolation `apartments.site.lookup` uses;
-- an ad in an apartment the fit has never seen is not scored at all. It is counted in
-  `meta.json`'s `daily_refresh.unscored_new_units` until the next weekly refit scores it.
+- a new ad needs a one-to-one link to the fit's apartment through shared listing IDs
+  and an unchanged layout. Unknown or ambiguous links and reopened training listings
+  are counted in `daily_refresh.unscored_new_units` until the next weekly refit.
 
 The base fit must be a run that passed the convergence gate; this module refuses to publish
 from one that did not. The output keeps the site's four files (`deals.parquet`, `deals.json`,
@@ -70,9 +71,8 @@ _NORMAL = statistics.NormalDist()
 # Rows scored per block. A block holds the mixture and quantile arrays for every kept draw,
 # so a smaller block keeps a five-gigabyte job well inside its cap.
 SCORE_CHUNK = 128
-# Caution codes a daily refresh carries from the previous table; they need the fit's own
-# unit history (`beds`, `rooms_up`) or its building levels (`thin_level`), neither of which
-# the newest build alone can supply.
+# Continue the weekly fit's history cautions on existing ads and calculate
+# them from that same fit for newly matched ads (_new_history).
 CARRY = ("beds", "rooms_up", "thin_level")
 
 
@@ -85,6 +85,7 @@ class Base:
     dataset: Path
     manifest: dict
     result: dict
+    rows_sha256: str | None = None
 
     @property
     def fit_day(self) -> str:
@@ -93,12 +94,13 @@ class Base:
 
 @dataclass
 class Build:
-    """A pipeline build's files and the hash that names its ads."""
+    """A pipeline build's files and the hashes of its ads and unit assignments."""
 
     rows: Path
     ads: Path
     records: Path
     ads_sha256: str
+    rows_sha256: str
     built: str | None
 
 
@@ -140,6 +142,7 @@ def build_from_catalog(catalog: Path = CATALOG) -> Build:
         ads=root / ads["path"],
         records=root / records["path"],
         ads_sha256=str(ads["sha256"]),
+        rows_sha256=str(rows["sha256"]),
         built=entry.get("built"),
     )
     for path in (out.rows, out.ads, out.records):
@@ -176,11 +179,17 @@ def resolve_base(
     dataset = drift_score.dataset_dir(run_dir)
     if dataset is None:
         raise SystemExit(f"the dataset of {run} is not on this machine")
-    manifest = json.loads((dataset / "manifest.json").read_text())["market"]
+    dataset_meta = json.loads((dataset / "manifest.json").read_text())
+    manifest = dataset_meta["market"]
     if bool(manifest.get("backtest")):
         raise SystemExit(f"{run} is a backtest, not a market run")
     return Base(
-        run=run, run_dir=run_dir, dataset=dataset, manifest=manifest, result=result
+        run=run,
+        run_dir=run_dir,
+        dataset=dataset,
+        manifest=manifest,
+        result=result,
+        rows_sha256=dataset_meta.get("build", {}).get("rows", {}).get("sha256"),
     )
 
 
@@ -195,10 +204,13 @@ def _read_rows(path: Path) -> pd.DataFrame:
     schema = set(pq.ParquetFile(path).schema_arrow.names)
     ask_col = "latest_ask" if "latest_ask" in schema else "asking_rent"
     day_col = "latest_day" if "latest_day" in schema else "price_at"
+    # b0data.query assigns split_unit to the fit's unit_id. The raw page ID can
+    # refer to another piece of the same label, or be an alias for this piece.
+    unit_col = "split_unit" if "split_unit" in schema else "unit_id"
     wanted = [
         "listing_id",
         "building",
-        "unit_id",
+        unit_col,
         "neighbourhood",
         "bedrooms",
         "full_baths",
@@ -215,7 +227,7 @@ def _read_rows(path: Path) -> pd.DataFrame:
         {
             "listing_id": frame.listing_id,
             "building": frame.building,
-            "unit_id": frame.unit_id,
+            "unit_id": frame[unit_col],
             "neighbourhood": frame.neighbourhood,
             "bedrooms": pd.to_numeric(frame.bedrooms, errors="coerce"),
             "full_baths": pd.to_numeric(frame.full_baths, errors="coerce"),
@@ -323,6 +335,35 @@ def _covered_rows(
 
 def _unit_key(frame: pd.DataFrame) -> pd.Series:
     return frame.building.astype(str) + "|" + frame.unit_id.astype(str)
+
+
+def _fit_units(
+    unseen: pd.DataFrame, current: pd.DataFrame, fitted: pd.DataFrame
+) -> pd.Series:
+    """Translate current pieces into fit pieces using shared ads in the same building.
+
+    A newly joined page can change a unit's representative ID, and a split can
+    renumber its pieces. Check both directions over *all* units in these buildings
+    before restricting to the open ones. Neither a many-to-one nor a one-to-many
+    link is safe, even if one of the IDs happens to be unchanged.
+    """
+    buildings = set(unseen.building)
+    cols = ["building", "listing_id", "unit_id"]
+    left = current.loc[current.building.isin(buildings), cols]
+    right = fitted.loc[fitted.building.isin(buildings), cols]
+    links = (
+        left.merge(right, on=["building", "listing_id"], suffixes=("", "_fit"))
+        .drop(columns="listing_id")
+        .dropna()
+        .drop_duplicates()
+    )
+    one = ~links.duplicated(["building", "unit_id"], keep=False)
+    one &= ~links.duplicated(["building", "unit_id_fit"], keep=False)
+    return (
+        unseen[["building", "unit_id"]]
+        .merge(links[one], on=["building", "unit_id"], how="left", validate="m:1")
+        .unit_id_fit
+    )
 
 
 def _previous(
@@ -461,12 +502,16 @@ def _carried(cautions: list[str], old: dict | None) -> list[str]:
 
 
 def _raised_marks(
-    ads: pd.DataFrame, frame: pd.DataFrame, buildings: set, day: str
+    ads: pd.DataFrame, frame: pd.DataFrame, opened: pd.DataFrame, day: str
 ) -> pd.Series:
-    """`cautions.raised` for the open ads of `buildings`, computed over the base dataset's
+    """`cautions.raised` for the open ads, computed over the base dataset's
     own rows as `drift_deals._raised` does: the ask is the dataset's chosen `latest_ask`,
     not the page's gross price, so a grossed-up concession cannot mark a building."""
-    near = frame[frame.building.isin(buildings)].reset_index(drop=True)
+    cols = ["building", "unit_id", "listing_id", "latest_ask"]
+    near = frame.loc[frame.building.isin(set(opened.building)), cols]
+    # Evaluate new ads too, without letting their own prices mark a building.
+    new = opened.loc[~opened.listing_id.isin(near.listing_id), cols[:3]]
+    near = pd.concat([near, new.assign(latest_ask=np.nan)], ignore_index=True)
     a = (
         ads.drop_duplicates("listing_id")
         .set_index("listing_id")
@@ -482,6 +527,39 @@ def _raised_marks(
         pd.Timestamp(day),
     )
     return pd.Series(marks, index=near.listing_id.astype(str))
+
+
+def _new_history(
+    base: Base, frame: pd.DataFrame, held: np.ndarray, new: pd.DataFrame
+) -> dict[str, dict]:
+    """The weekly publisher's history cautions for new, matched ads.
+
+    Restrict the layout calculation to the relevant buildings, preserving all
+    pieces and excluding the new ads and weekly holdout from training. Thin
+    levels need the original building order, so compute those before slicing.
+    """
+    near = frame.building.isin(set(new.building)).to_numpy(bool)
+    first = near & ~frame.building.duplicated().to_numpy()
+    thin = pd.Series(
+        drift_deals._thin(base.run_dir, frame, held, target=first),
+        index=frame.building[first],
+    )
+    cols = ["building", "unit_id", "bedrooms", "full_baths", "half_baths", "price_at"]
+    history = pd.concat([frame.loc[near, cols], new[cols]], ignore_index=True)
+    target = np.arange(len(history)) >= near.sum()
+    codes, _, _ = drift_deals._cautions(
+        history,
+        new,
+        np.r_[held[near], np.ones(len(new), bool)],
+        _unit_key(history),
+        texts=None,
+        ads_sha="",
+        a=new,
+        raised=np.zeros(len(new), bool),
+        thin=new.building.map(thin).fillna(False).to_numpy(bool),
+        target=target,
+    )
+    return {str(lid): {"cautions": flags} for lid, flags in zip(new.listing_id, codes)}
 
 
 def _cautions(
@@ -545,7 +623,7 @@ def publish(
 ) -> dict | None:
     """Refresh the Deals folder `out` from the newest build, re-scoring the base fit's
     continuing ads and the new ads in apartments it knows. Returns the new meta, or None
-    when the folder already holds this build's ads and `force` is false."""
+    when the folder already holds this fit and build and `force` is false."""
     site_root = Path(site_root)
     out = Path(out) if out is not None else site_root / "deals"
     registry = Path(registry) if registry is not None else None
@@ -559,13 +637,18 @@ def publish(
     old_meta = _json(out / "meta.json") or {}
     if not force:
         daily = old_meta.get("daily_refresh") or {}
-        if daily.get("ads_sha256") == build.ads_sha256:
+        if (
+            daily.get("base_run") == base.run
+            and daily.get("ads_sha256") == build.ads_sha256
+            and daily.get("rows_sha256") == build.rows_sha256
+        ):
             print(f"already up to date for {build.ads_sha256[:12]}")
             return None
         if (
             daily.get("ads_sha256") is None
             and old_meta.get("run") == base.run
             and base.manifest.get("ads_sha256") == build.ads_sha256
+            and base.rows_sha256 == build.rows_sha256
         ):
             print(f"already up to date for {build.ads_sha256[:12]}")
             return None
@@ -581,9 +664,10 @@ def publish(
     scoring_day = str(day.date())
     kept, _ = _covered_rows(rows, base, registry)
     rows = rows.loc[kept].reset_index(drop=True)
-    merged = rows.merge(ads, on="listing_id", how="left", suffixes=("", "_ad"))
-    open_ads = merged[merged.status.isin(OPEN)].reset_index(drop=True)
-    del merged, rows
+    open_ads = rows.merge(
+        ads[ads.status.isin(OPEN)], on="listing_id", suffixes=("", "_ad")
+    )
+    rows = rows[["building", "listing_id", "unit_id"]]
     open_ads = open_ads[open_ads.ask.notna() & (open_ads.ask > 0)].reset_index(
         drop=True
     )
@@ -596,6 +680,8 @@ def publish(
             "building",
             "unit_id",
             "bedrooms",
+            "full_baths",
+            "half_baths",
             "latest_ask",
             "latest_day",
             "price_at",
@@ -613,7 +699,7 @@ def publish(
     )
     # The building's `raised` caution reads every ad of its buildings, so work it out on
     # the base dataset's own rows, then let the ads table go before scoring.
-    raised_all = _raised_marks(ads, held_frame, set(open_ads.building), scoring_day)
+    raised_all = _raised_marks(ads, held_frame, open_ads, scoring_day)
     del ads
     held_positions = np.flatnonzero(held)
     open_positions = np.flatnonzero(open_bool[held_positions])
@@ -631,11 +717,30 @@ def publish(
         )
     }
 
+    del keys, train_units
+    continuing = open_ads[open_ads.listing_id.isin(position_of)].reset_index(drop=True)
+    dropped = len(set(base_open_lids) - set(continuing.listing_id))
+    # A listing ID can survive a correction or a newly missing field. Do not
+    # display the old prediction beside a different apartment or layout.
+    original = base_open_rows.set_index("listing_id").loc[continuing.listing_id]
+    unchanged = np.ones(len(continuing), dtype=bool)
+    for field in ("building", "unit_id", "bedrooms", "full_baths", "half_baths"):
+        before = original[field].reset_index(drop=True)
+        after = continuing[field]
+        same = before.eq(after).fillna(False) | (before.isna() & after.isna())
+        unchanged &= same.to_numpy(bool)
+    continuing = continuing[unchanged].reset_index(drop=True)
+    unseen = open_ads[~open_ads.listing_id.isin(position_of)].reset_index(drop=True)
+    if len(unseen) and "split_unit" in pq.ParquetFile(build.rows).schema_arrow.names:
+        unseen["unit_id"] = _fit_units(unseen, rows, held_frame)
+    del rows
+    # A previously closed listing may now be active again. Never use a
+    # prediction trained on that same listing's ask to score it.
+    eligible = ~unseen.listing_id.isin(held_frame.listing_id)
+    returning = int((~eligible).sum())
+    eligible &= unseen[["unit_id", "bedrooms", "full_baths"]].notna().all(axis=1)
     today = _today_table(site_root, base)
     scale = _walk_scale(z, scoring_day, today)
-
-    continuing = open_ads[open_ads.listing_id.isin(position_of)].reset_index(drop=True)
-    unseen = open_ads[~open_ads.listing_id.isin(position_of)].reset_index(drop=True)
     if today is not None:
         keys = [
             _today_key(row)
@@ -644,7 +749,15 @@ def publish(
             ].itertuples(index=False)
         ]
         found = today.positions(keys)
-        matched = found >= 0
+        matched = (found >= 0) & eligible.to_numpy(bool)
+        if "half_baths" in today.frame:
+            # Old Today tables lack half baths. When present, require a
+            # known agreement; even two unknowns are insufficient.
+            at = np.flatnonzero(matched)
+            matched[at] &= (
+                unseen.half_baths.to_numpy(float)[at]
+                == today.frame.half_baths.to_numpy(float)[found[at]]
+            )
         new = unseen[matched].reset_index(drop=True)
         new_at = found[matched]
     else:
@@ -663,6 +776,7 @@ def publish(
         )
     if len(new):
         frames.append(_new_table(today, new, new_at, scale))
+    del today
     table = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
     if table.empty:
         raise SystemExit(
@@ -685,6 +799,8 @@ def publish(
         set(table.listing_id.astype(str)),
     )
     old_rows = _old_rows(site_root / "deals")
+    if len(new):
+        old_rows.update(_new_history(base, held_frame, held, new))
     table = table.reset_index(drop=True)
     table["cautions"] = _cautions(table, texts, raised_all, old_rows)
     table = _enrich(table, registry)
@@ -703,7 +819,9 @@ def publish(
         old_meta,
         continued=continued_out,
         new_units=new_out,
-        dropped=len(set(base_open_lids) - set(continuing.listing_id.astype(str))),
+        dropped=dropped,
+        changed=int((~unchanged).sum()),
+        returning=returning,
         unscored=len(unscored)
         + (len(new) - new_out)
         + (len(continuing) - continued_out),
@@ -758,6 +876,7 @@ def _today_table(site_root: Path, base: Base) -> Today | None:
                 "unit_id",
                 "bedrooms",
                 "full_baths",
+                "half_baths",
                 "listing_id",
                 "last_day",
                 "last_ask",
@@ -778,7 +897,7 @@ def _today_table(site_root: Path, base: Base) -> Today | None:
         _beds=[_round(v) for v in frame.bedrooms],
         _baths=[_round(v) for v in frame.full_baths],
     )
-    frame = frame.drop_duplicates(["_beds", "_baths", "building", "unit_id"])
+    frame = frame.drop_duplicates(["building", "unit_id"], keep=False)
     index = pd.MultiIndex.from_arrays(
         [
             frame.building.astype(str),
@@ -988,6 +1107,8 @@ def _meta(
     continued: int,
     new_units: int,
     dropped: int,
+    changed: int,
+    returning: int,
     unscored: int,
 ) -> dict:
     listed = table.cautions.explode().dropna()
@@ -1022,10 +1143,13 @@ def _meta(
             "base_run": base.run,
             "fit_scoring_day": base.fit_day,
             "ads_sha256": build.ads_sha256,
+            "rows_sha256": build.rows_sha256,
             "pipeline_built": build.built,
             "continued_ads": int(continued),
             "new_unit_ads": int(new_units),
             "dropped_ads": int(dropped),
+            "unscored_changed_ads": changed,
+            "unscored_returning_ads": returning,
             "unscored_new_units": int(unscored),
         },
     }
