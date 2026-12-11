@@ -57,3 +57,107 @@ Rebuild with `.venv/bin/python docs/notes/bath-history-2026-12-11/rebuild.py OUT
 The dataset is `b0-46c28a792e87f72e-mbq-bath-history-1211-v2` under the local
 frontier datasets directory. It contains the updated model rows and the pipeline
 projection pinned by inputs.json. The production catalog is untouched.
+
+## Evidence and checks
+
+A file comparison across all 2,719,218 model rows and 2,864,854 pipeline rows
+found the expected 110 full-bath changes in each file. Everything else, including
+row order and targets, matched. All 110 ledger conditions still match the December
+11 clean rows file (`909cb2223723d2e6`). A future pipeline rebuild can recompute
+unit assignments. The isolated experiment keeps those fixed.
+
+Claude and Gemini independently read the same 167 rent-masked pairs. They agreed
+on 161 verdicts, including 157 proposed changes. Repeated ad copy can mislead
+both readers. Of 30 inspected plans, 25 supported the proposed count, including
+one with a different address that we rejected. Three showed another apartment,
+one was unreadable for this purpose, and one showed only one bath despite two
+descriptions saying two (3357878). Of the 110 accepted edits, 24 have a supporting
+plan and 86 rely on ads and consistent histories. A matching plan resolved one
+case where the text detector abstained (3382243).
+
+A [separate stratified read](bath-history-2026-12-11/secondary.csv) covered 15
+pairs apiece outside the shortlist of 167 from prior-supported, later-supported,
+half-bath and ambiguous ads. The reader judged 31 coding errors, 12 unclear,
+11 alternate ways to count baths, five identity conflicts and one apparent real
+change. Only 15 supported correcting the later full count. Sampling was deliberately
+uneven relative to the inventory. These numbers do not estimate market prevalence.
+
+### Why the detector queues cases for review
+
+The final [screen](../data/standing-screens.md) identified 14,335 training flips
+after removing all 226,320 holdouts. Text supported the prior count in 545,
+the later count in 504 and neither conclusively in 13,286. Of 171 priority hits,
+150 were in the original review. The two readers endorsed 148 of those 150.
+The 21 additional hits were mixed with 21 random cases whose text supported
+the later count (seed 12112026). A separate reader saw no group labels or asks.
+The [blind validation](bath-history-2026-12-11/validation.csv) supported 19 of
+21 proposed fixes and 19 of 21 keeps. The other four were unresolved. Among
+the priority hits, 4283446 names a different apartment and 3662173 may have a
+half bath downstairs. At 90.5% support counting abstentions against the rule,
+the new cases fail the 95% threshold. Support is an evidence check, and physical
+accuracy remains unverified. No new edits came from either supplemental read.
+
+On the December 11 whole build, 2,867,342 rows yielded 18,666 flips and 216
+priority cases in 48 seconds at 1.44 GiB peak RSS. This queue includes evaluation
+ads and must stay out of selection for the paired experiment. The build wrapper
+writes a fresh queue after each successful build and never changes a row.
+
+## December 11 daily replay
+
+This replay used the unchanged December 5 weekly model and Today's apartment
+quantiles with the December 11 ads (`890e28b70fe742ba`), rows
+(`909cb2223723d2e6`) and registry (`20261211-d43f2a3-extend`). The comparison
+used the site's default order, support, peers and the same local tag settings.
+All output went to a separate staging directory.
+
+| Check | Current daily table | With matching changes |
+|---|---:|---:|
+| Scored listings | 8,694 | 8,752 |
+| Scored listings whose own asks were in training | 99 | 0 |
+| Continuing listings scored with changed fields | 7 | 0 |
+| Listings eligible in the default view | 5,872 | 5,764 |
+| Ordinary / unclear / misleading in the first 100 | 90 / 6 / 4 | 91 / 5 / 4 |
+
+Among new listings, matching recovered 164 through their split or alias and
+15 through renamed keys. Of 121 removed scores, 99 reused training ads,
+12 had incompatible or unknown layouts, three lacked unambiguous links, and
+seven continuing ads lost a bath field. Three retained new ads changed which
+apartment supplied their prediction. All 7,550 remaining continuing listings
+kept their scores and cautions. Of 1,023 new ads scored in both tables, 128
+gained their first caution.
+
+The [blind daily review](bath-history-2026-12-11/daily-review.csv) covered all
+116 ads in the union. The default top 100 retained 84. Eight entrants gained
+scores through the new match. Newly applied building or layout cautions displaced
+16 listings, 14 classified ordinary and two unclear. All four misleading ads
+survived. Three concern bedrooms (an unbuilt divider, a conversion and an office)
+and one has inconsistent bath text. The replay supports the leakage fix. It
+provides no evidence of fewer misleading deals and shows a cost to broad cautions.
+The final replay took 103 seconds and peaked at 2.91 GiB.
+
+## Reproducing the comparison
+
+The treatment run is
+`drift-building-phase-unitkn-ablate-b0-onefit-11bcb306-mbq-bath-1211`.
+After scoring both runs with `rentfrontier.drift_score`, run
+`.venv/bin/python docs/notes/bath-history-2026-12-11/compare.py`.
+[The comparison](bath-history-2026-12-11/compare.py) verifies model settings,
+listing order, buildings, days, targets and held-out membership. It uses the
+predictive CDF at the actual ask for 80% coverage (0.1 through 0.9) to avoid
+sampling error at the interval endpoints. Median errors use the scorer's
+seeded draws. Per-building sums of the paired log score differences, centered
+by the overall mean per row, give the cluster standard error of the total.
+A replay of the first 250 control rows with the current scorer matched stored
+quantiles and medians exactly and CDF and log scores to within 2e-15.
+
+The frozen masks contain 23 later holdouts from 23 apartments in different
+buildings with at least one edited predecessor. All are closed. None is an open
+ad. The prior ad used to identify the 3,537 flips is the last training listing
+by strictly earlier price time, with descending listing ID as a tie breaker.
+
+For a passing fit, [the miss sample](bath-history-2026-12-11/misses.py) uses
+seed 20261211, reserves half the buildings, and draws 20 closed listings per
+tail (CDF below 0.01 and above 0.99) and 20 controls (0.25 to 0.75) from the
+read half, one ad per building. Exclude known concessions, short terms,
+income-restricted or shared ads and text-flagged bedroom conflicts. Shuffle
+before review. Keep the reader blind to the group, ask and prediction.
