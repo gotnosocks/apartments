@@ -99,7 +99,7 @@ def compare(mask, a, b, name):
     delta = b["elpd"][mask] - a["elpd"][mask]
     centered = np.bincount(index, weights=delta - delta.mean())
     g = len(centered)
-    se = float(np.sqrt((g / (g - 1)) * np.dot(centered, centered))) if g > 1 else None
+    se = float(np.sqrt((g / (g - 1)) * np.sum(centered**2))) if g > 1 else None
     row = dict(
         group=name,
         n=n,
@@ -136,6 +136,23 @@ def main(path, baseline):
         )
     labels = strata(a, control)
     output = [compare(v, a, b, k) for k, v in labels.items()]
+    # Post-fit sensitivity only. The original criterion uses all primary buildings.
+    mask = labels["primary"]
+    _, idx = np.unique(a["building"][mask], return_inverse=True)
+    gains = np.bincount(idx, weights=(b["elpd"] - a["elpd"])[mask])
+    print("Primary buildings with gains", int((gains > 0).sum()), "of", len(gains))
+    print("Total excluding five largest gains", np.sort(gains)[:-5].sum())
+    for label, before, after in (
+        ("low", a["cdf"] < 0.01, b["cdf"] < 0.01),
+        ("high", a["cdf"] > 0.99, b["cdf"] > 0.99),
+    ):
+        print(
+            label,
+            "entered",
+            int((~before & after).sum()),
+            "left",
+            int((before & ~after).sum()),
+        )
     with path.open("w") as f:
         w = csv.DictWriter(f, fieldnames=output[0].keys(), lineterminator="\n")
         w.writeheader()

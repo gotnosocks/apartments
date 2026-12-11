@@ -235,3 +235,75 @@ ops/modal-fit --outside-budget --gpu H200 --large --lean \
    and the December 5 ads, texts and registry into `output/archive-audit/after`.
    Run `ranking.py` with the site package on the path. It verifies fixed
    asks and layouts and uses the earlier blind reviews for identical ads.
+
+## Results and decision
+
+The fractional-bedroom feature **passed the registered promotion test**.
+Use it in the next candidate build. Its value is concentrated in listings
+that describe a smaller layout, especially older Brooklyn inventory. The
+study does not show a broad improvement in current deal rankings. No live
+dataset, listing count, ledger, or served fit was replaced.
+
+The fit `drift-building-phase-unitkn-ablate-b0-onefit-bc41e4b1-mbq-frac-1211b`
+passed with maximum split R-hat 1.00900 and minimum bulk ESS 871.98.
+The successful fit cost $2.85. With the $0.25 staging failure the archive
+work cost $3.10 on Modal, bringing both sprints to $5.90 of the approved $40.
+
+[All paired results](archive-outliers-2026-12-11/paired.csv) include period,
+borough and bedroom slices. Error below means median absolute log error.
+The ± column gives one building-clustered standard error of the total change
+in log predictive density, in nats. Groups overlap.
+
+| Group | Ads | Δ log score ± SE | Error before → after | 80% coverage before → after | Low / high before → after |
+|---|---:|---:|---:|---:|---:|
+| Confirmation claims | 185 | +21.38 ± 5.57 | .05105 → .03819 | 75.68% → 81.08% | 2 / 0 → 1 / 0 |
+| Discovery claims | 169 | +16.27 ± 4.93 | .04926 → .04237 | 76.92% → 78.11% | 4 / 0 → 3 / 1 |
+| All flagged | 354 | +37.65 ± 7.43 | .04989 → .04048 | 76.27% → 79.66% | 6 / 0 → 4 / 1 |
+| Other ads | 225,966 | −4.12 ± 9.37 | .03884 → .03884 | 79.85% → 79.84% | 2,679 / 2,145 → 2,686 / 2,152 |
+| Closed | 216,339 | +31.89 ± 11.95 | .03853 → .03852 | 79.93% → 79.93% | 2,619 / 1,921 → 2,626 / 1,929 |
+| Open | 9,981 | +1.63 ± 2.45 | .04670 → .04674 | 77.94% → 77.93% | 66 / 224 → 64 / 224 |
+| All holdouts | 226,320 | +33.52 ± 12.21 | .03885 → .03885 | 79.84% → 79.84% | 2,685 / 2,145 → 2,690 / 2,153 |
+
+On the primary 185 ads in 166 buildings the log score improved on 124.
+A post-fit check found gains in 113 of 166 buildings. Dropping the five
+largest building gains still left +15.15 nats. Across all holdouts, 34
+entered the lower tail while 29 left, and 24 entered the upper tail while
+16 left. The primary gain was 3.84 standard errors, absolute error fell
+25.2%, and signed
+median error moved from −.03466 to −.01368, reducing overprediction.
+Closed log score rose .000147 per ad. All three overall guardrails held.
+The aggregate median changed by less than .000004. Extreme misses increased
+by 13. Uncertainty covers sampling across buildings, excluding variation
+from a different sampler run and reviewer error.
+
+Brooklyn accounted for 313 of the 354 flagged holdouts and gained
+35.66 ± 6.84 nats on them. The 19 Manhattan and 22 Queens cases cannot
+support separate deployment claims. Flagged ads through 2019 gained
+23.38 ± 5.80, 2020–22 gained 8.59 ± 3.06 and those from 2023 gained
+5.68 ± 3.50. Only five of the flagged holdouts were open.
+
+The [default Deals replay](archive-outliers-2026-12-11/ranking.csv) verified
+all 9,981 IDs, asks and bedroom and bath counts. It retained **100/100**
+members, passing the stability prediction. Forty-eight moved within the list
+by at most ten positions. Both versions had 82 ordinary, 14 misleading and
+four unclear ads under the same blind labels. No ordinary ads were displaced
+and no misleading ones were removed.
+
+### Using the feature
+
+Run `python -m rentfrontier.b0fractional SRC OUT` on a dataset with
+`b0bedtext` already applied. The optional builder verifies the rows and
+records against the manifest and creates a new directory. It reads the
+latest dated description for each ID, with the larger response ID breaking
+ties. Neither study labels nor prices enter the rule. It leaves existing
+counts and flags untouched when they already describe the layout. On a fresh
+copy of the original model input, the builder reproduced the registered
+rows and input map byte for byte. Its metadata records the parser, builder
+and source hashes. The comparison table also reproduced identically with
+one and multiple BLAS threads.
+
+The [interactive summary](archive-outliers-2026-12-11/report.html) switches
+between the reserved buildings, discovery buildings, open and closed ads,
+periods and boroughs. The 291 targeted tests cover archive ranks, history
+ties, snapshot integrity, the new builder, existing text and bath checks,
+weekly and daily Deals, site filtering and refresh.

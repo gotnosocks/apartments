@@ -9,6 +9,13 @@ How to read the scores:
 - "Gate" is the convergence gate: split R-hat at most 1.01 and bulk ESS above 400, with extra checks on group effects and later on every building effect (`docs/model/leaderboard/leaderboard.md`, `docs/handoff/modeling.md`).
 - "Served" means the fit became the model behind the site.
 
+The [December 11 archive audit](notes/archive-outliers-2026-12-11.md) screened
+2,867,342 historical listings. A smaller-layout flag for fractional-bedroom
+claims gained 21.38 ± 5.57 nats on 185 affected holdouts in reserved buildings.
+Median absolute log error there fell 25.2%. The December 5 MBQ replay gained
+33.52 ± 12.21 nats overall with unchanged Deals top-100 membership. The
+optional `b0fractional` step passed the promotion criteria and remains unserved.
+
 A [December 11 follow-up on bathroom histories](notes/bath-history-2026-12-11.md)
 tested 110 reviewed training corrections on the December 5 MBQ split. Closed
 ELPD moved +2.35 ± 8.45 overall and −4.76 ± 1.69 on 3,537 bath flips. No

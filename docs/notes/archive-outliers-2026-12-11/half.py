@@ -10,29 +10,7 @@ import duckdb
 import json
 import numpy as np
 
-# The coarse prefilter is part of the registered screen. HTML entities and some
-# hyphens can be read by stated_half but do not pass this raw-string prefilter.
-PREFILTER = r"(?i)\b[0-5]\s*(?:\.5|1/2|½)\s*[- ]?(?:bed|br|bd)"
-
-
-def select_candidates(db, path, rows, archive):
-    db.sql(f"""create temp table latest as select listing_id,
-        arg_max(response_id,struct_pack(t:=greatest(collected_at,last_collected_at),id:=response_id)) as chosen
-        from '{path}' where greatest(collected_at,last_collected_at) is not null group by listing_id""")
-    extra = (
-        "year(price_at) yr"
-        if archive
-        else "bed_text,bed_flex_at,bed_text_fewer,bed_text_more"
-    )
-    db.sql(f"""create temp table candidates as with selected as (
-        select listing_id::varchar as listing_id,json_extract_string(raw_listing_json,'$.description') txt
-        from '{path}' r semi join latest l on l.listing_id=r.listing_id and r.response_id=l.chosen)
-        select listing_id,txt,bedrooms,{extra},md5_number_lower(building)%2 as fold
-        from selected join '{rows}' using(listing_id) where regexp_matches(txt,'{PREFILTER}')""")
-    n, distinct = db.sql(
-        "select count(*),count(distinct listing_id) from candidates"
-    ).fetchone()
-    assert n == distinct
+from rentfrontier.b0fractional import select_candidates
 
 
 def uncoded(text: str, bedrooms: float) -> bool:
