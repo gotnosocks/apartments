@@ -9,6 +9,12 @@ How to read the scores:
 - "Gate" is the convergence gate: split R-hat at most 1.01 and bulk ESS above 400, with extra checks on group effects and later on every building effect (`docs/model/leaderboard/leaderboard.md`, `docs/handoff/modeling.md`).
 - "Served" means the fit became the model behind the site.
 
+A [December 11 follow-up on bathroom histories](notes/bath-history-2026-12-11.md)
+tested 110 reviewed training corrections on the December 5 MBQ split. Closed
+ELPD moved +2.35 ± 8.45 overall and −4.76 ± 1.69 on 3,537 bath flips. No
+weekly top-100 reduction in misleading listings. The model and corrections
+remain unpublished.
+
 ## 1. The arc
 
 The first models were small Bayesian rent indexes for one building, then three buildings (August 2026), then a pooled all-Chelsea model (2026-09-08). A canonical-unit reset in mid September produced a fast robust point model and a separate amenity research line. From 2026-09-18 the main line was a PyMC log-rent model with explicit baths, source-reviewed current rows, a natural cubic spline for listed floor, bedroom-group time curves and a per-building half-year walk (2026-09-22 and 09-23). On 2026-09-24 the work moved to a "frontier" line: a custom Gibbs sampler on GPU, scored by PSIS-LOO against fit time, with designs `m0` to `m8` and then a long run of data rules, features and noise terms. That line added West Village and other neighborhoods (NB5, NB8, NB9), then all scraped Manhattan and Brooklyn listings. The all-scraped Gibbs fit was served on 2026-10-17 by Ben's hand, over a failed convergence gate (`config/main-analysis.json`).

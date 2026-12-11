@@ -44,6 +44,11 @@ def masks(dataset, scores):
             ).fetchone()[0]
             == 110
         )
+        edited_buildings = (
+            db.sql("select distinct building from f semi join edits using(listing_id)")
+            .fetchnumpy()["building"]
+            .astype(str)
+        )
         rows = db.sql("""
             with h as (select * from f join held using(listing_id)),
             training as (
@@ -64,13 +69,17 @@ def masks(dataset, scores):
     assert np.array_equal(rows["pos"], np.arange(len(ids)))
     closed = ~rows["open"]
     assert closed.sum() == 216339
+    flips = closed & rows["flip"]
+    assert flips.sum() == 3537
     return {
         "closed": closed,
         "open": ~closed,
-        "closed_flip": closed & rows["flip"],
+        "closed_flip": flips,
         "affected": rows["affected"],
         "affected_closed": closed & rows["affected"],
         "affected_open": ~closed & rows["affected"],
+        "posthoc_flips_elsewhere": flips
+        & ~np.isin(scores["building"], edited_buildings),
     }
 
 

@@ -1,0 +1,113 @@
+{
+  "closed": {
+    "n": 216339,
+    "buildings": 55109,
+    "before": {
+      "elpd": 279247.00596430374,
+      "median_abs_log_error": 0.038534849828081974,
+      "coverage80": 0.7993242087649476
+    },
+    "after": {
+      "elpd": 279249.35686387913,
+      "median_abs_log_error": 0.03852427771498235,
+      "coverage80": 0.7992363836386412
+    },
+    "delta_elpd": 2.350899575438749,
+    "delta_per_ad": 1.086673958666144e-05,
+    "se_total_by_building": 8.447610875440889,
+    "positive": 108348
+  },
+  "open": {
+    "n": 9981,
+    "buildings": 5472,
+    "before": {
+      "elpd": 10386.782433186709,
+      "median_abs_log_error": 0.046697761675770444,
+      "coverage80": 0.7793808235647731
+    },
+    "after": {
+      "elpd": 10388.172536552487,
+      "median_abs_log_error": 0.0466690128876639,
+      "coverage80": 0.7789800621180243
+    },
+    "delta_elpd": 1.3901033657774087,
+    "delta_per_ad": 0.00013927495899984055,
+    "se_total_by_building": 3.1049103477927495,
+    "positive": 4965
+  },
+  "closed_flip": {
+    "n": 3537,
+    "buildings": 2738,
+    "before": {
+      "elpd": 2657.2996349045575,
+      "median_abs_log_error": 0.0652259109290183,
+      "coverage80": 0.7005937234944869
+    },
+    "after": {
+      "elpd": 2652.541341236243,
+      "median_abs_log_error": 0.06553196112456927,
+      "coverage80": 0.7014418999151824
+    },
+    "delta_elpd": -4.758293668314289,
+    "delta_per_ad": -0.0013452908307362988,
+    "se_total_by_building": 1.6883956653583359,
+    "positive": 1569
+  },
+  "affected": {
+    "n": 23,
+    "buildings": 23,
+    "before": {
+      "elpd": 25.619870147744784,
+      "median_abs_log_error": 0.04243792462449392,
+      "coverage80": 0.7391304347826086
+    },
+    "after": {
+      "elpd": 24.34180936721975,
+      "median_abs_log_error": 0.06003770415516385,
+      "coverage80": 0.7391304347826086
+    },
+    "delta_elpd": -1.2780607805250312,
+    "delta_per_ad": -0.055567860022827445,
+    "se_total_by_building": 1.5976736721415599,
+    "positive": 10
+  },
+  "affected_closed": {
+    "n": 23,
+    "buildings": 23,
+    "before": {
+      "elpd": 25.619870147744784,
+      "median_abs_log_error": 0.04243792462449392,
+      "coverage80": 0.7391304347826086
+    },
+    "after": {
+      "elpd": 24.34180936721975,
+      "median_abs_log_error": 0.06003770415516385,
+      "coverage80": 0.7391304347826086
+    },
+    "delta_elpd": -1.2780607805250312,
+    "delta_per_ad": -0.055567860022827445,
+    "se_total_by_building": 1.5976736721415599,
+    "positive": 10
+  },
+  "affected_open": {
+    "n": 0
+  },
+  "posthoc_flips_elsewhere": {
+    "n": 3480,
+    "buildings": 2706,
+    "before": {
+      "elpd": 2605.126673863461,
+      "median_abs_log_error": 0.0651855066705691,
+      "coverage80": 0.7005747126436782
+    },
+    "after": {
+      "elpd": 2600.6879015314253,
+      "median_abs_log_error": 0.06541579569340028,
+      "coverage80": 0.7017241379310345
+    },
+    "delta_elpd": -4.438772332035712,
+    "delta_per_ad": -0.0012755092908148598,
+    "se_total_by_building": 0.8213446415287675,
+    "positive": 1546
+  }
+}

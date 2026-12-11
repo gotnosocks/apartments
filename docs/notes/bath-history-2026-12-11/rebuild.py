@@ -18,7 +18,7 @@ import pyarrow.parquet as pq
 BASE = Path(
     "/data1/apartments/frontier/runs/drift-building-phase-unitkn-ablate-b0-onefit-be73acf1-mbq-live-1205"
 )
-BATCH = Path("pipeline/ledger/2026-12-11-bath-history.ndjson")
+BATCH = Path(__file__).with_name("candidate.ndjson")
 
 
 def sha(path):
@@ -70,9 +70,9 @@ def patch(src, dst, edits, held=None):
         raise ValueError("missing rows or inconsistent split")
 
 
-def batch(active):
+def batch(candidate):
     lines = BATCH.read_bytes().splitlines(keepends=True)
-    if active:
+    if candidate:
         return lines
     # Reconstruct the exact preregistered 110 before the later evidence vetoes.
     lines += (
@@ -90,7 +90,7 @@ def batch(active):
     return lines
 
 
-def main(out, active):
+def main(out, candidate):
     result = json.loads((BASE / "result.json").read_text())
     src = Path(result["dataset"])
     manifest = json.loads((src / "manifest.json").read_text())
@@ -102,7 +102,7 @@ def main(out, active):
     ):
         raise ValueError("changed December 5 inputs")
     edits = {}
-    lines = batch(active)
+    lines = batch(candidate)
     for line in lines:
         rec = json.loads(line)
         lid = rec["listing_id"]
@@ -135,7 +135,7 @@ def main(out, active):
             "source_pipeline": source,
             "ledger": str(BATCH),
             "ledger_sha256": hashlib.sha256(b"".join(lines)).hexdigest(),
-            "experimental": not active,
+            "experimental": not candidate,
             "training_edits": len(edits),
         }
         manifest["rows_sha256"] = sha(dst / "rows.parquet")
@@ -153,7 +153,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument(
-        "--active", action="store_true", help="apply just the final 104 ledger entries"
+        "--candidate", action="store_true", help="apply just the 104 proposed entries"
     )
     args = parser.parse_args()
-    main(args.out.resolve(), args.active)
+    main(args.out.resolve(), args.candidate)

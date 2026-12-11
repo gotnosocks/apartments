@@ -1,5 +1,12 @@
 # Bathroom histories and daily apartment matching, December 11
 
+**Decision.** Keep the existing rent model. The controlled refit passed convergence
+but lost predictive accuracy on the bathroom-flip group and removed no misleading
+listings from the weekly top 100. The 104 proposed corrections are staged for
+review outside the active ledger. The separate daily replay removed 99 scores
+influenced by the listing’s own training ask. See the [refit results](#refit-results-and-decision)
+and [daily replay](#december-11-daily-replay).
+
 ## Before the fit
 
 The experiment changes one input, full bath counts on reviewed training ads. The
@@ -164,7 +171,7 @@ before review. Keep the reader blind to the group, ask and prediction.
 
 ## Final ledger decision before seeing the refit
 
-The frozen experiment has 110 edits. **The proposed pipeline ledger retains
+The frozen experiment has 110 edits. **The proposed ledger retains
 104** (96 to two full baths, eight to one). The `decision` column of the
 [review table](bath-history-2026-12-11/review.csv) records the frozen experiment.
 Its `ledger` column gives the final disposition, including the six vetoes below.
@@ -181,8 +188,87 @@ plan from the second predecessor despite older unrelated drawings.
 A further scan of *later training ads only* for these apartments found conflicting
 text for 2255299, 2312267 and 3951110, and eight later one-bath records for
 1669783. Changes over time are possible. Withhold all six conservatively. No
-holdout scores or asks entered these decisions. None of the six is read by the
+holdout scores or asks entered these decisions. Neither batch is read by the
 pipeline ledger. The [deferred entries](bath-history-2026-12-11/deferred.ndjson)
 only reconstruct the frozen experiment, whose original batch hash is checked.
-Pass `--active` to the rebuild script for the smaller batch. Report the refit's
+Pass `--candidate` to the rebuild script for the smaller batch. Report the refit's
 scores as evidence about the original 110 edits only.
+
+## Refit results and decision
+
+**Keep the current fit.** The [104 proposed ledger entries](bath-history-2026-12-11/candidate.ndjson)
+remain outside `pipeline/ledger`. Both the proposed batch and the full 110 pass
+the ledger reader alongside the existing entries. Rebuilding the experimental
+files reproduced both original SHA-256 digests. The proposed batch also builds
+successfully. It has no separate refit.
+
+1. **Convergence passed.** Maximum split R-hat was 1.00858 and minimum bulk ESS
+   was 895.53. The Modal ledger settled at $2.80 of the $40 sprint allowance.
+2. **Overall stability passed.** On closed ads the paired ELPD change per row
+   was +0.00001087, median absolute log error moved by −0.00001057 and coverage
+   by −0.0088 percentage points. All three changes were within the planned bounds.
+3. **Targeted improvement failed.** Ten of the 23 directly affected predictions
+   had a better log score. Median error increased. None of the open holdouts
+   had a corrected earlier ad in the same fitted apartment. The exploratory
+   flip group lost log score and its intervals still covered only about 70%.
+
+| Held-out slice | Ads | Paired ELPD change ± building SE | Median absolute log error, before → after | 80% coverage, before → after |
+|---|---:|---:|---:|---:|
+| Closed | 216,339 | +2.35 ± 8.45 | 0.038535 → 0.038524 | 79.932% → 79.924% |
+| Open | 9,981 | +1.39 ± 3.10 | 0.046698 → 0.046669 | 77.938% → 77.898% |
+| Closed flips | 3,537 | −4.76 ± 1.69 | 0.065226 → 0.065532 | 70.059% → 70.144% |
+| Edited predecessor | 23 | −1.28 ± 1.60 | 0.042438 → 0.060038 | 73.913% → 73.913% |
+
+See [full results](bath-history-2026-12-11/results.json). Higher ELPD is better.
+Slices overlap. As a post hoc check, 3,480 flip ads in buildings with no edits
+account for −4.44 of the −4.76. Small shared changes in the fitted model can
+move many rows together. The building standard errors do not measure sampler
+variation across refits. This comparison cannot attribute the loss to any
+individual correction. The existing model recomputed bath-history flags and
+size estimates as intended. Its line-based size fill uses full-bath count and
+nine more training rows received an imputed size.
+
+### Weekly ranking and prediction 4
+
+The [weekly review](bath-history-2026-12-11/weekly-review.csv) retained 99 of
+100 listings, meeting the stability prediction. The default list moved from
+82 ordinary, 14 misleading and four unclear to 83 ordinary, 14 misleading and
+three unclear. The predicted range of zero to one fewer misleading ads held,
+but the goal of reducing misleading results failed. All 9,981 open IDs, asks
+and room counts matched across versions. The default view had 6,531 eligible
+ads on each side.
+
+For each run, stage the output of `rentfrontier.drift_deals deals` using
+the same December 5 ads table, registry and open-ad texts, with exact quantiles.
+Use `apartments.site.deals.load_rows` with the December 5 diagnostics and peers,
+then `deals.choose` with its defaults and no personal tags. The reader saw masked
+ads in shuffled groups, including distractors. Use one verdict per ID in the
+101-ad union. An ordinary rating means no clear mismatch in the evidence.
+A misleading rating requires a clear contradiction or an offer that does not
+match the coded product. Unresolved cases are unclear. None of these labels
+establishes fair market value.
+
+### Blind miss read and next test
+
+One reader examined [60 masked listings](bath-history-2026-12-11/misses.csv)
+in groups of 20, including all seven locally stored images for two ads.
+The count of explicit net offers was two in the low tail, zero in the middle
+and one in the high tail, despite the recorded concession screen. The three
+possible room-count conflicts split one, two and zero. Large-room claims
+split ten, ten and nine. Private outdoor space appeared in one low, one
+middle and six high ads. These small groups and the many traits inspected
+make this a source of hypotheses only. No new model term is justified here.
+
+The stronger lead for Deals is bedroom wording. Nine of 14 weekly misleading
+ads and three of four daily ones involve bedrooms. Check future ads for an
+unbuilt divider, an office counted as a bedroom, or advertised flexibility
+being recorded as existing rooms. Test any proposed caution against an
+independent, rent-masked sample of ordinary ads and a fresh default top 100.
+Track ordinary ads displaced as well as misleading ones removed.
+
+## Verification
+
+The detector, weekly and daily Deals, caution, site and refresh tests passed
+(205 tests). The pipeline ledger and build wrapper passed another 88 tests.
+Both reconstruction modes ran locally and the paired score report reproduced
+exactly. No source catalog, served fit, site files or running service changed.
