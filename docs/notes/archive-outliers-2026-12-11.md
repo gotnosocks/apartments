@@ -161,3 +161,77 @@ Of 4,766 changed model rows in 2,824 buildings, 4,412 were training rows and
 field in all 2,719,218 rows and the pinned input map. Only the two designated
 text fields changed. A clean rebuild of the extraction reproduced the
 treatment checksum and both blinded packets byte for byte.
+
+### Room-only offers
+
+After choosing the bedroom experiment, we checked all **239** broad room
+matches in confirmation buildings in the December 11 signal cache. The
+[reviewers](archive-outliers-2026-12-11/rooms.csv) saw rent-masked ad text
+and bedroom and bath counts with no indication of price rank or rule output.
+OpenAI and Gemini agreed on 68 individual-room or shared-facility offers,
+152 whole apartments and six ambiguous ads. Thirteen verdicts differed.
+
+Of the 68, 14 were outside the December 5 model, 17 already had its shared
+space flag and **37 lacked it**. All 37 descriptions matched the original
+model snapshot exactly. Their December 11 ranks were low for 19, ordinary
+for 12 and sparse for six. Only one was held out and none open. These
+[review leads](archive-outliers-2026-12-11/room-queue.csv) deserve inspection
+before another fit. Selection on the newer snapshot and the thin holdout
+preclude an accuracy claim. Keep the held-out row out of training decisions.
+
+A narrower wording rule in [rooms.py](archive-outliers-2026-12-11/rooms.py)
+caught 35 of the 68, but also three whole apartments and two disputed cases.
+Among its 17 hits lacking the existing flag in the baseline, only 12 were
+agreed room offers. A broad ban risks suppressing legitimate deals. No new
+filter or ledger edit was enabled.
+
+## Reproduction
+
+From the repo root use the project Python environment with
+`PYTHONPATH=frontier/src:src`. For a fresh surveillance report use
+`python -m rentfrontier.archive_screen NEW_OUTPUT_DIRECTORY`. The command
+verifies the newest clean catalog entry's ads and rows, reconciles IDs and
+writes one record per fit-ready ad, annual counts, upstream coverage and
+a manifest. Price ranks belong in review only. For the historical study
+use the December 11 snapshot in the [scripts](archive-outliers-2026-12-11/)
+and the December 5 baseline above. Use an empty output workspace.
+
+1. Run `audit.py`, `sample.py` and `extract.py`. The two local text caches
+   use pipeline rows, including the parent rows of the December 5 model.
+   `signals.py` and `area_scan.py FOLD archive` reproduce the wording and
+   area screens for folds 0 and 1. Keep the masked packets apart from keys.
+2. Run `half.py` and `verify.py` to generate the frozen change list and
+   masked confirmation packet, then `rebuild.py NEW_DATASET` and
+   `integrity.py NEW_DATASET`. The rebuild checks the change-list hash.
+   The separate `half.py --archive` and `rooms.py draw` use the surveillance
+   output at `output/archive-audit/current` for the December 11 snapshot.
+   Run `reviews.py` and `rooms.py report` to recount the committed votes.
+   With the local raw reviews present, `reviews.py --redact`, `rooms.py combine`
+   and `room_queue.py` recreate those tables and review leads.
+3. The registered code is commit `bc41e4b1`. The first Modal job omitted a
+   required pipeline path and stopped during design construction, before
+   sampling, at $0.25. The corrected command staged the verified original
+   file explicitly, keeping every sampling and data choice fixed. The
+   command below records the invocation. Running it incurs cost and requires
+   a new run name and an approved budget.
+
+```sh
+ops/modal-fit --outside-budget --gpu H200 --large --lean \
+  --dataset /data1/apartments/frontier/datasets/b0-46c28a792e87f72e-mbq-fractional-1211 \
+  --input /data1/apartments/pipeline/datasets/rows-46c28a792e87f72e.parquet \
+  --split onefit --baseline drift-building-phase-unitkn-ablate-b0-onefit-be73acf1-mbq-live-1205 \
+  "$(git rev-parse bc41e4b1)" mbq-frac-1211b drift-building-phase-unitkn-ablate b0 4 150 1500 12 \
+  --seed 1 --level-dof 4 \
+  --variant layrng,size,sv_gp_mo,marks,seg_add,floor_poly,ad_core,scalar_sigma,biweekly_walk,attr_changes,bld_monthly,textflags_v2,mbq_zones,slow_trim,seg_slow \
+  --scales-fixed mbq-c2mo-all --budget-seconds 2600 --no-summary --no-loo --no-heldout
+```
+
+4. Score both runs using `rentfrontier.drift_score`. Run
+   `compare.py output/archive-audit/paired.csv`. It verifies the split,
+   sampler, model settings, targets, listing IDs, days and buildings, and
+   computes paired standard errors clustered by building. Positive log
+   score change is better. Signed error is log ask minus predicted log
+   median. Generate exact Deals quantiles using `rentfrontier.drift_deals deals`
+   and the December 5 ads, texts and registry into `output/archive-audit/after`.
+   Run `ranking.py` with the site package on the path. It verifies fixed
+   asks and layouts and uses the earlier blind reviews for identical ads.
