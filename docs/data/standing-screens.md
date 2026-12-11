@@ -54,3 +54,43 @@ runs it over every recorded read. Price can flag a row for reading, but the hold
 on something the ad or the page says. Unread hits stay in the data. Non-keep verdicts go into
 the next version of the matching rule (quarantine, unit labels or fields), and its PR checks that
 version number against the latest merges first.
+
+## Bathroom history for current pipeline builds
+
+After each clean build, run the following check in the frontier environment. Give each
+run a fresh output directory. The check reads the newest complete clean catalog entry
+and verifies its file hashes. It writes only to the directory you name.
+
+```sh
+python -m rentfrontier.bath_screen --catalog /data1/apartments/pipeline/datasets OUT
+```
+
+For a controlled refit, start a separate queue from the baseline run directory.
+The whole-build queue includes evaluation ads. The command below uses the run's
+own data snapshot, verifies its hashes, and removes held-out ads before constructing
+histories. It needs the run's original dataset and a boolean mask in its posterior.
+
+```sh
+python -m rentfrontier.bath_screen --run BASELINE_RUN OUT_TRAIN
+```
+
+Read `manifest.json` for input hashes, scope, counts and the queue hash. Compare
+`flips.jsonl` with the last reviewed queue by `later_id` and `prior_id`, checking for
+changes to the evidence as well as new pairs. Reopen a case if either source ad
+has changed. A flip is a change between one and two full baths on consecutive,
+distinct UTC dates in the same building and `split_unit` with unchanged bedrooms.
+Tied days provide no evidence. The fit calls this key `unit_id`.
+
+The first rows have `priority` set. Both descriptions mention the prior count, two
+preceding ads code it, and all three code zero half baths. `support` says which ad's
+coded count the two texts agree with, or `unresolved`. The text reader uses the
+latest ACTIVE capture of each ad in the snapshot, falling back to its latest capture.
+This is retrospective evidence. Neither command reconstructs what the collector
+knew when an ad opened.
+
+Read the source ads and check for a reused label, renovation, copied description,
+partial bathroom, or advertised choice of layouts. A mention alone cannot establish
+a correction. Confirm the later ad with independent evidence such as a floor plan or
+another verified ad for that apartment. Use the existing ledger checks for any
+accepted correction. Keep uncertain rows as recorded. For a paired validation,
+use only training evidence available by the cutoff and keep the holdout fixed.
