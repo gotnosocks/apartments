@@ -5,6 +5,7 @@ prespecified masks without a treatment score file.
 """
 
 import argparse
+import csv
 import json
 from pathlib import Path
 
@@ -14,7 +15,7 @@ import numpy as np
 RUNS = Path("/data1/apartments/frontier/runs")
 BASE = RUNS / "drift-building-phase-unitkn-ablate-b0-onefit-be73acf1-mbq-live-1205"
 FIT = RUNS / "drift-building-phase-unitkn-ablate-b0-onefit-11bcb306-mbq-bath-1211"
-BATCH = Path("pipeline/ledger/2026-12-11-bath-history.ndjson")
+REVIEW = Path(__file__).with_name("review.csv")
 
 
 def masks(dataset, scores):
@@ -28,8 +29,9 @@ def masks(dataset, scores):
             dict(
                 listing_id=np.array(
                     [
-                        json.loads(line)["listing_id"]
-                        for line in BATCH.read_text().splitlines()
+                        row["listing_id"]
+                        for row in csv.DictReader(REVIEW.read_text().splitlines())
+                        if row["decision"] == "correct"
                     ]
                 )
             ),

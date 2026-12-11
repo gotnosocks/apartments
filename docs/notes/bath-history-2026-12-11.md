@@ -161,3 +161,28 @@ tail (CDF below 0.01 and above 0.99) and 20 controls (0.25 to 0.75) from the
 read half, one ad per building. Exclude known concessions, short terms,
 income-restricted or shared ads and text-flagged bedroom conflicts. Shuffle
 before review. Keep the reader blind to the group, ask and prediction.
+
+## Final ledger decision before seeing the refit
+
+The frozen experiment has 110 edits. **The proposed pipeline ledger retains
+104** (96 to two full baths, eight to one). The `decision` column of the
+[review table](bath-history-2026-12-11/review.csv) records the frozen experiment.
+Its `ledger` column gives the final disposition, including the six vetoes below.
+
+A reviewer who did not know the proposed counts examined [16 plans from older
+training ads](bath-history-2026-12-11/prior-plans.csv) for 11 of the 86 cases
+without a plan on the edited listing. Ten drawings showed two full baths, four
+depicted another apartment and two were unclear. Some repeat the same drawing.
+Two cases lost the support of an immediate predecessor. The prior ad for
+2914527 showed 5B instead of 4B. Both preceding ads for 4866504 appear to show
+the same 3C plan on a 2B page. In contrast, 4070313 has an identifiable 5A
+plan from the second predecessor despite older unrelated drawings.
+
+A further scan of *later training ads only* for these apartments found conflicting
+text for 2255299, 2312267 and 3951110, and eight later one-bath records for
+1669783. Changes over time are possible. Withhold all six conservatively. No
+holdout scores or asks entered these decisions. None of the six is read by the
+pipeline ledger. The [deferred entries](bath-history-2026-12-11/deferred.ndjson)
+only reconstruct the frozen experiment, whose original batch hash is checked.
+Pass `--active` to the rebuild script for the smaller batch. Report the refit's
+scores as evidence about the original 110 edits only.

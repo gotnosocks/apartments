@@ -70,7 +70,27 @@ def patch(src, dst, edits, held=None):
         raise ValueError("missing rows or inconsistent split")
 
 
-def main(out):
+def batch(active):
+    lines = BATCH.read_bytes().splitlines(keepends=True)
+    if active:
+        return lines
+    # Reconstruct the exact preregistered 110 before the later evidence vetoes.
+    lines += (
+        Path(__file__)
+        .with_name("deferred.ndjson")
+        .read_bytes()
+        .splitlines(keepends=True)
+    )
+    lines.sort(key=lambda line: json.loads(line)["listing_id"])
+    if (
+        hashlib.sha256(b"".join(lines)).hexdigest()
+        != "ae6352c6d209699b92ef6f4effb5a19199a621b952eaba651bfb228e097d2652"
+    ):
+        raise ValueError("changed experimental batch")
+    return lines
+
+
+def main(out, active):
     result = json.loads((BASE / "result.json").read_text())
     src = Path(result["dataset"])
     manifest = json.loads((src / "manifest.json").read_text())
@@ -82,7 +102,8 @@ def main(out):
     ):
         raise ValueError("changed December 5 inputs")
     edits = {}
-    for line in BATCH.read_text().splitlines():
+    lines = batch(active)
+    for line in lines:
         rec = json.loads(line)
         lid = rec["listing_id"]
         if (
@@ -113,7 +134,8 @@ def main(out):
             "source_rows_sha256": manifest["rows_sha256"],
             "source_pipeline": source,
             "ledger": str(BATCH),
-            "ledger_sha256": sha(BATCH),
+            "ledger_sha256": hashlib.sha256(b"".join(lines)).hexdigest(),
+            "experimental": not active,
             "training_edits": len(edits),
         }
         manifest["rows_sha256"] = sha(dst / "rows.parquet")
@@ -130,4 +152,8 @@ def main(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
-    main(parser.parse_args().out.resolve())
+    parser.add_argument(
+        "--active", action="store_true", help="apply just the final 104 ledger entries"
+    )
+    args = parser.parse_args()
+    main(args.out.resolve(), args.active)

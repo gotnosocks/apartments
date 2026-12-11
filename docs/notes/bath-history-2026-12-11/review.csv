@@ -1,168 +1,168 @@
-listing_id,prior,earlier,priority,claude,gemini,plan,decision
-5200401,4420945,4342569,True,fix_two,fix_two,support,correct
-5201044,5157065,5082215,True,fix_two,fix_two,none,correct
-5197233,5068414,4445727,True,fix_two,fix_two,support,correct
-5190678,4658701,4335580,False,unclear,fix_two,none,unit or description conflict
-5166370,4876875,4487525,True,fix_two,fix_two,none,correct
-5159009,4555068,4322727,False,unclear,unclear,none,screen abstained
-5139755,4689286,4164518,True,fix_two,fix_two,none,correct
-5140352,4489088,4038306,True,fix_one,fix_one,support,correct
-5124963,5104781,5083137,True,fix_two,fix_two,none,correct
-5114197,4448412,3842648,True,fix_two,fix_two,none,correct
-5091424,4731778,4235836,True,fix_one,fix_one,none,correct
-5076854,4723548,4293663,True,fix_one,fix_one,none,correct
-5074659,4103237,3233970,True,fix_two,fix_two,none,mixed older history
-5069064,5024451,4477168,True,fix_two,unclear,none,unit or description conflict
-5064461,5038254,5024320,True,fix_two,fix_two,none,page mismatch
-5051821,4713079,3974787,True,fix_one,fix_one,none,correct
-5040520,4165656,3639034,False,fix_two,fix_two,none,screen abstained
-5038987,4785583,3823087,True,fix_two,fix_two,support,plan address differs
-5033380,4104558,3867915,True,fix_two,fix_two,none,correct
-5010318,4205212,3650926,True,fix_two,fix_two,none,correct
-4974107,4348475,3546175,True,fix_two,fix_two,none,mixed older history
-4964415,3249030,1739593,True,fix_two,fix_two,none,correct
-4963325,4344468,4029038,True,fix_two,fix_two,none,correct
-4954851,4375569,4010312,False,unclear,unclear,none,screen abstained
-4952461,4665513,4044075,True,fix_two,fix_two,support,correct
-4893647,4422922,3385600,True,fix_two,fix_two,none,page mismatch
-4866504,4260275,3677105,True,fix_two,fix_two,none,correct
-4865190,4354315,4042477,True,fix_two,fix_two,none,correct
-4837334,4490653,3859801,True,fix_two,fix_two,other_unit,plan conflict or insufficient detail
-4830629,4603906,4513275,True,fix_one,fix_one,none,correct
-4819309,4157237,3819412,True,fix_two,fix_two,support,correct
-4814349,4159624,3868304,True,fix_two,fix_two,none,correct
-4811975,4658959,4343700,True,fix_two,fix_two,support,correct
-4785555,3612540,2614803,True,fix_two,fix_two,none,mixed older history
-4747854,4355681,4139613,True,fix_two,fix_two,none,mixed older history
-4731964,4347087,4275833,True,fix_two,fix_two,none,mixed older history
-4732243,3554261,2688323,True,fix_two,fix_two,none,correct
-4700703,4076677,4038210,True,fix_two,fix_two,none,correct
-4685957,3330102,3266236,True,fix_two,fix_two,none,correct
-4647461,2686071,2128348,True,fix_two,fix_two,none,correct
-4611607,4211107,3895743,True,fix_one,fix_one,none,correct
-4599156,4513757,3336755,True,fix_two,fix_two,none,mixed older history
-4536102,4179315,3106801,True,fix_two,fix_two,none,correct
-4524096,3567464,2755086,True,fix_two,fix_two,none,correct
-4524631,4242104,2848520,False,fix_two,fix_two,none,screen abstained
-4520292,4408709,4007399,True,fix_two,fix_two,support,correct
-4503895,3876791,2862411,True,fix_two,fix_two,none,correct
-4476831,3880774,3030562,True,fix_two,fix_two,none,mixed older history
-4454498,2757155,2771284,True,fix_two,fix_two,none,correct
-4441127,1812899,1519824,True,fix_two,fix_two,none,correct
-4427550,4178498,2932311,True,fix_two,fix_two,none,correct
-4420446,4107363,1738989,False,unclear,fix_two,none,screen abstained
-4371470,4081867,3817377,True,fix_two,fix_two,none,correct
-4330333,3651233,3551060,True,fix_two,fix_two,none,correct
-4317896,3659786,3017300,True,fix_two,fix_two,none,correct
-4304268,4012120,3652109,True,fix_two,fix_two,none,correct
-4301261,4040183,3922319,True,fix_two,fix_two,none,correct
-4226958,2788546,2432556,True,fix_two,fix_two,support,correct
-4214214,3525264,2983405,True,fix_two,fix_two,none,correct
-4213004,3603087,2664981,True,fix_one,fix_one,none,correct
-4190823,3134173,2760338,True,fix_two,fix_two,unclear,plan conflict or insufficient detail
-4190998,3859041,3247790,True,fix_two,fix_two,none,page mismatch
-4159601,3054246,2617501,True,fix_two,fix_two,none,mixed older history
-4149604,3849755,3096806,True,fix_two,fix_two,none,mixed older history
-4143444,3567101,2101139,True,fix_two,fix_two,none,correct
-4119834,3748107,3267226,True,fix_two,fix_two,none,correct
-4087930,2312462,2002730,True,fix_two,fix_two,none,correct
-4076665,3414663,3137407,True,fix_two,fix_two,none,correct
-4070313,3788497,1571960,True,fix_two,fix_two,none,correct
-4059048,4017379,3998347,True,fix_two,fix_two,none,correct
-4044186,3285402,2682829,True,fix_two,fix_two,support,correct
-3951548,3888677,3856129,True,fix_two,fix_two,none,correct
-3951110,3625548,3228076,True,fix_one,fix_one,none,correct
-3945878,3185612,2835941,True,fix_two,fix_two,none,mixed older history
-3933089,3085515,2466170,True,fix_two,fix_two,none,correct
-3879970,3750907,3574109,True,fix_two,fix_two,none,mixed older history
-3910374,3898105,3616150,True,fix_two,fix_two,none,correct
-3907687,3870818,2670124,True,fix_two,fix_two,none,mixed older history
-3879402,3398817,3315318,False,keep,keep,none,screen abstained
-3866837,3535774,3417180,True,fix_two,fix_two,none,page mismatch
-3862964,3540991,3312618,True,fix_two,fix_two,support,correct
-3857490,3541432,3338679,True,fix_two,fix_two,none,correct
-3858965,3535691,3370087,True,fix_two,fix_two,none,page mismatch
-3838783,3016965,3010565,True,fix_two,fix_two,none,correct
-3825041,3503560,3361333,False,fix_one,fix_one,none,screen abstained
-3818516,1647896,1331359,True,fix_two,fix_two,none,correct
-3806446,3084616,2746411,True,fix_two,fix_two,none,page mismatch
-3766614,3165812,3091184,False,unclear,unclear,none,screen abstained
-3668994,3648559,2810499,True,fix_two,fix_two,none,page mismatch
-3659553,2799994,2143843,True,fix_two,fix_two,none,correct
-3655508,2358848,1439660,True,fix_two,fix_two,none,page mismatch
-3651305,3520790,3486601,True,fix_two,fix_two,none,page mismatch
-3635246,2646500,2624675,True,fix_two,fix_two,none,correct
-3624940,3037437,2670616,True,fix_two,fix_two,support,correct
-3617171,3075458,3036620,True,fix_two,fix_two,none,correct
-3552150,2505646,1908141,True,fix_two,fix_two,none,correct
-3578550,3388672,3261976,False,fix_two,fix_two,other_unit,plan conflict or insufficient detail
-3569780,3511684,3362605,True,fix_two,fix_two,other_unit,plan conflict or insufficient detail
-3568639,3353234,3159348,True,fix_two,fix_two,none,correct
-3564633,3051390,2394937,False,fix_two,fix_two,none,screen abstained
-3548077,3306054,3216775,True,fix_two,fix_two,support,correct
-3528315,2454296,1544394,True,fix_two,fix_two,none,correct
-3511543,3497913,3464080,True,fix_two,fix_two,none,page mismatch
-3486838,2808825,2098685,True,fix_two,fix_two,support,correct
-3470369,2378048,1600273,True,fix_two,fix_two,none,mixed older history
-3450128,3003080,2677031,True,fix_two,fix_two,support,correct
-3430864,2936032,2440663,True,fix_two,fix_two,none,correct
-3424991,2269370,1853127,True,fix_two,fix_two,support,correct
-3413140,2329845,1950844,True,fix_two,fix_two,none,correct
-3410162,3389517,3270342,True,fix_two,fix_two,none,page mismatch
-3408197,3221919,2748741,True,fix_two,fix_two,none,page mismatch
-3406919,3252486,2497513,True,fix_two,fix_two,none,correct
-3405083,3201045,2176476,False,fix_two,fix_two,none,screen abstained
-3401477,3265917,2851259,True,fix_two,fix_two,none,correct
-3385352,2924061,2577185,True,fix_two,fix_two,none,correct
-3383595,3334436,2381083,True,fix_two,fix_two,support,correct
-3382243,3187496,2704842,False,fix_two,fix_two,support,correct
-3372173,2289844,2269714,True,fix_one,fix_one,none,page mismatch
-3348014,2540031,2156894,True,fix_two,fix_two,none,correct
-3335461,2543807,1777029,True,fix_two,fix_two,support,correct
-3333761,3238099,2746435,True,fix_two,fix_two,none,page mismatch
-3357878,2895110,2548874,True,fix_two,fix_two,contradiction,plan conflict or insufficient detail
-3269463,3216637,2882044,True,fix_two,fix_two,none,page mismatch
-3262479,3232015,2112404,True,fix_two,fix_two,none,correct
-3254670,2288229,1895265,True,fix_two,fix_two,none,correct
-3233204,2787059,2499116,True,fix_two,fix_two,none,correct
-3169062,2839861,2424193,True,fix_one,fix_one,none,page mismatch
-3123110,1705142,1683596,True,fix_two,fix_two,support,correct
-3123502,1767913,1667839,True,fix_two,fix_two,support,correct
-3092486,2353550,1713812,True,fix_two,fix_two,none,correct
-3079970,2777088,2244637,True,fix_two,fix_two,none,mixed older history
-3072935,2393006,1386695,True,fix_two,fix_two,none,correct
-3063253,1644455,1606328,False,fix_two,fix_two,none,screen abstained
-3032308,2517292,2359082,True,fix_two,fix_two,none,correct
-3022757,2913919,2464011,True,fix_two,fix_two,none,correct
-2976127,2889231,2800287,True,fix_two,fix_two,none,page mismatch
-2914527,2854992,1772078,True,fix_two,fix_two,none,correct
-2817814,1488158,1470851,True,fix_two,fix_two,none,correct
-2799781,2444800,2005152,False,unclear,fix_two,none,screen abstained
-2787914,1820417,1783157,True,fix_two,fix_two,none,correct
-2788825,2124434,2025688,True,fix_two,fix_two,none,correct
-2779956,2032346,1932600,True,fix_two,fix_two,support,correct
-2777386,2230993,2138846,True,fix_two,fix_two,none,correct
-2772049,1522934,1268205,True,fix_two,fix_two,support,correct
-2748768,2035617,1980243,True,fix_two,fix_two,none,correct
-2756430,2759276,2440306,True,unclear,fix_two,none,unit or description conflict
-2749277,1892535,1873454,True,fix_two,fix_two,none,correct
-2549756,2492763,2097765,True,fix_two,fix_two,none,page mismatch
-2538961,1655520,1359311,True,fix_two,fix_two,none,correct
-2414626,1845795,1545641,True,fix_two,fix_two,none,correct
-2372456,1739898,1717566,True,fix_two,fix_two,none,correct
-2362812,2057592,1525842,True,fix_one,fix_one,none,correct
-2312267,1968406,1436699,True,fix_two,fix_two,none,correct
-2295299,1926987,1877085,True,fix_two,fix_two,support,correct
-2267675,2053511,1691832,False,keep,unclear,none,screen abstained
-2255299,1951717,1903346,True,fix_two,fix_two,none,correct
-2215182,1665603,1337607,True,fix_two,fix_two,none,correct
-2208888,2173909,1726233,True,fix_two,fix_two,none,correct
-2104326,1425114,1398531,True,fix_two,fix_two,support,correct
-2149616,2133456,1823438,True,fix_two,fix_two,none,page mismatch
-2110104,1692207,1684578,True,fix_two,fix_two,none,correct
-2075620,1368792,1315063,True,fix_two,fix_two,none,correct
-2015667,1714223,1558808,False,fix_two,fix_two,none,screen abstained
-1803443,1272865,1214629,True,fix_two,fix_two,none,correct
-1707415,1686317,1355449,True,fix_two,fix_two,none,page mismatch
-1669783,1406753,1377779,True,fix_two,fix_two,none,correct
-1271654,1266225,1246505,True,fix_two,fix_two,none,correct
+listing_id,prior,earlier,priority,claude,gemini,plan,decision,ledger
+5200401,4420945,4342569,True,fix_two,fix_two,support,correct,accepted
+5201044,5157065,5082215,True,fix_two,fix_two,none,correct,accepted
+5197233,5068414,4445727,True,fix_two,fix_two,support,correct,accepted
+5190678,4658701,4335580,False,unclear,fix_two,none,unit or description conflict,unchanged
+5166370,4876875,4487525,True,fix_two,fix_two,none,correct,accepted
+5159009,4555068,4322727,False,unclear,unclear,none,screen abstained,unchanged
+5139755,4689286,4164518,True,fix_two,fix_two,none,correct,accepted
+5140352,4489088,4038306,True,fix_one,fix_one,support,correct,accepted
+5124963,5104781,5083137,True,fix_two,fix_two,none,correct,accepted
+5114197,4448412,3842648,True,fix_two,fix_two,none,correct,accepted
+5091424,4731778,4235836,True,fix_one,fix_one,none,correct,accepted
+5076854,4723548,4293663,True,fix_one,fix_one,none,correct,accepted
+5074659,4103237,3233970,True,fix_two,fix_two,none,mixed older history,unchanged
+5069064,5024451,4477168,True,fix_two,unclear,none,unit or description conflict,unchanged
+5064461,5038254,5024320,True,fix_two,fix_two,none,page mismatch,unchanged
+5051821,4713079,3974787,True,fix_one,fix_one,none,correct,accepted
+5040520,4165656,3639034,False,fix_two,fix_two,none,screen abstained,unchanged
+5038987,4785583,3823087,True,fix_two,fix_two,support,plan address differs,unchanged
+5033380,4104558,3867915,True,fix_two,fix_two,none,correct,accepted
+5010318,4205212,3650926,True,fix_two,fix_two,none,correct,accepted
+4974107,4348475,3546175,True,fix_two,fix_two,none,mixed older history,unchanged
+4964415,3249030,1739593,True,fix_two,fix_two,none,correct,accepted
+4963325,4344468,4029038,True,fix_two,fix_two,none,correct,accepted
+4954851,4375569,4010312,False,unclear,unclear,none,screen abstained,unchanged
+4952461,4665513,4044075,True,fix_two,fix_two,support,correct,accepted
+4893647,4422922,3385600,True,fix_two,fix_two,none,page mismatch,unchanged
+4866504,4260275,3677105,True,fix_two,fix_two,none,correct,both earlier plans appear to depict 3C instead of 2B
+4865190,4354315,4042477,True,fix_two,fix_two,none,correct,accepted
+4837334,4490653,3859801,True,fix_two,fix_two,other_unit,plan conflict or insufficient detail,unchanged
+4830629,4603906,4513275,True,fix_one,fix_one,none,correct,accepted
+4819309,4157237,3819412,True,fix_two,fix_two,support,correct,accepted
+4814349,4159624,3868304,True,fix_two,fix_two,none,correct,accepted
+4811975,4658959,4343700,True,fix_two,fix_two,support,correct,accepted
+4785555,3612540,2614803,True,fix_two,fix_two,none,mixed older history,unchanged
+4747854,4355681,4139613,True,fix_two,fix_two,none,mixed older history,unchanged
+4731964,4347087,4275833,True,fix_two,fix_two,none,mixed older history,unchanged
+4732243,3554261,2688323,True,fix_two,fix_two,none,correct,accepted
+4700703,4076677,4038210,True,fix_two,fix_two,none,correct,accepted
+4685957,3330102,3266236,True,fix_two,fix_two,none,correct,accepted
+4647461,2686071,2128348,True,fix_two,fix_two,none,correct,accepted
+4611607,4211107,3895743,True,fix_one,fix_one,none,correct,accepted
+4599156,4513757,3336755,True,fix_two,fix_two,none,mixed older history,unchanged
+4536102,4179315,3106801,True,fix_two,fix_two,none,correct,accepted
+4524096,3567464,2755086,True,fix_two,fix_two,none,correct,accepted
+4524631,4242104,2848520,False,fix_two,fix_two,none,screen abstained,unchanged
+4520292,4408709,4007399,True,fix_two,fix_two,support,correct,accepted
+4503895,3876791,2862411,True,fix_two,fix_two,none,correct,accepted
+4476831,3880774,3030562,True,fix_two,fix_two,none,mixed older history,unchanged
+4454498,2757155,2771284,True,fix_two,fix_two,none,correct,accepted
+4441127,1812899,1519824,True,fix_two,fix_two,none,correct,accepted
+4427550,4178498,2932311,True,fix_two,fix_two,none,correct,accepted
+4420446,4107363,1738989,False,unclear,fix_two,none,screen abstained,unchanged
+4371470,4081867,3817377,True,fix_two,fix_two,none,correct,accepted
+4330333,3651233,3551060,True,fix_two,fix_two,none,correct,accepted
+4317896,3659786,3017300,True,fix_two,fix_two,none,correct,accepted
+4304268,4012120,3652109,True,fix_two,fix_two,none,correct,accepted
+4301261,4040183,3922319,True,fix_two,fix_two,none,correct,accepted
+4226958,2788546,2432556,True,fix_two,fix_two,support,correct,accepted
+4214214,3525264,2983405,True,fix_two,fix_two,none,correct,accepted
+4213004,3603087,2664981,True,fix_one,fix_one,none,correct,accepted
+4190823,3134173,2760338,True,fix_two,fix_two,unclear,plan conflict or insufficient detail,unchanged
+4190998,3859041,3247790,True,fix_two,fix_two,none,page mismatch,unchanged
+4159601,3054246,2617501,True,fix_two,fix_two,none,mixed older history,unchanged
+4149604,3849755,3096806,True,fix_two,fix_two,none,mixed older history,unchanged
+4143444,3567101,2101139,True,fix_two,fix_two,none,correct,accepted
+4119834,3748107,3267226,True,fix_two,fix_two,none,correct,accepted
+4087930,2312462,2002730,True,fix_two,fix_two,none,correct,accepted
+4076665,3414663,3137407,True,fix_two,fix_two,none,correct,accepted
+4070313,3788497,1571960,True,fix_two,fix_two,none,correct,accepted
+4059048,4017379,3998347,True,fix_two,fix_two,none,correct,accepted
+4044186,3285402,2682829,True,fix_two,fix_two,support,correct,accepted
+3951548,3888677,3856129,True,fix_two,fix_two,none,correct,accepted
+3951110,3625548,3228076,True,fix_one,fix_one,none,correct,later ads conflict including a two-bath description
+3945878,3185612,2835941,True,fix_two,fix_two,none,mixed older history,unchanged
+3933089,3085515,2466170,True,fix_two,fix_two,none,correct,accepted
+3879970,3750907,3574109,True,fix_two,fix_two,none,mixed older history,unchanged
+3910374,3898105,3616150,True,fix_two,fix_two,none,correct,accepted
+3907687,3870818,2670124,True,fix_two,fix_two,none,mixed older history,unchanged
+3879402,3398817,3315318,False,keep,keep,none,screen abstained,unchanged
+3866837,3535774,3417180,True,fix_two,fix_two,none,page mismatch,unchanged
+3862964,3540991,3312618,True,fix_two,fix_two,support,correct,accepted
+3857490,3541432,3338679,True,fix_two,fix_two,none,correct,accepted
+3858965,3535691,3370087,True,fix_two,fix_two,none,page mismatch,unchanged
+3838783,3016965,3010565,True,fix_two,fix_two,none,correct,accepted
+3825041,3503560,3361333,False,fix_one,fix_one,none,screen abstained,unchanged
+3818516,1647896,1331359,True,fix_two,fix_two,none,correct,accepted
+3806446,3084616,2746411,True,fix_two,fix_two,none,page mismatch,unchanged
+3766614,3165812,3091184,False,unclear,unclear,none,screen abstained,unchanged
+3668994,3648559,2810499,True,fix_two,fix_two,none,page mismatch,unchanged
+3659553,2799994,2143843,True,fix_two,fix_two,none,correct,accepted
+3655508,2358848,1439660,True,fix_two,fix_two,none,page mismatch,unchanged
+3651305,3520790,3486601,True,fix_two,fix_two,none,page mismatch,unchanged
+3635246,2646500,2624675,True,fix_two,fix_two,none,correct,accepted
+3624940,3037437,2670616,True,fix_two,fix_two,support,correct,accepted
+3617171,3075458,3036620,True,fix_two,fix_two,none,correct,accepted
+3552150,2505646,1908141,True,fix_two,fix_two,none,correct,accepted
+3578550,3388672,3261976,False,fix_two,fix_two,other_unit,plan conflict or insufficient detail,unchanged
+3569780,3511684,3362605,True,fix_two,fix_two,other_unit,plan conflict or insufficient detail,unchanged
+3568639,3353234,3159348,True,fix_two,fix_two,none,correct,accepted
+3564633,3051390,2394937,False,fix_two,fix_two,none,screen abstained,unchanged
+3548077,3306054,3216775,True,fix_two,fix_two,support,correct,accepted
+3528315,2454296,1544394,True,fix_two,fix_two,none,correct,accepted
+3511543,3497913,3464080,True,fix_two,fix_two,none,page mismatch,unchanged
+3486838,2808825,2098685,True,fix_two,fix_two,support,correct,accepted
+3470369,2378048,1600273,True,fix_two,fix_two,none,mixed older history,unchanged
+3450128,3003080,2677031,True,fix_two,fix_two,support,correct,accepted
+3430864,2936032,2440663,True,fix_two,fix_two,none,correct,accepted
+3424991,2269370,1853127,True,fix_two,fix_two,support,correct,accepted
+3413140,2329845,1950844,True,fix_two,fix_two,none,correct,accepted
+3410162,3389517,3270342,True,fix_two,fix_two,none,page mismatch,unchanged
+3408197,3221919,2748741,True,fix_two,fix_two,none,page mismatch,unchanged
+3406919,3252486,2497513,True,fix_two,fix_two,none,correct,accepted
+3405083,3201045,2176476,False,fix_two,fix_two,none,screen abstained,unchanged
+3401477,3265917,2851259,True,fix_two,fix_two,none,correct,accepted
+3385352,2924061,2577185,True,fix_two,fix_two,none,correct,accepted
+3383595,3334436,2381083,True,fix_two,fix_two,support,correct,accepted
+3382243,3187496,2704842,False,fix_two,fix_two,support,correct,accepted
+3372173,2289844,2269714,True,fix_one,fix_one,none,page mismatch,unchanged
+3348014,2540031,2156894,True,fix_two,fix_two,none,correct,accepted
+3335461,2543807,1777029,True,fix_two,fix_two,support,correct,accepted
+3333761,3238099,2746435,True,fix_two,fix_two,none,page mismatch,unchanged
+3357878,2895110,2548874,True,fix_two,fix_two,contradiction,plan conflict or insufficient detail,unchanged
+3269463,3216637,2882044,True,fix_two,fix_two,none,page mismatch,unchanged
+3262479,3232015,2112404,True,fix_two,fix_two,none,correct,accepted
+3254670,2288229,1895265,True,fix_two,fix_two,none,correct,accepted
+3233204,2787059,2499116,True,fix_two,fix_two,none,correct,accepted
+3169062,2839861,2424193,True,fix_one,fix_one,none,page mismatch,unchanged
+3123110,1705142,1683596,True,fix_two,fix_two,support,correct,accepted
+3123502,1767913,1667839,True,fix_two,fix_two,support,correct,accepted
+3092486,2353550,1713812,True,fix_two,fix_two,none,correct,accepted
+3079970,2777088,2244637,True,fix_two,fix_two,none,mixed older history,unchanged
+3072935,2393006,1386695,True,fix_two,fix_two,none,correct,accepted
+3063253,1644455,1606328,False,fix_two,fix_two,none,screen abstained,unchanged
+3032308,2517292,2359082,True,fix_two,fix_two,none,correct,accepted
+3022757,2913919,2464011,True,fix_two,fix_two,none,correct,accepted
+2976127,2889231,2800287,True,fix_two,fix_two,none,page mismatch,unchanged
+2914527,2854992,1772078,True,fix_two,fix_two,none,correct,prior plan labelled 5B instead of 4B
+2817814,1488158,1470851,True,fix_two,fix_two,none,correct,accepted
+2799781,2444800,2005152,False,unclear,fix_two,none,screen abstained,unchanged
+2787914,1820417,1783157,True,fix_two,fix_two,none,correct,accepted
+2788825,2124434,2025688,True,fix_two,fix_two,none,correct,accepted
+2779956,2032346,1932600,True,fix_two,fix_two,support,correct,accepted
+2777386,2230993,2138846,True,fix_two,fix_two,none,correct,accepted
+2772049,1522934,1268205,True,fix_two,fix_two,support,correct,accepted
+2748768,2035617,1980243,True,fix_two,fix_two,none,correct,accepted
+2756430,2759276,2440306,True,unclear,fix_two,none,unit or description conflict,unchanged
+2749277,1892535,1873454,True,fix_two,fix_two,none,correct,accepted
+2549756,2492763,2097765,True,fix_two,fix_two,none,page mismatch,unchanged
+2538961,1655520,1359311,True,fix_two,fix_two,none,correct,accepted
+2414626,1845795,1545641,True,fix_two,fix_two,none,correct,accepted
+2372456,1739898,1717566,True,fix_two,fix_two,none,correct,accepted
+2362812,2057592,1525842,True,fix_one,fix_one,none,correct,accepted
+2312267,1968406,1436699,True,fix_two,fix_two,none,correct,later ad explicitly says one bath
+2295299,1926987,1877085,True,fix_two,fix_two,support,correct,accepted
+2267675,2053511,1691832,False,keep,unclear,none,screen abstained,unchanged
+2255299,1951717,1903346,True,fix_two,fix_two,none,correct,later ads code 1.5 and one contradicts itself
+2215182,1665603,1337607,True,fix_two,fix_two,none,correct,accepted
+2208888,2173909,1726233,True,fix_two,fix_two,none,correct,accepted
+2104326,1425114,1398531,True,fix_two,fix_two,support,correct,accepted
+2149616,2133456,1823438,True,fix_two,fix_two,none,page mismatch,unchanged
+2110104,1692207,1684578,True,fix_two,fix_two,none,correct,accepted
+2075620,1368792,1315063,True,fix_two,fix_two,none,correct,accepted
+2015667,1714223,1558808,False,fix_two,fix_two,none,screen abstained,unchanged
+1803443,1272865,1214629,True,fix_two,fix_two,none,correct,accepted
+1707415,1686317,1355449,True,fix_two,fix_two,none,page mismatch,unchanged
+1669783,1406753,1377779,True,fix_two,fix_two,none,correct,eight later records code one bath
+1271654,1266225,1246505,True,fix_two,fix_two,none,correct,accepted
