@@ -60,7 +60,12 @@ def bath_text(description: str | None) -> str:
         counts.add({"one": "1", "two": "2"}.get(token, token))
     if not counts:
         return "unstated"
-    if counts == {"1"} and re.search(r"\bsecond[ -]+(?:full[ -]+)?bath", text):
+    if counts == {"1"} and (
+        re.search(r"\bsecond[ -]+(?:full[ -]+)?bath", text)
+        or (
+            "upstairs" in text and "downstairs" in text and len(COUNT.findall(text)) > 1
+        )
+    ):
         return "ambiguous"
     if counts == {"1"} or counts == {"2"}:
         return counts.pop()

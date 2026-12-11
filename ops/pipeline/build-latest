@@ -25,7 +25,8 @@
 #    new reason to wait, then the locks the build took and the memory available at its start.
 # 4. It runs ops/pipeline/build.py in the service's own cgroup, where the unit caps memory and
 #    turns swap off. The build writes its rows file, ads file and catalog line to
-#    /data1/apartments/pipeline/datasets. Then the script lets go of its locks.
+#    /data1/apartments/pipeline/datasets. Run the read-only bathroom review in the same
+#    memory allowance before dropping the locks. Review failure leaves the build intact.
 # 5. When the manifest changed while the build ran, it goes back to step 1.
 #
 # When the build fails, the script exits with the build's status and the service shows as failed.
@@ -143,6 +144,14 @@ while :; do
   fi
   echo "$(date -Is) building from $(git -C "$CODE" rev-parse --short HEAD)"
   "$UV_PROJECT_ENVIRONMENT/bin/python" "$CODE/ops/pipeline/build.py" || exit $?
+  # Use the same frozen frontier environment as Deals. A missing environment
+  # or an incomplete queue must never invalidate a successful pipeline build.
+  queue="/data1/apartments/pipeline/bath-review/$(date -u +%Y%m%dT%H%M%SZ)"
+  if ! PYTHONPATH="$CODE/frontier/src" OPENBLAS_NUM_THREADS=1 \
+    /data1/apartments/venvs/serve-frontier/bin/python -m rentfrontier.bath_screen \
+      --catalog /data1/apartments/pipeline/datasets "$queue"; then
+    echo "$(date -Is) bathroom review failed at $queue, keeping the completed build" >&2
+  fi
   drop_locks
   echo "$inputs" >"$STATE/last-build"
 

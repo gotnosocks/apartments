@@ -20,6 +20,7 @@ from rentfrontier.b0data import sha256
         ("Large 2BR/2BA. There are 2 full baths.", "2"),
         ("1/2 block to the train. Two baths, the second bath en suite.", "2"),
         ("One bath on this level, second bath downstairs", "ambiguous"),
+        ("3 Bed 1 bath upstairs, kitchen and 1 bath downstairs", "ambiguous"),
         ("One and two-bedroom units, with 2 baths", "ambiguous"),
         ("One bedroom with shower and tub", "unstated"),
         (None, "unstated"),

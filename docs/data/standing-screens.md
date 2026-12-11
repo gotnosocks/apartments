@@ -57,9 +57,14 @@ version number against the latest merges first.
 
 ## Bathroom history for current pipeline builds
 
-After each clean build, run the following check in the frontier environment. Give each
-run a fresh output directory. The check reads the newest complete clean catalog entry
-and verifies its file hashes. It writes only to the directory you name.
+`ops/pipeline/build-latest` runs the review after a successful build, while it still
+holds the build locks. Find queues under `/data1/apartments/pipeline/bath-review/`
+by UTC timestamp. A failed review logs a warning and leaves the build usable. Ignore
+directories without a complete manifest and a matching queue hash.
+
+To replay it manually, run the following in the frontier environment with a fresh
+output directory. The check reads the newest complete clean catalog entry and
+verifies its file hashes. It writes only to the directory you name.
 
 ```sh
 python -m rentfrontier.bath_screen --catalog /data1/apartments/pipeline/datasets OUT
