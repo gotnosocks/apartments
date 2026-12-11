@@ -24,7 +24,11 @@ def merge():
     for k in ids:
         r = labels[k]
         assert r["reason"].strip() and r["traits"].strip()
-        rows.append(dict(listing_id=k, group=key[k], traits=r["traits"]))
+        traits = r["traits"].split("|")
+        # The reader explicitly withdrew confidence in the photo-only staging inference.
+        if k == "4401215" and "virtual_staging" in traits:
+            traits.remove("virtual_staging")
+        rows.append(dict(listing_id=k, group=key[k], traits="|".join(traits)))
     print(
         "Stored images",
         sum(len(r["stored_images"]) for r in records),
@@ -40,7 +44,10 @@ def wilson(n, total):
     p = n / total
     half = z * math.sqrt(p * (1 - p) / total + z * z / (4 * total * total))
     center = p + z * z / (2 * total)
-    return [round(100 * (center + d * half) / (1 + z * z / total), 1) for d in (-1, 1)]
+    return [
+        round(max(0, 100 * (center + d * half) / (1 + z * z / total)), 1)
+        for d in (-1, 1)
+    ]
 
 
 def report(path):

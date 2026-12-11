@@ -307,3 +307,41 @@ between the reserved buildings, discovery buildings, open and closed ads,
 periods and boroughs. The 291 targeted tests cover archive ranks, history
 ties, snapshot integrity, the new builder, existing text and bath checks,
 weekly and daily Deals, site filtering and refresh.
+
+### Blind read after convergence
+
+Use the [miss sampler](bath-history-2026-12-11/misses.py) with seed 20261211
+on the new run. Reserve half the held-out buildings for a separate check.
+From the read half, omit open listings, marked lease concessions, shared,
+short-term and income-restricted offers and existing room-count conflicts.
+Draw 20 low misses, 20 central controls and 20 high misses in distinct
+buildings. One Claude Haiku reader read the [60 masked ads](archive-outliers-2026-12-11/misses.csv)
+and all 12 stored images for two listings. We dropped an unverified staging
+inference for 4401215. Recount with `miss_read.py`.
+
+* Loft layouts appeared in 5/20 low, 0/20 middle and 4/20 high. The separate
+  Wilson 95% intervals are 11–47%, 0–16% and 8–42%.
+* Renovation claims appeared in 11, 5 and 10 respectively, with intervals
+  of 34–74%, 11–47% and 30–70%. Large rooms split 10, 5 and 7. In-unit
+  laundry split 5, 5 and 5. Several traits recur in both tails.
+
+The [unread-building check](archive-outliers-2026-12-11/followup.py)
+used 95,928 other eligible ads in 26,861 buildings. It coded the latest
+text independently of price. For each phrase test, predict log residuals
+with two group means in five folds by building and compare with a training
+mean. Repeat for absolute residuals. These are exploratory comparisons
+against 199 ad-level shuffles, with no adjustment for trying several terms.
+The shuffles do not preserve within-building correlation. This is a check
+on a follow-up hypothesis, separate from the main model experiment.
+
+| Phrase | Ads | Signed residual R² | Shuffle 95th | Absolute residual R² | Shuffle 95th |
+|---|---:|---:|---:|---:|---:|
+| Loft without the existing loft code | 3,517 | .000271 | .000021 | .002159 | .000012 |
+| Renovated, renovation or remodeled | 30,737 | .000715 | .000020 | −.000022 | .000019 |
+
+Only 48 of 1,165 low misses and 37 of 848 high misses carried the new loft
+signal, versus 1,736 of 49,816 controls. The small read exaggerated its
+concentration. The larger screen suggests checking uncertainty in unusual
+lofts before adding a price adjustment. No further paid fits or production
+changes followed. An additional 92 tests passed in the frontier environment
+for text flags, bedroom design, scoring, rescoring and market inputs.
