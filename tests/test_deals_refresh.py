@@ -209,6 +209,15 @@ def test_datasets_default_chain_matches_master_and_skips_on_rerun(tmp_path):
         "ops/market-dataset",
         "rentfrontier.b0bedtext",
     ]
+    assert calls[1]["args"] == [
+        str(base),
+        "--state",
+        str(data / "pipeline/state/pipeline.duckdb"),
+        "--catalog",
+        str(data / "pipeline/datasets"),
+        "--rows",
+        str(data / f"pipeline/datasets/rows-{h}.parquet"),
+    ]
     assert calls[2]["args"] == ["--allow-thin-last", str(base), f"{base}-dense"]
     assert calls[4]["args"] == [
         h,
@@ -730,3 +739,85 @@ if args[2] == "texts":
     ]
     assert len(deals) == 1
     assert ("--backtest" in deals[0]["args"]) is wants_backtest
+
+
+@pytest.mark.parametrize("reuse", [False, True])
+def test_mbq_candidate_only_builds_for_explicit_bedtext(tmp_path, reuse):
+    _, data, _, run, calls = _setup_sandbox(tmp_path)
+    key = "deadbeef12345678"
+    assert run(["mbq-candidate"]).returncode != 0
+    assert run(["mbq-candidate", "../invalid"]).returncode != 0
+    assert run(["mbq-candidate", key]).returncode != 0
+    assert calls() == []
+    src = data / "frontier" / "datasets" / f"b0-{key}-alldata-dense-nyc-market-bedtext"
+    src.mkdir()
+    (src / "rows.parquet").write_bytes(b"test")
+    if reuse:
+        Path(f"{src}-textflags").mkdir()
+    result = run(["mbq-candidate", key])
+    assert result.returncode == 0, result.stderr
+    logs = calls()
+    assert [c["cmd"] for c in logs] == (
+        [] if reuse else ["rentfrontier.b0textflags"]
+    ) + ["rentfrontier.b0mbq", "rentfrontier.b0fractional"]
+    mbq = f"{src}-textflags-mbq"
+    assert logs[-2]["args"] == [
+        f"{src}-textflags",
+        mbq,
+        "--bedtext",
+        str(src),
+        "--pipeline-rows",
+        str(data / "pipeline" / "datasets" / f"rows-{key}.parquet"),
+    ]
+    assert logs[-1]["args"] == [mbq, f"{mbq}-fractional"]
+    assert run(["mbq-candidate", key]).returncode != 0
+    assert calls() == logs
+
+
+@pytest.mark.parametrize("step", ["amenities", "units", "age"])
+def test_market_snapshot_can_run_independently(tmp_path, step):
+    """A partial build can resume after codes or attrs without rerunning either."""
+    build = "deadbeef12345678"
+    repo, data, _, _, _ = _setup_sandbox(tmp_path, build)
+    (repo / "frontier").mkdir()
+    script = repo / "ops" / "market-dataset"
+    source = (ROOT / "ops" / "market-dataset").read_text()
+    _write_exec(
+        script,
+        source.replace(
+            "/data1/apartments/venvs/sim-recovery/bin/python", sys.executable
+        ),
+    )
+    pipeline = data / "pipeline" / "datasets"
+    files = {
+        "rows": f"rows-{build}.parquet",
+        "ads_file": "ads.parquet",
+        "records": "records.parquet",
+    }
+    for path in files.values():
+        (pipeline / path).touch()
+    (pipeline / "catalog.ndjson").write_text(
+        json.dumps({k: {"path": v} for k, v in files.items()}) + "\n"
+    )
+    src = data / "frontier" / "datasets" / f"b0-{build}-alldata-dense-nyc"
+    src.mkdir()
+    (src / "rows.parquet").touch()
+    bin_dir = tmp_path / "bin"
+    _write_exec(bin_dir / "free", "#!/bin/sh\necho 'Mem: 16 0 0 0 0 16'\n")
+    _write_exec(bin_dir / "systemd-run", '#!/bin/sh\necho "invoked"\nexit 23\n')
+    result = subprocess.run(
+        [script, build, step],
+        capture_output=True,
+        text=True,
+        env={
+            **os.environ,
+            "PATH": f"{bin_dir}:{os.environ['PATH']}",
+            "APARTMENTS_ROOT": str(data),
+            "REGISTRY": str(pipeline / "ads.parquet"),
+        },
+    )
+    assert result.returncode == 23, result
+    assert [line for line in result.stdout.splitlines() if line.startswith("==")] == [
+        f"== {step}"
+    ]
+    assert result.stdout.count("invoked") == 1

@@ -43,6 +43,7 @@ Supported variant tokens (all strictly leak-free):
 - `floor1_mean`: adds explicit `unit:floor_1` mean col (restores discrete ground-floor penalty erased by `floor_poly`).
 - `u1_size_scale`: adds continuous `u1:log_size_gt1k = max(0, log(sqft / 1000))` noise scale factor.
 - `attr_changes`: adds strictly causal count of changed binary ad/unit attributes since prior training ad (`1`, `2`, `3+`).
+- `heat_text`: adds one mean column for a heat-included claim from `b0heat`.
 - `mark_sparse_photos`: adds noise scale mark for ads with `<= 1` photo (`ad:log1p_photos <= log(2)`).
 - `mark_townhouse`: adds MapPLUTO `bld:small_lot_le4` (`unitsres in 1..4`) mean col + `mark:small_lot_le4` scale mark.
 - `bld_bimonthly`, `bld_monthly`: refine building AR(1) step resolution from 4/yr to 6/yr or 12/yr.
@@ -175,6 +176,7 @@ ALL_TOKENS = (
     "em_laplace",
     "em_warm",
     "textflags_v2",
+    "heat_text",
     # Track B1/B2 (2026-11-24): A1 audit discoveries & finer building AR(1) paths
     "mark_changed_bed",
     "mark_floor_unk",
@@ -1798,6 +1800,14 @@ def design(
         d = st_surface_paths(d, train)
     if "bed_spatial" in tok:
         d = bed_spatial_paths(d, train)
+    if "heat_text" in tok:
+        # Keep this out of unit averages, change counts and ad_core pruning.
+        flag = frame.get("ad_includes_heat")
+        if flag is None or not pd.api.types.is_bool_dtype(flag) or flag.isna().any():
+            raise ValueError("heat_text requires complete booleans from b0heat")
+        if not flag.to_numpy(bool)[train].any():
+            raise ValueError("heat_text has no training evidence")
+        d = append(d, ["ad:includes_heat"], flag.to_numpy(d.x.dtype)[:, None])
     return d
 
 

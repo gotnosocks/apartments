@@ -1,0 +1,5 @@
+arm,fold,candidates,buildings,training,closed,active,with_prior
+building,0,4126,652,3723,399,4,399
+building,1,7859,697,7137,713,9,712
+unset,0,2540,1041,2347,191,2,191
+unset,1,2966,1017,2690,275,1,274

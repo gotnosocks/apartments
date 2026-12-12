@@ -1,0 +1,5 @@
+Read the complete masked description. Does the ad explicitly claim the indicated free rent for this apartment on a 12-month lease, with net effective rent or net price language? One year is 12 months. Four weeks counts as one month. Require evidence of the amount, the lease length and the net rent language. A net claim can coexist with disclosure of a gross amount. The ad need not prove what a website's price field actually shows.
+
+Mark yes for one definite offer satisfying all three, no for another term, amount or absent element, and unclear when contradictory, tied to select units, a deadline, qualification or otherwise ambiguous. A free gym, fee waiver or security deposit is not free rent. Ignore application instructions unrelated to the offer and generic new-tenant language. Use specific evidence, without dollar figures. No lookups.
+
+Write CSV with header id,verdict,reason in input order. Reason length 5 to 18 words. The id is anonymous, months is the candidate count and text is the masked description.

@@ -1,0 +1,109 @@
+{
+  "after": {
+    "ads_file": {
+      "path": "ads-890e28b70fe742ba.parquet",
+      "rows": 3223561,
+      "sha256": "890e28b70fe742baaf95747ca1fe70533c14dcfcf162a26764739b5594775c77"
+    },
+    "built": "2026-12-11T10:53:18+00:00",
+    "code": {
+      "clean": true,
+      "commit": "d43f2a3b7b9e434a6cc408b2ed6066627dc555ce"
+    },
+    "label_rule": "unit-labels-v17",
+    "rows": {
+      "path": "rows-909cb2223723d2e6.parquet",
+      "rows": 2867342,
+      "sha256": "909cb2223723d2e6d1d84b4f6cde0cffe32bf89452c53cbc19d05dc314a19ca2"
+    },
+    "stale_days": 7
+  },
+  "before": {
+    "ads_file": {
+      "path": "ads-096b2a43d57b2fac.parquet",
+      "rows": 3220834,
+      "sha256": "096b2a43d57b2facd81f9ec601f9e7f632617d487959086f8f0db73a608badb7"
+    },
+    "built": "2026-12-06T12:15:53+00:00",
+    "code": {
+      "clean": true,
+      "commit": "be5b89e2393f8d1042007a79e13335c75e3a4e85"
+    },
+    "label_rule": "unit-labels-v17",
+    "rows": {
+      "path": "rows-46c28a792e87f72e.parquet",
+      "rows": 2864854,
+      "sha256": "46c28a792e87f72e0151e12442e9865b044f4feec31b97a43e27a8197c668d82"
+    },
+    "stale_days": 7
+  },
+  "changed_fields": {
+    "+row": 2549,
+    "-row": 61,
+    "doorman_type": 9,
+    "elevator": 4,
+    "full_baths": 13,
+    "half_baths": 4,
+    "hvac_type": 6,
+    "label_unit": 46,
+    "latest_ask": 1731,
+    "latest_gross": 1480,
+    "laundry_type": 18,
+    "lease_term": 315,
+    "months_free": 361,
+    "pet_policy": 13,
+    "relist_unit": 344,
+    "split_unit": 46,
+    "square_feet": 11,
+    "view_exposures": 7,
+    "window_exposures": 6
+  },
+  "changes": {
+    "new_ad": {
+      "ads": 2538,
+      "fields": {
+        "+row": 2538
+      }
+    },
+    "new_response": {
+      "ads": 1870,
+      "fields": {
+        "+row": 10,
+        "-row": 53,
+        "doorman_type": 9,
+        "elevator": 4,
+        "full_baths": 13,
+        "half_baths": 4,
+        "hvac_type": 6,
+        "label_unit": 3,
+        "latest_ask": 1731,
+        "latest_gross": 1480,
+        "laundry_type": 18,
+        "lease_term": 315,
+        "months_free": 361,
+        "pet_policy": 13,
+        "relist_unit": 20,
+        "split_unit": 3,
+        "square_feet": 11,
+        "view_exposures": 7,
+        "window_exposures": 6
+      }
+    },
+    "same_response": {
+      "ads": 376,
+      "fields": {
+        "+row": 1,
+        "-row": 8,
+        "label_unit": 43,
+        "relist_unit": 324,
+        "split_unit": 43
+      }
+    }
+  },
+  "common_rows": 2864793,
+  "history_pairs_on_common_rows": {
+    "gained": 1,
+    "lost": 3,
+    "retained": 2970694
+  }
+}

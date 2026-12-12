@@ -416,6 +416,143 @@ def test_an_unseen_apartment_is_counted_and_not_scored(tmp_path):
     assert meta["ads"] == 2
 
 
+def _split_build(*, raw="u3", piece="new-piece"):
+    """Add unit c's previous ad to the pipeline, as in a full split-unit build."""
+    build = world.catalog.parent
+    path = build / "rows.parquet"
+    rows = pd.read_parquet(path).query("listing_id != '4'")
+    rows["split_unit"] = rows.unit_id
+    rows.loc[rows.listing_id == "5", "split_unit"] = piece
+    previous = rows[rows.listing_id == "5"].assign(
+        listing_id="4",
+        split_unit="new-piece",
+        price_at=pd.Timestamp("2026-11-15", tz="UTC"),
+    )
+    rows.loc[rows.listing_id == "5", "unit_id"] = raw
+    pd.concat([rows, previous], ignore_index=True).to_parquet(path, index=False)
+    _write_catalog(build, path, build / "ads.parquet", build / "records.parquet")
+
+
+def test_a_split_unit_uses_the_fits_piece_even_after_a_rename(tmp_path):
+    site = world(tmp_path)
+    _split_build(raw="raw-page")
+    meta = _publish(site)
+    assert meta["daily_refresh"]["new_unit_ads"] == 1
+    deals = pd.read_parquet(site / "deals" / "deals.parquet").set_index("listing_id")
+    assert deals.loc["5", "prev_ask"] == 3200
+
+
+def test_raw_page_cannot_match_another_piece_or_reuse_the_cache(tmp_path):
+    site = world(tmp_path)
+    _split_build()
+    first = _publish(site)
+    _split_build(piece="other-piece")
+    # A rows-only rebuild can change the split while the ads hash stays fixed.
+    second = _publish(site)
+    assert first["daily_refresh"]["ads_sha256"] == second["daily_refresh"]["ads_sha256"]
+    assert second["daily_refresh"]["new_unit_ads"] == 0
+    assert second["daily_refresh"]["unscored_new_units"] == 2
+
+
+def test_bridge_rejects_both_sides_of_a_merge_or_split_even_for_identical_ids():
+    fitted = pd.DataFrame(
+        {
+            "listing_id": list("1234567"),
+            "building": ["a"] * 6 + ["b"],
+            "unit_id": ["x", "x", "y", "z", "w", "w", "x"],
+        }
+    )
+    current = fitted.assign(unit_id=["x", "x~1", "y", "y", "v", "v", "x"])
+    unseen = current.iloc[[0, 2, 4, 6]].reset_index(drop=True)
+    found = drift_deals_daily._fit_units(unseen, current, fitted)
+    assert found.isna().tolist() == [True, True, False, False]
+    assert found.iloc[2:].tolist() == ["w", "x"]
+
+
+@pytest.mark.parametrize("field", ["bedrooms", "full_baths", "half_baths"])
+def test_new_ad_with_a_changed_layout_cannot_take_the_previous_score(tmp_path, field):
+    site = world(tmp_path)
+    path = site / "today" / "today.parquet"
+    today = pd.read_parquet(path).assign(half_baths=0)
+    today[field] += 1
+    today.to_parquet(path, index=False)
+    meta = _publish(site)
+    assert meta["daily_refresh"]["new_unit_ads"] == 0
+
+
+def test_duplicate_predictions_cannot_be_resolved_by_row_order(tmp_path):
+    site = world(tmp_path)
+    path = site / "today" / "today.parquet"
+    today = pd.read_parquet(path)
+    pd.concat([today, today.assign(median=5000)], ignore_index=True).to_parquet(
+        path, index=False
+    )
+    assert _publish(site)["daily_refresh"]["new_unit_ads"] == 0
+
+
+def test_reopening_a_training_listing_never_uses_its_own_prediction(tmp_path):
+    site = world(tmp_path)
+    for name in ["rows", "ads"]:
+        path = world.catalog.parent / f"{name}.parquet"
+        data = pd.read_parquet(path)
+        data.loc[data.listing_id == "5", "listing_id"] = "4"
+        data.to_parquet(path, index=False)
+    meta = _publish(site)
+    assert meta["daily_refresh"]["new_unit_ads"] == 0
+    assert meta["daily_refresh"]["unscored_new_units"] == 2
+    assert meta["daily_refresh"]["unscored_returning_ads"] == 1
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [("unit_id", "other"), ("bedrooms", 2), ("full_baths", None), ("half_baths", 1)],
+)
+def test_continuing_ad_must_still_describe_the_fitted_layout(tmp_path, field, value):
+    site = world(tmp_path)
+    path = world.catalog.parent / "rows.parquet"
+    rows = pd.read_parquet(path)
+    rows.loc[rows.listing_id == "1", field] = value
+    rows.to_parquet(path, index=False)
+    meta = _publish(site)["daily_refresh"]
+    assert meta["unscored_changed_ads"] == 1
+    assert meta["continued_ads"] == 0
+    assert meta["dropped_ads"] == 1
+    assert meta["new_unit_ads"] == 1
+
+
+def test_new_ads_get_history_cautions_across_pieces_and_raised_buildings(tmp_path):
+    site = world(tmp_path)
+    # A training ad of another piece had two fewer bedrooms. Its ask also
+    # rose enough to mark the building. No old caution exists on the new ad.
+    path = tmp_path / "datasets" / "base" / "rows.parquet"
+    fit = pd.read_parquet(path)
+    fit.loc[0, ["building", "unit_id", "bedrooms"]] = ["c", "u3~1", 0.0]
+    fit.loc[0, "price_at"] = pd.Timestamp("2026-11-22", tz="UTC")
+    fit.loc[4, "bedrooms"] = 2.0
+    fit.to_parquet(path, index=False)
+    run = tmp_path / "runs" / BASE / "result.json"
+    result = json.loads(run.read_text())
+    result["dataset_observations_sha256"] = sha256(path)
+    run.write_text(json.dumps(result))
+    manifest = path.parent / "manifest.json"
+    manifest.write_text(
+        json.dumps({**json.loads(manifest.read_text()), "rows_sha256": sha256(path)})
+    )
+    build = world.catalog.parent
+    for name in ["rows", "ads"]:
+        path = build / f"{name}.parquet"
+        data = pd.read_parquet(path)
+        earlier = data[data.listing_id == "5"].assign(listing_id="0", unit_id="u3~1")
+        if name == "ads":
+            earlier = earlier.assign(
+                status="RENTED", first_ask=2100.0, first_day=date(2026, 11, 20)
+            )
+        pd.concat([data, earlier], ignore_index=True).to_parquet(path, index=False)
+    _publish(site)
+    deals = pd.read_parquet(site / "deals" / "deals.parquet").set_index("listing_id")
+    assert {"beds", "rooms_up", "raised"} <= set(deals.loc["5", "cautions"])
+
+
 def test_an_ad_outside_the_base_boroughs_is_left_out(tmp_path):
     site = world(tmp_path)
     meta = _publish(site)

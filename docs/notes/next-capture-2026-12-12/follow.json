@@ -1,0 +1,124 @@
+{
+  "changes": [
+    {
+      "ads": 4,
+      "decreased": 0,
+      "increased": 0,
+      "later_status": "DELISTED"
+    },
+    {
+      "ads": 1,
+      "decreased": 0,
+      "increased": 0,
+      "later_status": "RENTED"
+    }
+  ],
+  "follow": {
+    "earlier_ads": "096b2a43d57b2facd81f9ec601f9e7f632617d487959086f8f0db73a608badb7",
+    "earlier_rows": "9b3008c6dffafe3005a3e76f207628bf285b31c5b651a85bf0cdf1a47bd1c32b",
+    "later_ads": "06d8226c85ba9323d7d2cb7df29901f12bcb5e127c5b61e794a1bc22c1874a39",
+    "later_rows": "3c8abc693c0ea75a415c86fe8110253f25a285a46a6367ec2d40beae9a3cc39e",
+    "open": 10511,
+    "outcomes_sha256": "f4b9455edd3e59c1b985ccdeb8c2788df3ea8ae50a0a3615048f3fad9e626080",
+    "reasons": {
+      "intermediate_exit": 15,
+      "invalid_history": 94,
+      "later_ineligible": 13,
+      "layout_changed_or_unknown": 12,
+      "multiple_open_ads": 10,
+      "observed": 1726,
+      "outside_capture_window": 30,
+      "paused": 1275,
+      "reopened": 142,
+      "still_open": 6659,
+      "unconfirmed_exit": 74,
+      "unresolved": 461
+    },
+    "records": "1b8bab22e813c4a6b16e6ffeb05db61d7d06556adcfe6d812594fb58fddbb695",
+    "scoring_day": "2026-12-05",
+    "through": "2026-12-12"
+  },
+  "new_snapshot": "e6deb79ae55ebdd2eab811a3d378678d1d2dc959401fd9d20938ed1518f320ba",
+  "overnight": {
+    "earlier_ads": "890e28b70fe742baaf95747ca1fe70533c14dcfcf162a26764739b5594775c77",
+    "earlier_rows": "60df9afb5738dec746b26f8abb5fd8dbfb7b8ccdb0869a647b70574f07fc2e6f",
+    "later_ads": "06d8226c85ba9323d7d2cb7df29901f12bcb5e127c5b61e794a1bc22c1874a39",
+    "later_rows": "3c8abc693c0ea75a415c86fe8110253f25a285a46a6367ec2d40beae9a3cc39e",
+    "open": 10327,
+    "outcomes_sha256": "cc0a19aae0a99fbd21d682a47d334468537bca447d6370c6689a720d5a4ab49b",
+    "reasons": {
+      "layout_changed_or_unknown": 1,
+      "multiple_open_ads": 1,
+      "observed": 5,
+      "outside_capture_window": 32,
+      "paused": 1330,
+      "reopened": 4,
+      "still_open": 8547,
+      "unconfirmed_exit": 306,
+      "unresolved": 101
+    },
+    "records": "1b8bab22e813c4a6b16e6ffeb05db61d7d06556adcfe6d812594fb58fddbb695",
+    "scoring_day": "2026-12-11",
+    "through": "2026-12-12"
+  },
+  "prior": {
+    "earlier_ads": "096b2a43d57b2facd81f9ec601f9e7f632617d487959086f8f0db73a608badb7",
+    "earlier_rows": "9b3008c6dffafe3005a3e76f207628bf285b31c5b651a85bf0cdf1a47bd1c32b",
+    "later_ads": "890e28b70fe742baaf95747ca1fe70533c14dcfcf162a26764739b5594775c77",
+    "later_rows": "60df9afb5738dec746b26f8abb5fd8dbfb7b8ccdb0869a647b70574f07fc2e6f",
+    "open": 10511,
+    "outcomes_sha256": "3a653cbe5e87e577447063d9056bdd0682da12f812c1d1749b4ca4a674394988",
+    "reasons": {
+      "intermediate_exit": 12,
+      "invalid_history": 84,
+      "later_ineligible": 9,
+      "layout_changed_or_unknown": 10,
+      "multiple_open_ads": 10,
+      "observed": 1467,
+      "outside_capture_window": 30,
+      "paused": 1275,
+      "reopened": 121,
+      "still_open": 6952,
+      "unconfirmed_exit": 74,
+      "unresolved": 467
+    },
+    "records": "8a255525ad4ad39923c4465ba92fddcb782d0ba1d973d19eb5acb4a426ebf749",
+    "scoring_day": "2026-12-05",
+    "through": "2026-12-11"
+  },
+  "registry": "9d661fbaff21a693299ea0ac8ea241878dca6b54c75ca2195d970570e574f71a",
+  "updates": [
+    {
+      "ads": 8780,
+      "after_observed": false,
+      "before_observed": false,
+      "changed_ask": 0,
+      "changed_exit": 0,
+      "new_answer": 8187
+    },
+    {
+      "ads": 264,
+      "after_observed": true,
+      "before_observed": false,
+      "changed_ask": 0,
+      "changed_exit": 0,
+      "new_answer": 264
+    },
+    {
+      "ads": 5,
+      "after_observed": false,
+      "before_observed": true,
+      "changed_ask": 0,
+      "changed_exit": 0,
+      "new_answer": 5
+    },
+    {
+      "ads": 1462,
+      "after_observed": true,
+      "before_observed": true,
+      "changed_ask": 0,
+      "changed_exit": 0,
+      "new_answer": 0
+    }
+  ]
+}

@@ -342,7 +342,7 @@ def latest_reads(path: Path, ids: set[str]) -> dict[str, tuple]:
 def _latest_reads_uncached(path: Path, ids: set[str]) -> dict[str, tuple]:
     """`latest_reads` without the record cache, reading the record texts it keeps."""
     seen: dict[str, tuple] = {}
-    file = pq.ParquetFile(path)
+    file = pq.ParquetFile(path, pre_buffer=False)
     names = set(file.schema_arrow.names)
     times = [c for c in ("collected_at", "last_collected_at") if c in names]
     for group in range(file.num_row_groups):

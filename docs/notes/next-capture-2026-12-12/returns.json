@@ -1,0 +1,98 @@
+{
+  "losses": [
+    {
+      "ads": 1,
+      "exclusion_reasons": [],
+      "fate": "superseded_in_unit_month",
+      "identity_reasons": [],
+      "in_rows": false,
+      "label_fate": null
+    },
+    {
+      "ads": 1,
+      "exclusion_reasons": [],
+      "fate": null,
+      "identity_reasons": [
+        "unresolved_or_conflicting_identity",
+        "unresolved_or_conflicting_canonical_url"
+      ],
+      "in_rows": false,
+      "label_fate": null
+    }
+  ],
+  "sha256": "97cab6edce27e441b6162fce37bea8cadb6a06520f680416802a3c47e1f44eea",
+  "summary": [
+    {
+      "ads": 25,
+      "in_rows": 23,
+      "latest_status": "ACTIVE",
+      "market": 20,
+      "multiple_spans": false,
+      "open_ads": 20
+    },
+    {
+      "ads": 222,
+      "in_rows": 186,
+      "latest_status": "ACTIVE",
+      "market": 148,
+      "multiple_spans": true,
+      "open_ads": 148
+    },
+    {
+      "ads": 15,
+      "in_rows": 15,
+      "latest_status": "DELISTED",
+      "market": 15,
+      "multiple_spans": true,
+      "open_ads": 0
+    },
+    {
+      "ads": 2,
+      "in_rows": 2,
+      "latest_status": "IN_CONTRACT",
+      "market": 2,
+      "multiple_spans": true,
+      "open_ads": 0
+    },
+    {
+      "ads": 14,
+      "in_rows": 13,
+      "latest_status": "NO_LONGER_AVAILABLE",
+      "market": 8,
+      "multiple_spans": false,
+      "open_ads": 0
+    },
+    {
+      "ads": 53,
+      "in_rows": 50,
+      "latest_status": "NO_LONGER_AVAILABLE",
+      "market": 41,
+      "multiple_spans": true,
+      "open_ads": 0
+    },
+    {
+      "ads": 5,
+      "in_rows": 4,
+      "latest_status": "RENTED",
+      "market": 4,
+      "multiple_spans": false,
+      "open_ads": 0
+    },
+    {
+      "ads": 35,
+      "in_rows": 15,
+      "latest_status": "RENTED",
+      "market": 15,
+      "multiple_spans": true,
+      "open_ads": 0
+    },
+    {
+      "ads": 4,
+      "in_rows": 4,
+      "latest_status": "TEMPORARILY_OFF_MARKET",
+      "market": 4,
+      "multiple_spans": true,
+      "open_ads": 4
+    }
+  ]
+}

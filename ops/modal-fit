@@ -22,7 +22,7 @@ unit=modal-fit-$(date +%Y%m%d-%H%M%S)-$$
 mkdir -p "$state/logs"
 log=$state/logs/$unit.log
 env_args=()
-for v in FRONTIER_OUTPUT_ROOT FRONTIER_DATASET MODAL_FIT_REPO MODAL_FIT_STATE; do
+for v in FRONTIER_OUTPUT_ROOT FRONTIER_DATASET MODAL_FIT_REPO MODAL_FIT_STATE MODAL_LEAN_TIMEOUT_SECONDS; do
   [ -n "${!v:-}" ] && env_args+=(--setenv="$v=${!v}")
 done
 systemd-run --user --quiet --unit="$unit" -p MemoryMax=2G -p StandardOutput="append:$log" \

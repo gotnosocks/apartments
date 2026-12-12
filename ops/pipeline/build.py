@@ -242,6 +242,17 @@ def build(
     export: Path, state: Path, out: Path, project: Path = PROJECT, force: bool = False
 ) -> dict:
     """Run the six steps and return the catalog line, or raise SystemExit on a failed plan."""
+    sensitivity = (
+        os.getenv("PIPELINE_WITHHOLD_STALE_CONCESSIONS") == "1"
+        or os.getenv("PIPELINE_OUTDOOR_FURNITURE") == "1"
+    )
+    if sensitivity and (
+        state.resolve() == DEFAULT_STATE.resolve()
+        or out.resolve() == DEFAULT_OUT.resolve()
+    ):
+        raise SystemExit(
+            "a sensitivity build requires separate --state and --out paths"
+        )
     os.environ["PIPELINE_EXPORT"] = str(export)
     os.environ["PIPELINE_STATE"] = str(state)
 
@@ -354,6 +365,10 @@ def build(
         "SELECT status, change, count(*) FROM ledger.unit_status GROUP BY ALL ORDER BY ALL"
     ):
         units.setdefault(status, {})[change] = count
+    # Before unit-month suppression. This is a review count, never a target correction.
+    (late_terms,) = ctx.engine_adapter.fetchone(
+        "SELECT count(*) FROM analysis.concessions WHERE stale_price_only"
+    )
     steps["count"] = time.time() - mark
 
     mark = time.time()
@@ -382,6 +397,9 @@ def build(
         "writer": writer,
         "top_up": top_up,
         "stale_days": variables["stale_days"],
+        "outdoor_furniture": variables["outdoor_furniture"],
+        "withhold_stale_concessions": variables["withhold_stale_concessions"],
+        "stale_price_only_before_deduplication": late_terms,
         "label_rule": variables["label_rule"],
         "export": str(export),
         **{

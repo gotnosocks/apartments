@@ -914,6 +914,28 @@ def test_seg_slow_em_laplace_and_c2mo_j_all(screen_rows, monkeypatch):
     assert np.all(np.isfinite(out_p7["trace"]["phase_factor"]))
 
 
+def test_heat_text_only_changes_own_mean(screen_rows):
+    frame, held = screen_rows
+    variant = "layrng,size,marks,seg_add,floor_poly,ad_core"
+    before = ablate.design(frame, held=held, variant=variant)
+    marked = frame.assign(ad_includes_heat=np.arange(len(frame)) % 3 == 0)
+    same = ablate.design(marked, held=held, variant=variant)
+    after = ablate.design(marked, held=held, variant=variant + ",heat_text")
+    assert before.names == same.names
+    assert after.names == [*before.names, "ad:includes_heat"]
+    np.testing.assert_array_equal(before.x, same.x)
+    np.testing.assert_array_equal(before.x, after.x[:, :-1])
+    np.testing.assert_array_equal(marked.ad_includes_heat, after.x[:, -1])
+    with pytest.raises(ValueError, match="complete booleans"):
+        ablate.design(frame, held=held, variant=variant + ",heat_text")
+    with pytest.raises(ValueError, match="no training evidence"):
+        ablate.design(
+            frame.assign(ad_includes_heat=held),
+            held=held,
+            variant=variant + ",heat_text",
+        )
+
+
 def test_textflags_v2_swaps_income_and_shared_flags(screen_rows):
     """textflags_v2 swaps flag:income_restricted and flag:shared_space to *_v2 without adding columns."""
     sframe, sheld = screen_rows

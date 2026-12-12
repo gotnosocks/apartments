@@ -289,7 +289,7 @@ def latest_flags(path: Path, ids: set[str]) -> pd.DataFrame:
 def _latest_flags_uncached(path: Path, ids: set[str]) -> pd.DataFrame:
     """`latest_flags` without the record cache, reading the record texts it keeps."""
     seen: dict[str, tuple] = {}
-    file = pq.ParquetFile(path)
+    file = pq.ParquetFile(path, pre_buffer=False)
     names = set(file.schema_arrow.names)
     times = [c for c in ("collected_at", "last_collected_at") if c in names]
     for group in range(file.num_row_groups):

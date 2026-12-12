@@ -1,0 +1,17 @@
+{
+  "salt": "20261212-history-second-draw",
+  "source_split": "onefit",
+  "first_run": "drift-building-phase-unitkn-ablate-b0-onefit-bc41e4b1-mbq-frac-1211b",
+  "algorithm": "first n by salted MD5 of audit_id among disjoint latest closed repeats aged at least 365 days",
+  "eligible": 226091,
+  "closed": 216339,
+  "open": 9981,
+  "closed_sha256": "f856d56b1dd5fb8bc0ad44d75943b79192d6198831cd0439533d4522c53de9aa",
+  "original_closed_sha256": "776fdfc32a02e523a1cddbc938049b924103b7ab5e749f7a930ed6814088d724",
+  "open_sha256": "5bfa01caaa6d1eb93a95450452d2b0e31fe7d78d96e4d996609d139841f5481a",
+  "mask_sha256": "4becd74e35b4c2bf8a223c33deedc1e1c15dcf5dc13ae1681f9dc37f516bab4d",
+  "rows": [
+    "5ee963b2d65a57339b0d4ffa77ca9b9c900c5b4fc71ebe85d2ff1384333f8516",
+    "151be7038d4160f92c110c4017721fcd0f24f68fc09727ee1d842357176b1c49"
+  ]
+}

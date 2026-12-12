@@ -1,0 +1,193 @@
+{
+  "exclusions": [
+    {
+      "ads": 285,
+      "matched": 285,
+      "reason": "nonresidential",
+      "update_kind": "same_answer"
+    },
+    {
+      "ads": 40,
+      "matched": 40,
+      "reason": "shared_space",
+      "update_kind": "same_answer"
+    }
+  ],
+  "gaps": [
+    {
+      "active_label": 77,
+      "ads": 124,
+      "missing_again": 124,
+      "retained": 124,
+      "update_kind": "same_answer",
+      "was_active": 77
+    }
+  ],
+  "new": {
+    "ads": "06d8226c85ba9323d7d2cb7df29901f12bcb5e127c5b61e794a1bc22c1874a39",
+    "answers": "pipeline.sqlmesh__ads.ads__answers__3862661372",
+    "built": "2026-12-12T10:54:30+00:00",
+    "n": 3520309,
+    "rows": "e6deb79ae55ebdd2eab811a3d378678d1d2dc959401fd9d20938ed1518f320ba"
+  },
+  "offers": [
+    {
+      "close_dates": false,
+      "consecutive": false,
+      "eligible": 1,
+      "lost": 0,
+      "pairs": 50,
+      "prior_last": 0,
+      "status": "ACTIVE"
+    },
+    {
+      "close_dates": true,
+      "consecutive": true,
+      "eligible": 2101,
+      "lost": 1,
+      "pairs": 9532,
+      "prior_last": 1,
+      "status": "ACTIVE"
+    },
+    {
+      "close_dates": false,
+      "consecutive": false,
+      "eligible": 0,
+      "lost": 0,
+      "pairs": 15,
+      "prior_last": 0,
+      "status": "DELISTED"
+    },
+    {
+      "close_dates": true,
+      "consecutive": true,
+      "eligible": 15,
+      "lost": 4,
+      "pairs": 135,
+      "prior_last": 4,
+      "status": "DELISTED"
+    },
+    {
+      "close_dates": false,
+      "consecutive": false,
+      "eligible": 114,
+      "lost": 17,
+      "pairs": 999,
+      "prior_last": 0,
+      "status": "IN_CONTRACT"
+    },
+    {
+      "close_dates": true,
+      "consecutive": false,
+      "eligible": 0,
+      "lost": 0,
+      "pairs": 1,
+      "prior_last": 0,
+      "status": "IN_CONTRACT"
+    },
+    {
+      "close_dates": true,
+      "consecutive": true,
+      "eligible": 9,
+      "lost": 0,
+      "pairs": 100,
+      "prior_last": 0,
+      "status": "IN_CONTRACT"
+    },
+    {
+      "close_dates": false,
+      "consecutive": false,
+      "eligible": 2,
+      "lost": 0,
+      "pairs": 10,
+      "prior_last": 0,
+      "status": "IN_STREETEASY_REVIEW"
+    },
+    {
+      "close_dates": false,
+      "consecutive": false,
+      "eligible": 2,
+      "lost": 0,
+      "pairs": 10,
+      "prior_last": 0,
+      "status": "NO_LONGER_AVAILABLE"
+    },
+    {
+      "close_dates": true,
+      "consecutive": true,
+      "eligible": 18,
+      "lost": 2,
+      "pairs": 80,
+      "prior_last": 2,
+      "status": "NO_LONGER_AVAILABLE"
+    },
+    {
+      "close_dates": false,
+      "consecutive": false,
+      "eligible": 13,
+      "lost": 1,
+      "pairs": 84,
+      "prior_last": 0,
+      "status": "RENTED"
+    },
+    {
+      "close_dates": true,
+      "consecutive": false,
+      "eligible": 0,
+      "lost": 0,
+      "pairs": 1,
+      "prior_last": 0,
+      "status": "RENTED"
+    },
+    {
+      "close_dates": true,
+      "consecutive": true,
+      "eligible": 15,
+      "lost": 5,
+      "pairs": 120,
+      "prior_last": 5,
+      "status": "RENTED"
+    },
+    {
+      "close_dates": false,
+      "consecutive": false,
+      "eligible": 112,
+      "lost": 9,
+      "pairs": 831,
+      "prior_last": 0,
+      "status": "TEMPORARILY_OFF_MARKET"
+    },
+    {
+      "close_dates": true,
+      "consecutive": true,
+      "eligible": 2,
+      "lost": 0,
+      "pairs": 50,
+      "prior_last": 0,
+      "status": "TEMPORARILY_OFF_MARKET"
+    }
+  ],
+  "old": {
+    "ads": "890e28b70fe742baaf95747ca1fe70533c14dcfcf162a26764739b5594775c77",
+    "answers": "pipeline.sqlmesh__ads.ads__answers__1756428842",
+    "built": "2026-12-11T10:53:18+00:00",
+    "n": 3504237,
+    "rows": "909cb2223723d2e6d1d84b4f6cde0cffe32bf89452c53cbc19d05dc314a19ca2"
+  },
+  "recovered": [
+    {
+      "ads": 38,
+      "changed_status": 0,
+      "furniture_alone": 38,
+      "selected_now": 0,
+      "update_kind": "changed_record"
+    },
+    {
+      "ads": 7602,
+      "changed_status": 0,
+      "furniture_alone": 7602,
+      "selected_now": 0,
+      "update_kind": "same_answer"
+    }
+  ]
+}

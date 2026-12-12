@@ -41,10 +41,30 @@ def _unique(values):
     return [json.loads(s) for s in sorted({canonical(v) for v in values if v is not None})]
 
 
-def _description_furnished(description):
-    """Positive own-advertisement phrases; do not match 'unfurnished'."""
+_FURNISHED_OUTDOOR = re.compile(
+    r"\bfully[ -]furnished(?:,? (?:and )?landscaped)? "
+    r"(?:(?:\d{1,2}(?:st|nd|rd|th)[ -]floor|[\d,]{3,6} ?sf) )?"
+    r"(?:(?:communal|shared|outdoor|private|common) )?"
+    r"(?:roof[ -]?(?:top[ -]?)?(?:decks?|terraces?|gardens?|patios?|lounges?)|"
+    r"roof[ -]?top|sun[ -]?decks?|decks?|terraces?|patios?|courtyards?)\b"
+    r"(?![ -]+(?:apartments?|studios?|lofts?|homes?|condos?|units?|residences?|penthouses?|duplex|[0-9]|one|two|three|bedrooms?|suites?)\b)"
+)
+_MORE_FURNISHING = re.compile(r"\b(?:blueground|furnish\w*|furniture)\b")
+
+
+def _description_furnished(description, *, ignore_outdoor=True):
+    """A furnished amenity alone says nothing about the apartment's furniture."""
+    text = description.lower()
+    if 'furnished' not in text and 'blueground' not in text:
+        return False
+    # A second signal anywhere in the ad keeps the original interpretation.
+    # Structured flags and furnished rent are checked separately for every capture.
+    if ignore_outdoor:
+        rest, n = _FURNISHED_OUTDOOR.subn(' ', text)
+        if n and not _MORE_FURNISHING.search(rest):
+            return False
     pattern = r'\b(?:blueground|fully[ -]furnished|comes furnished|furnished apartment)\b'
-    for match in re.finditer(pattern, description.lower()):
+    for match in re.finditer(pattern, text):
         prefix = description[max(0, match.start() - 32):match.start()].lower()
         if not re.search(r"\b(?:not|no|never|isn't|aren't)\s+(?:(?:a|an|any)\s+)?$", prefix):
             return True

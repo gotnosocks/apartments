@@ -1,0 +1,529 @@
+{
+  "ads_sha256": "890e28b70fe742baaf95747ca1fe70533c14dcfcf162a26764739b5594775c77",
+  "table": "pipeline.sqlmesh__ads.ads__answers__1756428842",
+  "pairs": 26737,
+  "groups": [
+    {
+      "status": "ACTIVE",
+      "in_rows": false,
+      "consecutive": false,
+      "elapsed_days": "2-7",
+      "ads": 2,
+      "stable_offers": 0,
+      "lost_offers": 0
+    },
+    {
+      "status": "ACTIVE",
+      "in_rows": false,
+      "consecutive": false,
+      "elapsed_days": "8+",
+      "ads": 4,
+      "stable_offers": 0,
+      "lost_offers": 0
+    },
+    {
+      "status": "ACTIVE",
+      "in_rows": false,
+      "consecutive": true,
+      "elapsed_days": "0-1",
+      "ads": 919,
+      "stable_offers": 69,
+      "lost_offers": 0
+    },
+    {
+      "status": "ACTIVE",
+      "in_rows": false,
+      "consecutive": true,
+      "elapsed_days": "2-7",
+      "ads": 1,
+      "stable_offers": 0,
+      "lost_offers": 0
+    },
+    {
+      "status": "ACTIVE",
+      "in_rows": false,
+      "consecutive": true,
+      "elapsed_days": "8+",
+      "ads": 1,
+      "stable_offers": 0,
+      "lost_offers": 0
+    },
+    {
+      "status": "ACTIVE",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "2-7",
+      "ads": 31,
+      "stable_offers": 2,
+      "lost_offers": 0
+    },
+    {
+      "status": "ACTIVE",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "8+",
+      "ads": 14,
+      "stable_offers": 1,
+      "lost_offers": 0
+    },
+    {
+      "status": "ACTIVE",
+      "in_rows": true,
+      "consecutive": true,
+      "elapsed_days": "0-1",
+      "ads": 9451,
+      "stable_offers": 2032,
+      "lost_offers": 1
+    },
+    {
+      "status": "ACTIVE",
+      "in_rows": true,
+      "consecutive": true,
+      "elapsed_days": "2-7",
+      "ads": 1,
+      "stable_offers": 1,
+      "lost_offers": 0
+    },
+    {
+      "status": "DELISTED",
+      "in_rows": false,
+      "consecutive": false,
+      "elapsed_days": "2-7",
+      "ads": 1,
+      "stable_offers": 0,
+      "lost_offers": 0
+    },
+    {
+      "status": "DELISTED",
+      "in_rows": false,
+      "consecutive": false,
+      "elapsed_days": "8+",
+      "ads": 8,
+      "stable_offers": 1,
+      "lost_offers": 1
+    },
+    {
+      "status": "DELISTED",
+      "in_rows": false,
+      "consecutive": true,
+      "elapsed_days": "0-1",
+      "ads": 65,
+      "stable_offers": 4,
+      "lost_offers": 0
+    },
+    {
+      "status": "DELISTED",
+      "in_rows": false,
+      "consecutive": true,
+      "elapsed_days": "2-7",
+      "ads": 33,
+      "stable_offers": 0,
+      "lost_offers": 0
+    },
+    {
+      "status": "DELISTED",
+      "in_rows": false,
+      "consecutive": true,
+      "elapsed_days": "8+",
+      "ads": 188,
+      "stable_offers": 9,
+      "lost_offers": 4
+    },
+    {
+      "status": "DELISTED",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "0-1",
+      "ads": 1,
+      "stable_offers": 0,
+      "lost_offers": 0
+    },
+    {
+      "status": "DELISTED",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "2-7",
+      "ads": 27,
+      "stable_offers": 8,
+      "lost_offers": 2
+    },
+    {
+      "status": "DELISTED",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "8+",
+      "ads": 87,
+      "stable_offers": 11,
+      "lost_offers": 2
+    },
+    {
+      "status": "DELISTED",
+      "in_rows": true,
+      "consecutive": true,
+      "elapsed_days": "0-1",
+      "ads": 812,
+      "stable_offers": 193,
+      "lost_offers": 49
+    },
+    {
+      "status": "DELISTED",
+      "in_rows": true,
+      "consecutive": true,
+      "elapsed_days": "2-7",
+      "ads": 466,
+      "stable_offers": 89,
+      "lost_offers": 19
+    },
+    {
+      "status": "DELISTED",
+      "in_rows": true,
+      "consecutive": true,
+      "elapsed_days": "8+",
+      "ads": 1753,
+      "stable_offers": 318,
+      "lost_offers": 97
+    },
+    {
+      "status": "IN_CONTRACT",
+      "in_rows": false,
+      "consecutive": false,
+      "elapsed_days": "2-7",
+      "ads": 20,
+      "stable_offers": 1,
+      "lost_offers": 0
+    },
+    {
+      "status": "IN_CONTRACT",
+      "in_rows": false,
+      "consecutive": false,
+      "elapsed_days": "8+",
+      "ads": 62,
+      "stable_offers": 1,
+      "lost_offers": 1
+    },
+    {
+      "status": "IN_CONTRACT",
+      "in_rows": false,
+      "consecutive": true,
+      "elapsed_days": "0-1",
+      "ads": 6,
+      "stable_offers": 0,
+      "lost_offers": 0
+    },
+    {
+      "status": "IN_CONTRACT",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "0-1",
+      "ads": 1,
+      "stable_offers": 0,
+      "lost_offers": 0
+    },
+    {
+      "status": "IN_CONTRACT",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "2-7",
+      "ads": 416,
+      "stable_offers": 62,
+      "lost_offers": 4
+    },
+    {
+      "status": "IN_CONTRACT",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "8+",
+      "ads": 571,
+      "stable_offers": 54,
+      "lost_offers": 13
+    },
+    {
+      "status": "IN_CONTRACT",
+      "in_rows": true,
+      "consecutive": true,
+      "elapsed_days": "0-1",
+      "ads": 118,
+      "stable_offers": 14,
+      "lost_offers": 0
+    },
+    {
+      "status": "IN_STREETEASY_REVIEW",
+      "in_rows": false,
+      "consecutive": false,
+      "elapsed_days": "8+",
+      "ads": 2,
+      "stable_offers": 0,
+      "lost_offers": 0
+    },
+    {
+      "status": "IN_STREETEASY_REVIEW",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "2-7",
+      "ads": 1,
+      "stable_offers": 1,
+      "lost_offers": 0
+    },
+    {
+      "status": "IN_STREETEASY_REVIEW",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "8+",
+      "ads": 9,
+      "stable_offers": 1,
+      "lost_offers": 0
+    },
+    {
+      "status": "NO_LONGER_AVAILABLE",
+      "in_rows": false,
+      "consecutive": false,
+      "elapsed_days": "8+",
+      "ads": 33,
+      "stable_offers": 3,
+      "lost_offers": 0
+    },
+    {
+      "status": "NO_LONGER_AVAILABLE",
+      "in_rows": false,
+      "consecutive": true,
+      "elapsed_days": "0-1",
+      "ads": 13,
+      "stable_offers": 1,
+      "lost_offers": 0
+    },
+    {
+      "status": "NO_LONGER_AVAILABLE",
+      "in_rows": false,
+      "consecutive": true,
+      "elapsed_days": "2-7",
+      "ads": 14,
+      "stable_offers": 0,
+      "lost_offers": 0
+    },
+    {
+      "status": "NO_LONGER_AVAILABLE",
+      "in_rows": false,
+      "consecutive": true,
+      "elapsed_days": "8+",
+      "ads": 197,
+      "stable_offers": 6,
+      "lost_offers": 1
+    },
+    {
+      "status": "NO_LONGER_AVAILABLE",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "2-7",
+      "ads": 2,
+      "stable_offers": 1,
+      "lost_offers": 0
+    },
+    {
+      "status": "NO_LONGER_AVAILABLE",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "8+",
+      "ads": 483,
+      "stable_offers": 97,
+      "lost_offers": 6
+    },
+    {
+      "status": "NO_LONGER_AVAILABLE",
+      "in_rows": true,
+      "consecutive": true,
+      "elapsed_days": "0-1",
+      "ads": 565,
+      "stable_offers": 107,
+      "lost_offers": 0
+    },
+    {
+      "status": "NO_LONGER_AVAILABLE",
+      "in_rows": true,
+      "consecutive": true,
+      "elapsed_days": "2-7",
+      "ads": 269,
+      "stable_offers": 63,
+      "lost_offers": 6
+    },
+    {
+      "status": "NO_LONGER_AVAILABLE",
+      "in_rows": true,
+      "consecutive": true,
+      "elapsed_days": "8+",
+      "ads": 2029,
+      "stable_offers": 187,
+      "lost_offers": 6
+    },
+    {
+      "status": "RENTED",
+      "in_rows": false,
+      "consecutive": false,
+      "elapsed_days": "2-7",
+      "ads": 8,
+      "stable_offers": 0,
+      "lost_offers": 0
+    },
+    {
+      "status": "RENTED",
+      "in_rows": false,
+      "consecutive": false,
+      "elapsed_days": "8+",
+      "ads": 75,
+      "stable_offers": 1,
+      "lost_offers": 0
+    },
+    {
+      "status": "RENTED",
+      "in_rows": false,
+      "consecutive": true,
+      "elapsed_days": "0-1",
+      "ads": 83,
+      "stable_offers": 7,
+      "lost_offers": 3
+    },
+    {
+      "status": "RENTED",
+      "in_rows": false,
+      "consecutive": true,
+      "elapsed_days": "2-7",
+      "ads": 31,
+      "stable_offers": 1,
+      "lost_offers": 0
+    },
+    {
+      "status": "RENTED",
+      "in_rows": false,
+      "consecutive": true,
+      "elapsed_days": "8+",
+      "ads": 278,
+      "stable_offers": 31,
+      "lost_offers": 12
+    },
+    {
+      "status": "RENTED",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "0-1",
+      "ads": 4,
+      "stable_offers": 0,
+      "lost_offers": 0
+    },
+    {
+      "status": "RENTED",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "2-7",
+      "ads": 166,
+      "stable_offers": 21,
+      "lost_offers": 5
+    },
+    {
+      "status": "RENTED",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "8+",
+      "ads": 864,
+      "stable_offers": 99,
+      "lost_offers": 33
+    },
+    {
+      "status": "RENTED",
+      "in_rows": true,
+      "consecutive": true,
+      "elapsed_days": "0-1",
+      "ads": 1167,
+      "stable_offers": 211,
+      "lost_offers": 64
+    },
+    {
+      "status": "RENTED",
+      "in_rows": true,
+      "consecutive": true,
+      "elapsed_days": "2-7",
+      "ads": 640,
+      "stable_offers": 130,
+      "lost_offers": 30
+    },
+    {
+      "status": "RENTED",
+      "in_rows": true,
+      "consecutive": true,
+      "elapsed_days": "8+",
+      "ads": 3791,
+      "stable_offers": 695,
+      "lost_offers": 195
+    },
+    {
+      "status": "TEMPORARILY_OFF_MARKET",
+      "in_rows": false,
+      "consecutive": false,
+      "elapsed_days": "2-7",
+      "ads": 19,
+      "stable_offers": 1,
+      "lost_offers": 0
+    },
+    {
+      "status": "TEMPORARILY_OFF_MARKET",
+      "in_rows": false,
+      "consecutive": false,
+      "elapsed_days": "8+",
+      "ads": 61,
+      "stable_offers": 5,
+      "lost_offers": 0
+    },
+    {
+      "status": "TEMPORARILY_OFF_MARKET",
+      "in_rows": false,
+      "consecutive": true,
+      "elapsed_days": "0-1",
+      "ads": 12,
+      "stable_offers": 2,
+      "lost_offers": 0
+    },
+    {
+      "status": "TEMPORARILY_OFF_MARKET",
+      "in_rows": false,
+      "consecutive": true,
+      "elapsed_days": "2-7",
+      "ads": 1,
+      "stable_offers": 1,
+      "lost_offers": 0
+    },
+    {
+      "status": "TEMPORARILY_OFF_MARKET",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "2-7",
+      "ads": 253,
+      "stable_offers": 22,
+      "lost_offers": 3
+    },
+    {
+      "status": "TEMPORARILY_OFF_MARKET",
+      "in_rows": true,
+      "consecutive": false,
+      "elapsed_days": "8+",
+      "ads": 538,
+      "stable_offers": 77,
+      "lost_offers": 5
+    },
+    {
+      "status": "TEMPORARILY_OFF_MARKET",
+      "in_rows": true,
+      "consecutive": true,
+      "elapsed_days": "0-1",
+      "ads": 69,
+      "stable_offers": 13,
+      "lost_offers": 1
+    },
+    {
+      "status": "TEMPORARILY_OFF_MARKET",
+      "in_rows": true,
+      "consecutive": true,
+      "elapsed_days": "8+",
+      "ads": 1,
+      "stable_offers": 0,
+      "lost_offers": 0
+    }
+  ]
+}

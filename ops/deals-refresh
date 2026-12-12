@@ -2,6 +2,7 @@
 # Refresh the Deals table from a new pipeline build: datasets, a market fit, a publish.
 #
 #   ops/deals-refresh datasets [HASH]
+#   ops/deals-refresh mbq-candidate HASH
 #   ops/deals-refresh backtest-datasets [HASH]
 #   ops/deals-refresh onefit NAME [HASH]
 #   ops/deals-refresh fit NAME [HASH]
@@ -31,6 +32,10 @@
 #                                                      CLOSING_RAISE=1
 #             b0-HASH-alldata-dense-nyc-market[-closingraise]-bedtext
 #                                                      rentfrontier.b0bedtext
+# mbq-candidate
+#           Requires a completed market bedtext dataset and an explicit rows hash.
+#           Reuse matching textflags or build them, keep Manhattan, Brooklyn and
+#           Queens, then fill fractional-bedroom claims. Does not fit or publish.
 # backtest-datasets
 #           Finishes the as-of ASOF backtest dataset
 #           (b0-HASH-alldata-dense-nyc-asof-ASOFDAY[-closingraise]-bedtext). Requires
@@ -59,7 +64,7 @@
 set -euo pipefail
 
 usage() {
-    sed -n '2,11p' "$0" >&2
+    sed -n '2,12p' "$0" >&2
     exit 2
 }
 
@@ -152,7 +157,8 @@ datasets)
         -p "MemoryMax=${CAPPED_MEM:-6G}" -p MemorySwapMax=0 -- \
         env TMPDIR=/data1/apartments/tmp/pipeline/tmp PYTHONPATH=frontier/src \
         /data1/apartments/venvs/pipeline/bin/python -m rentfrontier.b0data "$base" \
-        --state /data1/apartments/pipeline/state/pipeline.duckdb
+        --state "$data/pipeline/state/pipeline.duckdb" --catalog "$pipeline" \
+        --rows "$pipeline/rows-$hash.parquet"
     echo "== b0data done"
     [[ -e $base-dense ]] || capped "$py" -m rentfrontier.b0trim --allow-thin-last \
         "$base" "$base-dense"
@@ -166,6 +172,26 @@ datasets)
     ops/market-dataset "$hash" verify
     echo "== market-dataset done"
     finish_dataset "$base-dense-nyc-market"
+    ;;
+mbq-candidate)
+    [[ $# == 1 && $1 =~ ^[0-9a-f]{16}$ ]] || usage
+    hash=$1
+    bedtext=$datasets/b0-$hash-alldata-dense-nyc-market$cr_suffix-bedtext
+    flags=$bedtext-textflags
+    mbq=$flags-mbq
+    [[ -f $bedtext/rows.parquet && -f $pipeline/rows-$hash.parquet ]] || {
+        echo "missing bedtext or pipeline rows for $hash" >&2
+        exit 1
+    }
+    [[ ! -e $mbq && ! -e $mbq-fractional ]] || {
+        echo "candidate output already exists for $hash" >&2
+        exit 1
+    }
+    [[ -e $flags ]] || capped "$py" -m rentfrontier.b0textflags "$bedtext" "$flags"
+    capped "$py" -m rentfrontier.b0mbq "$flags" "$mbq" --bedtext "$bedtext" \
+        --pipeline-rows "$pipeline/rows-$hash.parquet"
+    capped "$py" -m rentfrontier.b0fractional "$mbq" "$mbq-fractional"
+    echo "== candidate dataset: $mbq-fractional"
     ;;
 backtest-datasets)
     hash=${1:-$(newest_hash)}

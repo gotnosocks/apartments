@@ -65,9 +65,11 @@ read -r -a steps <<<"${steps[*]}"
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 py=/data1/apartments/venvs/sim-recovery/bin/python
-pipeline=/data1/apartments/pipeline/datasets
-external=/data1/apartments/external
-datasets=/data1/apartments/frontier/datasets
+# Use the same input catalog and output tree as ops/deals-refresh.
+data=${APARTMENTS_ROOT:-/data1/apartments}
+pipeline=$data/pipeline/datasets
+external=$data/external
+datasets=$data/frontier/datasets
 day=${DAY:-$(date -u +%Y%m%d)}
 asof=${ASOF:-2025-11-10}
 fraction=${VERIFY_FRACTION:-0.1}
@@ -267,6 +269,12 @@ held = splits.SPLITS["market"](frame)
 m = json.loads((Path(ds) / "manifest.json").read_text())["market"]
 print(ds)
 print("rows", len(frame), "open", int(held.sum()), "set aside", m["set_aside"], "scoring day", m["scoring_day"])
+age_counts = market.capture_age(frame, m)
+if age_counts:
+    print("open capture ages", json.dumps(age_counts, sort_keys=True))
+    active = age_counts["ACTIVE"]
+    if 2 * (active["today"] + active["previous_day"]) < active["total"]:
+        print("WARNING majority of ACTIVE listings lack a capture on the scoring day or the preceding New York day", file=sys.stderr)
 print("status", frame.status.fillna("missing").value_counts().to_dict())
 print("open by status", frame.status[held].fillna("missing").value_counts().to_dict())
 miss = frame[frame.status.isna()]
@@ -331,9 +339,6 @@ print("non-finite design values", int((~np.isfinite(d.x)).sum()), "non-finite y 
 # runs in a scope capped at CAPPED_MEM (6 GB), and the machine has about 15 GB, so the two
 # chains are the most that run at once; a failure in either stops the run with its status.
 chain() {
-    local gate=$1
-    shift
-    [[ " ${steps[*]} " == *" $gate "* ]] || return 0
     local s
     for s in "$@"; do
         [[ " ${steps[*]} " == *" $s "* ]] || continue
@@ -346,9 +351,9 @@ if [[ " ${steps[*]} " == *" codes "* || " ${steps[*]} " == *" amenities "* ||
     " ${steps[*]} " == *" age "* ]]; then
     pids=()
     status=0
-    chain codes codes amenities units &
+    chain codes amenities units &
     pids+=($!)
-    chain attrs attrs age &
+    chain attrs age &
     pids+=($!)
     for pid in "${pids[@]}"; do
         wait "$pid" || status=$?

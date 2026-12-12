@@ -1,0 +1,178 @@
+[
+  {
+    "day": "2026-11-09",
+    "rows": "fd2b021ff42602c6192fc52816d5fb84bc7f084d90b3ad2142079384826b0bca",
+    "ages": {
+      "ACTIVE": {
+        "total": 6128,
+        "today": 6110,
+        "previous_day": 0,
+        "older": 18,
+        "after_day": 0,
+        "missing": 0
+      },
+      "TEMPORARILY_OFF_MARKET": {
+        "total": 646,
+        "today": 645,
+        "previous_day": 0,
+        "older": 1,
+        "after_day": 0,
+        "missing": 0
+      }
+    }
+  },
+  {
+    "day": "2026-11-18",
+    "rows": "d16510f0c9e83570aa46975d98ead86ffb956948a7f8977e13f9c4b1966053fc",
+    "ages": {
+      "ACTIVE": {
+        "total": 5977,
+        "today": 5949,
+        "previous_day": 0,
+        "older": 28,
+        "after_day": 0,
+        "missing": 0
+      },
+      "TEMPORARILY_OFF_MARKET": {
+        "total": 588,
+        "today": 586,
+        "previous_day": 0,
+        "older": 2,
+        "after_day": 0,
+        "missing": 0
+      }
+    }
+  },
+  {
+    "day": "2026-11-20",
+    "rows": "58c925c3f7275ff60e9b6a40b99421dddd1698eb8e09ed21554adb56ec19bb81",
+    "ages": {
+      "ACTIVE": {
+        "total": 5917,
+        "today": 5888,
+        "previous_day": 0,
+        "older": 29,
+        "after_day": 0,
+        "missing": 0
+      },
+      "TEMPORARILY_OFF_MARKET": {
+        "total": 585,
+        "today": 583,
+        "previous_day": 0,
+        "older": 2,
+        "after_day": 0,
+        "missing": 0
+      }
+    }
+  },
+  {
+    "day": "2026-11-23",
+    "rows": "bc4cb98b5291549e3a40be549a3917cb47a877a35f5a55483bea88a89d6ba4a8",
+    "ages": {
+      "ACTIVE": {
+        "total": 5665,
+        "today": 5636,
+        "previous_day": 0,
+        "older": 29,
+        "after_day": 0,
+        "missing": 0
+      },
+      "TEMPORARILY_OFF_MARKET": {
+        "total": 534,
+        "today": 532,
+        "previous_day": 0,
+        "older": 2,
+        "after_day": 0,
+        "missing": 0
+      }
+    }
+  },
+  {
+    "day": "2026-11-30",
+    "rows": "2bbd6650b2bbef73d10ca1fc275dc8e39463e77095f633c35b1b7bd544ad1921",
+    "ages": {
+      "ACTIVE": {
+        "total": 8887,
+        "today": 3222,
+        "previous_day": 0,
+        "older": 5665,
+        "after_day": 0,
+        "missing": 0
+      },
+      "TEMPORARILY_OFF_MARKET": {
+        "total": 1272,
+        "today": 738,
+        "previous_day": 0,
+        "older": 534,
+        "after_day": 0,
+        "missing": 0
+      }
+    }
+  },
+  {
+    "day": "2026-12-05",
+    "rows": "9b3008c6dffafe3005a3e76f207628bf285b31c5b651a85bf0cdf1a47bd1c32b",
+    "ages": {
+      "ACTIVE": {
+        "total": 9236,
+        "today": 9206,
+        "previous_day": 0,
+        "older": 30,
+        "after_day": 0,
+        "missing": 0
+      },
+      "TEMPORARILY_OFF_MARKET": {
+        "total": 1275,
+        "today": 1273,
+        "previous_day": 0,
+        "older": 2,
+        "after_day": 0,
+        "missing": 0
+      }
+    }
+  },
+  {
+    "day": "2026-12-11",
+    "rows": "60df9afb5738dec746b26f8abb5fd8dbfb7b8ccdb0869a647b70574f07fc2e6f",
+    "ages": {
+      "ACTIVE": {
+        "total": 8997,
+        "today": 8965,
+        "previous_day": 0,
+        "older": 32,
+        "after_day": 0,
+        "missing": 0
+      },
+      "TEMPORARILY_OFF_MARKET": {
+        "total": 1330,
+        "today": 1328,
+        "previous_day": 0,
+        "older": 2,
+        "after_day": 0,
+        "missing": 0
+      }
+    }
+  },
+  {
+    "day": "2026-12-11",
+    "rows": "68a8fa2279044624c9cca499acbdbb4324e762c5c6bb6e882801529d60ba4b61",
+    "ages": {
+      "ACTIVE": {
+        "total": 8538,
+        "today": 8506,
+        "previous_day": 0,
+        "older": 32,
+        "after_day": 0,
+        "missing": 0
+      },
+      "TEMPORARILY_OFF_MARKET": {
+        "total": 1278,
+        "today": 1276,
+        "previous_day": 0,
+        "older": 2,
+        "after_day": 0,
+        "missing": 0
+      }
+    }
+  }
+]

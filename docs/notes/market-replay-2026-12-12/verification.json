@@ -1,0 +1,51 @@
+{
+  "all": {
+    "rows": 2875393,
+    "sha256": "28e702bebd735a58700802aaca55f69f8c68ea29671f0771bed57828ecc782fe"
+  },
+  "bedtext": {
+    "rows": 2801367,
+    "sha256": "7c27fcb7252cd7c3f925580a7bc8ef9ff3c2f903124e059fea20cd11116c771e"
+  },
+  "fractional_beds": {
+    "changed": 4768,
+    "changed_open": 2,
+    "rows": 2729578,
+    "sha256": "68a8fa2279044624c9cca499acbdbb4324e762c5c6bb6e882801529d60ba4b61"
+  },
+  "market": {
+    "rows": 2801367,
+    "sha256": "b37a323c2171095fbccf2059b7c672e6fcc0c1d349408cf42ad292bcb3dc8016"
+  },
+  "mbq_filter": {
+    "rows": 2729578,
+    "sha256": "0dedc9116f41ed1c0bf9beb6aca9f5176f5c7135266ae12a433c5848136d36d1"
+  },
+  "region": {
+    "rows": 2801712,
+    "sha256": "e6e97de18a162fd51af5f33d6cd61eff9547d5ec64b7b89c1a35ee78cc3b579b"
+  },
+  "sample": {
+    "day": "2026-12-11",
+    "open": 9816,
+    "start": "2013-12-02",
+    "statuses": {
+      "ACTIVE": 8538,
+      "DELISTED": 506201,
+      "IN_BROKERAGE_REVIEW": 1,
+      "IN_CONTRACT": 1395,
+      "IN_STREETEASY_REVIEW": 52,
+      "NO_LONGER_AVAILABLE": 927834,
+      "RENTED": 1284279,
+      "TEMPORARILY_OFF_MARKET": 1278
+    }
+  },
+  "textflags": {
+    "rows": 2801367,
+    "sha256": "ed9e002bcb0b63e525e5995f8b196c3cc637f6044bf21d7d9cbf69be12ba2dcf"
+  },
+  "trim": {
+    "rows": 2875375,
+    "sha256": "e24fd1ffff23adfc65d1a05abf879425e450816b6b32b2ce6edcb29c7c746772"
+  }
+}

@@ -468,6 +468,18 @@ def test_source_manifest_count_and_membership_digest_fail_closed(tmp_path):
         ("The home is not fully furnished.", False),
         ("This fully-furnished apartment is ready.", True),
         ("A furnished apartment with a great view.", True),
+        ("Enjoy our fully furnished roof deck.", False),
+        ("Fully furnished and landscaped 27th floor sun deck.", False),
+        ("Lounge on the fully-furnished landscaped roof garden.", False),
+        ("Fully furnished communal patio and fully furnished rooftop.", False),
+        ("Fully furnished, landscaped terrace.", False),
+        ("Fully furnished rooftop apartment.", True),
+        ("Fully furnished terrace-level loft with furniture included.", True),
+        ("The apartment comes furnished. Fully furnished courtyard.", True),
+        ("Fully furnished rooftop. Blueground.", True),
+        ("A fully furnished unit with a fully furnished deck.", True),
+        ("Fully furnished deck, furnishings in the home too.", True),
+        ("Fully furnished with couches and chairs.", True),
     ],
 )
 def test_furnished_description_requires_positive_phrase(description, excluded):

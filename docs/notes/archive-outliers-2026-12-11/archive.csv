@@ -1,0 +1,8 @@
+indicator,n,low,high,extreme_pct
+true,2628051,31282,39251,2.68
+has_prior,1251353,12308,14230,2.12
+bed_change,18042,275,290,3.13
+bath_change,19023,89,424,2.7
+area_change,4909,101,117,4.44
+concession,222356,3224,2657,2.64
+missing_area,1872488,24465,20024,2.38

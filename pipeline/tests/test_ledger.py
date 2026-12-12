@@ -230,6 +230,56 @@ def test_parse_keeps_null_recorded_values():
     assert row["field"] == "square_feet" and row["square_feet"] == 600.0
 
 
+@pytest.mark.parametrize("value", [None, 0, "a" * 63, "0" * 65, "A" * 64, "z" * 64])
+def test_record_guard_requires_the_export_digest(value):
+    with pytest.raises(ledger.LedgerError, match="when.record_sha256"):
+        ledger.parse(exclude("1", {"record_sha256": value}))
+
+
+def test_record_guard_checks_latest_stored_copy(tmp_path, monkeypatch):
+    folder = tmp_path / "ledger"
+    export = helpers.copy_export(tmp_path)
+    state = tmp_path / "state"
+    ctx = context(monkeypatch, state, export, ledger=folder)
+    ctx.plan(auto_apply=True, no_prompts=True)
+    ads = ctx.fetchdf(
+        """SELECT r.listing_id, k.bedrooms, a.record_sha256, a.record
+           FROM ads.latest_record r JOIN analysis.kept k USING (listing_id)
+           JOIN raw.ads a ON a.listing_id = r.listing_id::BIGINT
+             AND a.response_id = r.response_id
+           WHERE k.bedrooms IS NOT NULL ORDER BY r.listing_id LIMIT 3"""
+    )
+    ctx.close()
+    old, missing, edited = ads.itertuples()
+    decisions = [
+        exclude(
+            row.listing_id,
+            {"bedrooms": row.bedrooms, "record_sha256": row.record_sha256},
+        )
+        for row in (old, missing, edited)
+    ]
+    write(folder, "2026-10-22-guarded.ndjson", decisions)
+    replacement = json.loads(edited.record)
+    replacement["description"] = "Residential apartment with a home office."
+    changes = [
+        (int(old.listing_id), old.record),
+        (int(missing.listing_id), None),
+        (int(edited.listing_id), json.dumps(replacement, sort_keys=True)),
+    ]
+    helpers.append_answers(
+        export, helpers.answers("listing_id", changes, 7900, "2026-10-22")
+    )
+    ctx = context(monkeypatch, state, export, ledger=folder)
+    ctx.plan(auto_apply=True, no_prompts=True)
+    result = ctx.fetchdf("SELECT status, differs FROM ledger.status ORDER BY line")
+    ctx.close()
+    assert list(result.itertuples(index=False, name=None)) == [
+        ("live", ""),
+        ("live", ""),
+        ("stale", "record_sha256"),
+    ]
+
+
 def test_parse_takes_whole_numbers_below_2_53():
     largest = 2**53 - 1
     row = ledger.parse(set_("1", {"bedrooms": largest}, {"bedrooms": 1}))
@@ -795,7 +845,9 @@ def test_ledger_rows_nulls_sqft_equal_to_ask():
     import duckdb
 
     sql = (PROJECT / "models" / "analysis" / "ledger_rows.sql").read_text()
-    body = sql[sql.index("WITH live AS") :]
+    body = sql[sql.index("WITH live AS") :].replace(
+        "@VAR('withhold_stale_concessions')", "false"
+    )
     con = duckdb.connect(":memory:")
     con.execute("CREATE SCHEMA ledger; CREATE SCHEMA analysis;")
     con.execute("""
@@ -814,7 +866,8 @@ def test_ledger_rows_nulls_sqft_equal_to_ask():
         CREATE TABLE analysis.latest_ask (listing_id VARCHAR, latest_ask DOUBLE, how VARCHAR);
         CREATE TABLE analysis.concessions (
             listing_id VARCHAR, net_effective_rent DOUBLE, factor DOUBLE,
-            gross_prices DOUBLE[], net_prices DOUBLE[], months_free DOUBLE, lease_term DOUBLE
+            gross_prices DOUBLE[], net_prices DOUBLE[], months_free DOUBLE, lease_term DOUBLE,
+            stale_price_only BOOLEAN
         );
         CREATE TABLE analysis.relist_units (unit_id VARCHAR, relist_unit VARCHAR);
 
@@ -835,7 +888,7 @@ def test_ledger_rows_nulls_sqft_equal_to_ask():
             ('6', 3200, 'page price');
 
         INSERT INTO analysis.concessions VALUES
-            ('6', NULL, 0.75, [3200.0], [], 3.0, 12.0);
+            ('6', NULL, 0.75, [3200.0], [], 3.0, 12.0, false);
 
         INSERT INTO ledger.entries VALUES
             ('e5', '5', 'set', 'square_feet', NULL, NULL, NULL, 652, NULL);

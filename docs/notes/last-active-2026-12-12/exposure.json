@@ -1,0 +1,41 @@
+{
+  "closed_test": {
+    "ad:bed_text_smaller": 0,
+    "ad:floorplan": 0,
+    "ad:log1p_photos": 0,
+    "ads": 1,
+    "any": 0,
+    "fewer_photos": 0,
+    "flag:income_restricted": 0,
+    "flag:shared_space": 0,
+    "lost_all_photos": 0,
+    "photo_only": 0,
+    "plan_lost": 0
+  },
+  "open": {
+    "ad:bed_text_smaller": 1,
+    "ad:floorplan": 8,
+    "ad:log1p_photos": 92,
+    "ads": 646,
+    "any": 92,
+    "fewer_photos": 87,
+    "flag:income_restricted": 0,
+    "flag:shared_space": 0,
+    "lost_all_photos": 0,
+    "photo_only": 83,
+    "plan_lost": 7
+  },
+  "train": {
+    "ad:bed_text_smaller": 54,
+    "ad:floorplan": 380,
+    "ad:log1p_photos": 1980,
+    "ads": 10615,
+    "any": 2011,
+    "fewer_photos": 1851,
+    "flag:income_restricted": 7,
+    "flag:shared_space": 0,
+    "lost_all_photos": 168,
+    "photo_only": 1572,
+    "plan_lost": 362
+  }
+}

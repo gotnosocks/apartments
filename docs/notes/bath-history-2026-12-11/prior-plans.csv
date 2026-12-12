@@ -1,0 +1,17 @@
+file,listing_id,source_ad,verdict,reason
+c5755222edb0cd4a76a6d5bbd005960d.webp,2215182,1337607,two,487 Keap line 205–505 includes 305. Both rooms have a toilet and basin. A tub is on the left and an X-marked shower enclosure appears on the right.
+1ff704601ecf6938a969e6bb92b2ab28.webp,2914527,2854992,different_unit,1674 East 22nd Street matches but the title specifies 5B. The page is for 4B.
+f4c21dfcefe340a2cb4fff9883ef3842.webp,4070313,1571960,two,"1125 Banner Avenue unit A floors 5–9 includes 5A. Hall and primary bathrooms each have a tub, sink and toilet. Same plan as source 1361422."
+0aea4c20482fbe59df8efe4829efca8d.webp,4070313,1411490,different_unit,Title block gives 2750 East 12th Street unit A at 1081 sq ft. This conflicts with the 1125 Banner Avenue page and its 1060 sq ft plan. Verify address before reuse.
+374b378bd336effb5b4d2ff1869eef5c.webp,4070313,1361422,two,"Unit A on floors 5–9 at 1125 Banner includes 5A. A tub, toilet and basin appear in each bath. Duplicate drawing of source 1571960."
+b3c8bc1d1e5379735598fac96fc97dd7.webp,4070313,1327232,different_unit,The same 2750 East 12th Street drawing as source 1411490. It shows a different area and arrangement from the 1125 Banner Avenue A plan.
+060d2cba80f168fdc815b586b623c1ab.webp,4214214,2983405,two,329 Gates unit 305 matches. The primary bath has a shower enclosure and the hall bath has a tub. Both have toilets and sinks.
+53f58480e5098d90d87e4d479df893ea.webp,4330333,3651233,unclear,Two rooms are labeled bathroom but neither shows fixtures. Cannot distinguish full and half baths or verify A.
+fed5f1402c04098a5cdc1efcbe9225b4.webp,4700703,4038210,two,Unit E label agrees with the line in 5E. The hall bath has a tub and the primary bath has a corner shower. Each has a sink and toilet. Floor unspecified.
+1d8928a30985b3b788c3513fa2f86bf8.webp,4700703,3707716,two,The hall tub and primary corner shower each share a room with a sink and toilet. The layout matches the rotated E plan from source 4038210. No floor or unit shown.
+23c2382817d197192c3b3e496cdb1d7a.webp,4866504,4260275,unclear,"A tub and a separate shower bath are visible but this unlabeled crop matches the room sizes, layout and watermark of the 3C plan from source 3677105. Cannot attribute it to 2B."
+a098a01c9c3a2e66e3298a774763de18.webp,4866504,3677105,different_unit,The 1692 Pacific Street plan explicitly names third-floor 3C. The page is for 2B.
+9e6724197a59c9d99a40a3d90ba138b2.webp,4964415,1739593,two,"1125 Banner Avenue unit C on the third floor agrees with 3C. Primary and hall bathrooms each show a tub, toilet and basin."
+6ce00cfc7d805eec5c3a4563708b1cb9.webp,5114197,4448412,two,The left bathroom has a shower with a drain and the right bathroom has a tub. Both show a sink and toilet. The drawing lacks a 604 label.
+03621acefea0f504cb3adc378780d916.webp,5139755,4689286,two,"284 Suydam apartment 1F matches. Both upper and lower WC rooms show a sink, toilet and shower enclosure with a fixture."
+4abde5b33165446a09f0adcef26f3d70.webp,5166370,4876875,two,"Theater House line 1704–2104 includes 1704. Two rooms have independent toilets, sinks and X-marked showers with fixtures."

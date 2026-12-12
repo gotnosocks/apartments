@@ -13,7 +13,8 @@ convergence gate; a fit that missed it is refused, exactly as `drift_deals.publi
 one. The refresher never fits anything, never reads a rent as a feature, and never invents a
 number:
 
-- **A continuing ad** (the fit held it out on its own scoring day) keeps the fit's exact
+- **A continuing ad** held out on the fit day with the same building, apartment,
+  bedroom count and full and half bath fields keeps the fit's exact
   predictive distribution for that ad. The walk is carried forward as `drift_today.walk`
   does: the mean moves `g` per week and the variance grows `tau^2` per week. The fresh ask is
   scored with `drift_score.score_rows(..., exact=True)`, so `below_share` and the quantiles
@@ -22,8 +23,19 @@ number:
   run) takes that apartment's published quantiles, scaled by the same walk. Its
   `below_share` is the probit/log-rent interpolation `apartments.site.lookup` uses, and
   `unit_ads`, `unit_sd`, `prev_ask` and `prev_day` come from the same row.
-- **A new ad in an apartment the fit has never seen** is not scored. It is counted in
-  `meta.json`'s `daily_refresh.unscored_new_units` until the next weekly refit scores it.
+- **An unmatched ad** waits for the next fit. The `daily_refresh.unscored_new_units`
+  count also includes ambiguous matches, changed layouts and returning listing IDs
+  already present in the fit outside its open set. A reopened training ad could
+  otherwise be compared with a prediction informed by its own ask.
+
+For new ads, match the current pipeline's `split_unit` to the weekly fit's `unit_id`
+using shared listing IDs in the same building. Check the entire building's history
+in both directions. This allows a renamed unit but rejects splits, merges and units
+with no shared ads. Legacy snapshots without `split_unit` use their existing unit key.
+Require one Today prediction and agreement on bedrooms and full baths. When Today
+includes half baths, both counts must be known and equal. Recompute the weekly
+layout and building cautions for matched new ads from the base fit. New asks cannot
+flag their own building.
 
 Only the boroughs the base fit trained on are kept. The served fit covers Manhattan, Brooklyn
 and Queens (the `mbq` dataset), so a Bronx, Staten Island or New Jersey ad cannot enter a table
@@ -46,16 +58,24 @@ backtest is still the validation of the model.
   "base_run": "...",
   "fit_scoring_day": "2026-12-05",
   "ads_sha256": "...",
+  "rows_sha256": "...",
   "pipeline_built": "2026-12-06T12:15:53+00:00",
   "continued_ads": 9981,
   "new_unit_ads": 0,
   "dropped_ads": 0,
+  "unscored_changed_ads": 0,
+  "unscored_returning_ads": 0,
   "unscored_new_units": 0
 }
 ```
 
-The refresher is idempotent: when the newest build's ads file is the one the table was made
-from it prints `already up to date for <sha12>` and exits 0 without touching a file.
+Changed continuing ads count separately from dropped ads and unscored new ads.
+Returning ads already in the weekly dataset outside its open set are a subset of
+`unscored_new_units`.
+
+The refresher skips a rebuild only when the weekly run, ads hash and rows hash all
+match. Unit assignments can change while the ads stay the same. A match prints
+`already up to date for <sha12>` and exits 0 without touching a file.
 `--force` rewrites anyway.
 
 ## Running it

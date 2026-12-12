@@ -826,6 +826,23 @@ def test_a_large_fit_can_stop_before_its_summary():
     assert "--no-summary" not in rest and "--outside-budget" not in rest
 
 
+def test_optional_lean_container_deadline(monkeypatch):
+    monkeypatch.setitem(sys.modules, "modal", mock.MagicMock())
+    monkeypatch.delenv("MODAL_LEAN_TIMEOUT_SECONDS", raising=False)
+    app = load("app")
+    app._large_function("H200", app.LEAN_MEMORY_MIB)
+    assert app.app.function.call_args.kwargs["timeout"] == app.LARGE_TIMEOUT
+    monkeypatch.setenv("MODAL_LEAN_TIMEOUT_SECONDS", "3200")
+    app._large_function("H200", app.LEAN_MEMORY_MIB)
+    assert app.app.function.call_args.kwargs["timeout"] == 3200
+    app._large_function("H200")
+    assert app.app.function.call_args.kwargs["timeout"] == app.LARGE_TIMEOUT
+    for invalid in ("0", "abc", str(app.LARGE_TIMEOUT + 1)):
+        monkeypatch.setenv("MODAL_LEAN_TIMEOUT_SECONDS", invalid)
+        with pytest.raises(ValueError):
+            app._large_function("H200", app.LEAN_MEMORY_MIB)
+
+
 def test_a_lean_large_fit_reserves_less_memory_and_builds_no_summary(monkeypatch):
     monkeypatch.setitem(sys.modules, "modal", mock.MagicMock())
     app = load("app")

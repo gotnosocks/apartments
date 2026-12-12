@@ -244,7 +244,10 @@ def pluto_columns(
     in `keys` from `table` (`lot_reads`), by L1's own functions. `ads` and `amenities` are
     the tables `asof_base` reads."""
     ks = building_zones_kitchen_sink
-    keyed = frame[["listing_id", "unit_id", "price_at", "bedrooms", "full_baths"]]
+    fields = ["listing_id", "unit_id", "price_at", "bedrooms", "full_baths"]
+    if "text_floor" in frame:
+        fields.append("text_floor")
+    keyed = frame[fields]
     keyed = keyed.assign(building=keys)
     lot = pd.Series(table.index, index=table.index)
     lot_registry = pd.DataFrame({"building": lot.to_numpy(), "bbl": lot.to_numpy()})

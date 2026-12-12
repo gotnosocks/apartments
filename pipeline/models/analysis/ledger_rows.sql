@@ -58,7 +58,10 @@ priced AS (
     FROM analysis.kept k
     LEFT JOIN analysis.latest_ask a USING (listing_id)
     LEFT JOIN sets s USING (listing_id)
-    LEFT JOIN analysis.concessions c USING (listing_id)
+    LEFT JOIN (
+        SELECT * FROM analysis.concessions
+        WHERE NOT (@VAR('withhold_stale_concessions') AND stale_price_only)
+    ) c USING (listing_id)
     LEFT JOIN analysis.relist_units u ON u.unit_id = k.unit_id
     WHERE k.listing_id NOT IN (SELECT listing_id FROM live WHERE change = 'exclude')
 )

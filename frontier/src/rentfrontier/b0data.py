@@ -5,8 +5,8 @@
 The script picks the newest build in DIR's `catalog.ndjson` (/data1/apartments/pipeline/datasets
 unless given), or the build whose rows file is FILE, and checks each file's SHA-256 against the
 catalog line. It then reads the build's rows, ads and records files, and the pipeline state at
-STATE for each ad's kept price changes, and writes `OUT/rows.parquet` with a row for every row
-of the rows file:
+STATE at the catalog's pinned table versions for each ad's kept price changes. It writes
+`OUT/rows.parquet` with a row for every row of the rows file:
 
 - `listing_id`, `audit_id` (the listing ID as text), `building`, `unit_id` (the row's
   `split_unit`, as `ops/pipeline/observations.py` gives it), `neighbourhood`, `price_at`.
@@ -55,6 +55,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 
 CATALOG = Path("/data1/apartments/pipeline/datasets")
@@ -140,20 +141,37 @@ FROM (
 """
 
 
-def query(rows: Path, ads: Path) -> str:
+def price_tables(con, line: dict) -> dict[str, str]:
+    """Use the catalog's physical snapshots, even if the current views have moved."""
+    tables = {}
+    for model in ("analysis.latest_ask", "analysis.latest_change", "ads.kept_changes"):
+        schema, name = model.split(".")
+        spec = line.get("models", {}).get(model, {})
+        table = spec.get("table", "")
+        prefix = f"pipeline.sqlmesh__{schema}.{schema}__{name}__"
+        if not re.fullmatch(re.escape(prefix) + "[0-9]+", table):
+            raise ValueError(f"missing or invalid catalog table for {model}")
+        n = con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+        if n != spec["rows"]:
+            raise ValueError(f"{table} has {n} rows, expected {spec['rows']}")
+        tables[model] = table
+    return tables
+
+
+def query(rows: Path, ads: Path, tables: dict[str, str]) -> str:
     return f"""
 WITH r AS (
     SELECT listing_id, building, split_unit AS unit_id, neighbourhood, price_at,
         strftime(price_at, '%Y-%m-%d') AS day, latest_ask, bedrooms, full_baths, half_baths
     FROM read_parquet('{rows}')
 ),
-la AS (SELECT listing_id, how, first_ask, latest_ask AS chosen FROM pipeline.analysis.latest_ask),
-lc AS (SELECT listing_id, near_first FROM pipeline.analysis.latest_change),
+la AS (SELECT listing_id, how, first_ask, latest_ask AS chosen FROM {tables["analysis.latest_ask"]}),
+lc AS (SELECT listing_id, near_first FROM {tables["analysis.latest_change"]}),
 k AS (
     SELECT r.listing_id,
         arg_max(k.day, k.n) FILTER (WHERE k.day >= r.day) AS live_day,
         arg_max(k.day, k.n) FILTER (WHERE k.day >= r.day AND k.price = lc.near_first) AS near_day
-    FROM r JOIN pipeline.ads.kept_changes k USING (listing_id) LEFT JOIN lc USING (listing_id)
+    FROM r JOIN {tables["ads.kept_changes"]} k USING (listing_id) LEFT JOIN lc USING (listing_id)
     GROUP BY r.listing_id
 ),
 rec AS (
@@ -206,20 +224,24 @@ def build(out: Path, state: Path, catalog: Path = CATALOG, rows: Path | None = N
 
     line = pick_build(catalog, rows)
     files = {kind: catalog / line[key]["path"] for kind, key in KINDS.items()}
+    if out.exists():
+        raise FileExistsError(out)
+    with duckdb.connect() as con:
+        con.execute(f"SET memory_limit = '{os.environ.get('B0DATA_MEMORY', '4GB')}'")
+        # The pipeline's sessions run in UTC, so the days here match its own.
+        con.execute("SET TimeZone = 'UTC'")
+        con.execute("SET threads = 4")
+        con.execute("SET preserve_insertion_order = false")
+        con.execute(
+            f"SET temp_directory = '{os.environ.get('TMPDIR', '/data1/apartments/tmp')}'"
+        )
+        con.execute(f"ATTACH '{state}' AS pipeline (READ_ONLY)")
+        tables = price_tables(con, line)
+        con.execute(record_flags(files["records"]))
+        table = con.sql(query(files["rows"], files["ads"], tables)).fetch_arrow_table()
+    if table.num_rows != line["rows"]["rows"]:
+        raise ValueError("price history join changed the row count")
     out.mkdir(parents=True, exist_ok=False)
-    con = duckdb.connect()
-    con.execute(f"SET memory_limit = '{os.environ.get('B0DATA_MEMORY', '4GB')}'")
-    # The pipeline's sessions run in UTC, so the days here match its own.
-    con.execute("SET TimeZone = 'UTC'")
-    con.execute("SET threads = 4")
-    con.execute("SET preserve_insertion_order = false")
-    con.execute(
-        f"SET temp_directory = '{os.environ.get('TMPDIR', '/data1/apartments/tmp')}'"
-    )
-    con.execute(f"ATTACH '{state}' AS pipeline (READ_ONLY)")
-    con.execute(record_flags(files["records"]))
-    table = con.sql(query(files["rows"], files["ads"])).fetch_arrow_table()
-    con.close()
     import pyarrow.parquet as pq
 
     pq.write_table(table, out / "rows.parquet")
@@ -236,6 +258,7 @@ def build(out: Path, state: Path, catalog: Path = CATALOG, rows: Path | None = N
         "stale_days": line.get("stale_days"),
         "label_rule": line.get("label_rule"),
         "state": str(state),
+        "price_tables": tables,
         "rows": table.num_rows,
         "latest_day_how": frame.latest_day_how.value_counts().to_dict(),
         "flags": {

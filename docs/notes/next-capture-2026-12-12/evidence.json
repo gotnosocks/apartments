@@ -1,0 +1,11 @@
+{
+  "amenity_records": 8169,
+  "changed_descriptions": 0,
+  "listings": 7640,
+  "multiple_descriptions": 13,
+  "new_payload_with_outdoor_claim": 38,
+  "new_payloads": 38,
+  "records": 8169,
+  "snapshot": "1b8bab22e813c4a6b16e6ffeb05db61d7d06556adcfe6d812594fb58fddbb695",
+  "unique_descriptions": 5460
+}

@@ -187,3 +187,121 @@ def test_the_cache_merges_another_runs_rows(tmp_path, monkeypatch):
         "c": [True, 1.5],
     }
     assert not list((tmp_path / "cache").glob("*.tmp"))
+
+
+@pytest.mark.parametrize("reversed_rows", [False, True])
+@pytest.mark.parametrize("cache", [False, True])
+def test_recapture_wins_in_codes_and_direct_readers(
+    tmp_path, monkeypatch, reversed_rows, cache
+):
+    from rentfrontier import building_gym, unit_features
+
+    featured = {
+        "propertyDetails": {
+            "amenities": {"list": ["GYM"]},
+            "features": {"list": ["DISHWASHER"]},
+        }
+    }
+    rows = [
+        (1, 1.0, 5.0, featured),
+        (1, 3.0, 3.0, {}),
+        (2, 6.0, None, featured),
+        (2, 5.0, 4.0, {}),
+        (3, None, 4.0, featured),
+        (3, None, None, {}),
+        (4, None, None, featured),
+        (5, 1.0, 1.0, {}),
+    ]
+    if reversed_rows:
+        rows.reverse()
+    path = _records(tmp_path, rows, row_group_size=1)
+    if not cache:
+        monkeypatch.setenv(textcache.ENV, "off")
+    t, c = listing_codes.scan(path)
+    assert t.set_index("listing_id").collected_at.to_dict() == {
+        "1": 5.0,
+        "2": 6.0,
+        "3": 4.0,
+        "5": 1.0,
+    }
+    codes = tmp_path / "codes.parquet"
+    listing_codes.expand(t, c).to_parquet(codes)
+    direct = building_gym.amenities(path)
+    assert direct.set_index("listing_id").gym.to_dict() == {
+        "1": True,
+        "2": True,
+        "3": True,
+        "5": False,
+    }
+    pd.testing.assert_frame_equal(direct, building_gym.amenities(codes=codes))
+    dish = unit_features.dishwashers(path)
+    assert dish.to_dict() == {"1": 1.0, "2": 1.0, "3": 1.0, "5": 0.0}
+    pd.testing.assert_series_equal(dish, unit_features.dishwashers(codes=codes))
+
+
+def test_recapture_tie_and_invalid_newer_record(tmp_path, monkeypatch):
+    path = _records(
+        tmp_path,
+        [
+            (1, 1.0, 5.0, {"media": {"photos": ["one"]}}),
+            (1, 2.0, 5.0, {}),
+            (1, 3.0, 6.0, "{broken"),
+        ],
+        row_group_size=1,
+    )
+    for enabled in (str(tmp_path / "cache"), "off"):
+        monkeypatch.setenv(textcache.ENV, enabled)
+        frame, _ = listing_codes.scan(path)
+        assert frame.collected_at.tolist() == [5.0] and frame.photos.tolist() == [1]
+
+
+def test_encoded_cache_keeps_only_hits_and_merges_across_batches(tmp_path, monkeypatch):
+    monkeypatch.setenv(textcache.ENV, str(tmp_path / "cache"))
+    monkeypatch.setattr(textcache, "BATCH", 2)
+    monkeypatch.setattr(textcache, "RAW_BATCH", 2)
+    cache = textcache.Cache("codes", "b" * 64)
+    records = _records(tmp_path)
+    rows = textcache.candidates(records, times=textcache.CAPTURE_TIMES)
+    cache.update({"unrelated": [True]})
+    cold = textcache.parsed(
+        records, rows, cache, listing_codes.parse_codes, encoded=True
+    )
+    assert set(cold) == {sha for _, _, sha in rows}
+    assert all(isinstance(x, str) for x in cold.values())
+    assert cache.load() == {
+        "unrelated": [True],
+        **{k: json.loads(v) for k, v in cold.items()},
+    }
+    assert pq.ParquetFile(cache.path).num_row_groups > 1
+    # Broken entries are misses even when the reader defers JSON expansion.
+    key = rows[-1][-1]
+    cache._write({**cold, key: "["})
+    seen = []
+
+    def parse(raw):
+        seen.append(_sha(raw))
+        return listing_codes.parse_codes(raw)
+
+    fixed = textcache.parsed(records, rows, cache, parse, encoded=True)
+    assert seen == [key]
+    assert fixed == cold
+    assert cache.load(encoded=True) == cold
+
+
+def test_worker_cache_does_not_lose_transient_codes(tmp_path, monkeypatch):
+    monkeypatch.setattr(textcache, "PARALLEL_ABOVE", 0)
+    monkeypatch.setattr(textcache, "RAW_BATCH", 2)
+    records = _records(
+        tmp_path,
+        [
+            (1, 1.0, 1.0, {"propertyDetails": {"features": {"list": ["OLD"]}}}),
+            (2, 2.0, 2.0, {}),
+            (1, 3.0, 3.0, {"propertyDetails": {"features": {"list": ["NEW"]}}}),
+        ],
+    )
+    cached, codes = listing_codes.scan(records)
+    assert codes["feat"].bit == {"OLD": 0, "NEW": 1}
+    assert cached.mask_feat.tolist() == [2, 0]
+    again, again_codes = listing_codes.scan(records)
+    assert again_codes["feat"].bit == codes["feat"].bit
+    pd.testing.assert_frame_equal(cached, again)

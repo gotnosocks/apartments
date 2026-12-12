@@ -1,0 +1,13 @@
+recovered,cross_page,within_two,pairs,buildings,histories,beds,baths,floors_compared,floors,times_compared,overlap,flags
+both,False,False,2190,91,861,36,40,1,0,2177,0,76
+both,False,True,1437,114,864,12,53,3,0,1437,8,71
+both,True,False,35,13,20,0,1,0,0,35,0,1
+both,True,True,56,17,33,0,6,0,0,56,0,6
+neither,False,False,44119,338,10584,502,1543,40,1,43881,1,1962
+neither,False,True,23325,358,9944,235,1280,26,0,23211,376,1815
+neither,True,False,2169,149,736,15,70,1,0,2157,1,84
+neither,True,True,1444,158,712,7,49,2,0,1437,21,74
+one,False,False,4723,222,1622,36,253,0,0,4702,0,284
+one,False,True,1956,208,1234,23,146,0,0,1948,34,195
+one,True,False,213,41,112,3,1,0,0,209,0,4
+one,True,True,88,34,63,0,1,0,0,84,4,5

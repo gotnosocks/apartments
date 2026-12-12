@@ -14,7 +14,8 @@ a record of the export, `project` repeats both steps:
    `project_advertisement` does.
 3. It calls `analytical.attributes` and `analytical._rental_flags`, and it marks the ad
    furnished when the flag is unknown and `historical_dataset._description_furnished` finds a
-   furnished phrase in the description.
+   furnished phrase in the description. Only the isolated outdoor furniture trial
+   discounts references to furniture on decks and similar amenities.
 4. It reads the description with `steps.adtext`, as the chain's rules `elevator-from-ad-v1` and
    `pets-from-ad-v2` read a row's description, into `elevator_text` and `pet_policy_text`.
    `ads.attributes` merges these readings over an ad's records and fills an unknown elevator
@@ -72,7 +73,7 @@ def codes(details, key):
     return [] if value is None else value
 
 
-def project(record):
+def project(record, *, ignore_outdoor=False):
     """The record's id and a dict of canonical-JSON values for KEYS, from its JSON text."""
     listing = normalize(json.loads(record))
     details = listing.get("propertyDetails")
@@ -107,7 +108,9 @@ def project(record):
     values = analytical.attributes(raw)
     flags = analytical._rental_flags(raw)
     description = str(listing.get("description") or "").lower()
-    if flags["furnished"] is None and _description_furnished(description):
+    if flags["furnished"] is None and _description_furnished(
+        description, ignore_outdoor=ignore_outdoor
+    ):
         flags["furnished"] = True
     values.update(flags)
     values["elevator_text"] = adtext.elevator(description)
@@ -117,11 +120,11 @@ def project(record):
     }
 
 
-def project_batch(records):
+def project_batch(records, *, ignore_outdoor=False):
     """Rows of (record_sha256, id, parsed, *values) for (record_sha256, record) pairs."""
     rows = []
     for sha256, record in records:
-        record_id, values = project(record)
+        record_id, values = project(record, ignore_outdoor=ignore_outdoor)
         if values is None:
             rows.append((sha256, record_id, False, *(None for _ in KEYS)))
         else:

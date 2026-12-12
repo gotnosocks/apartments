@@ -226,7 +226,18 @@ def ad_columns(
     add("ad:codes_unknown", c.photos.isna().to_numpy())
 
     e = extras.drop_duplicates("listing_id").set_index("listing_id").reindex(lid)
-    add("ad:months_free", pd.to_numeric(e.months_free, errors="coerce").fillna(0))
+    months = pd.to_numeric(e.months_free, errors="coerce").fillna(0)
+    if "annual_offer_months" in frame:
+        # Opt-in b0annual research dataset. Copy can supply a missing predictor
+        # only, never an adjustment to the rent or a replacement for coded terms.
+        extra = frame.annual_offer_months.to_numpy(dtype=float, na_value=np.nan)
+        present = ~np.isnan(extra)
+        eligible = (e.months_free.isna() & e.lease_term.isna()).to_numpy()
+        valid = (extra >= 0.5) & (extra <= 4) & (2 * extra == np.round(2 * extra))
+        if np.any(present & ~(eligible & valid)):
+            raise ValueError("invalid or conflicting annual incentive")
+        months = np.where(present, extra, months.to_numpy(float))
+    add("ad:months_free", months)
     term = pd.to_numeric(e.lease_term, errors="coerce").to_numpy(float)
     add("ad:lease_long", np.isfinite(term) & (term > 12))
     add("ad:lease_short", np.isfinite(term) & (term < 12))
@@ -374,6 +385,22 @@ def asof_base(
     lower = lab.str.contains(LOWER).to_numpy() & ~ph & ~garden
     floor = np.where(np.isnan(listed) & (garden | lower), 1.0, listed)
     floor = np.where(np.isnan(floor) & ph, count, floor)
+    if "text_floor" in frame:
+        # Use only the current ad. Never feed this claim to past_max, including
+        # when the building has no lot height and another ad is a penthouse.
+        claim = frame.text_floor.to_numpy(dtype=float, na_value=np.nan)
+        cap = rows.building_floor_count.to_numpy(dtype=float, na_value=np.nan)
+        allowed = (
+            np.isnan(floor)
+            & ~ph
+            & (claim >= 1)
+            & (claim <= 80)
+            & (claim == np.floor(claim))
+            & (claim <= cap)
+        )
+        if np.any(~np.isnan(claim) & ~allowed):
+            raise ValueError("invalid or conflicting text_floor")
+        floor = np.where(allowed, claim, floor)
     top = (count >= 2) & (floor >= count)
     group = {"elev": base["bld:elevator"], "walkup": ~base["bld:elevator"]}
     cols = {}

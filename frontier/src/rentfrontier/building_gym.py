@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import textcache
 from .unit_features import RECORDS, ROWS
 
 GYM_CODE = "GYM"
@@ -64,27 +65,18 @@ def amenities(records: Path | None = None, codes: Path | None = None) -> pd.Data
     """
     if codes is not None:
         return amenities_from_codes(Path(codes))
-    import pyarrow.parquet as pq
-
-    records_path = RECORDS if records is None else Path(records)
-    f = pq.ParquetFile(records_path)
+    records = RECORDS if records is None else Path(records)
     latest: dict[str, tuple] = {}
-    for i in range(f.num_row_groups):
-        t = f.read_row_group(
-            i, columns=["listing_id", "collected_at", "raw_listing_json"]
-        ).to_pandas()
-        for lid, at, raw in zip(
-            t.listing_id.astype(str), t.collected_at, t.raw_listing_json
-        ):
-            if lid in latest and latest[lid][0] >= at:
-                continue
-            try:
-                j = json.loads(raw)
-            except (TypeError, ValueError):
-                continue
-            am = ((j.get("propertyDetails") or {}).get("amenities") or {}).get("list")
-            am = am or []
-            latest[lid] = (at, bool(am), GYM_CODE in am)
+    for lid, at, raw in textcache.raw_captures(records):
+        if lid in latest and latest[lid][0] >= at:
+            continue
+        try:
+            j = json.loads(raw)
+        except (TypeError, ValueError):
+            continue
+        am = ((j.get("propertyDetails") or {}).get("amenities") or {}).get("list")
+        am = am or []
+        latest[lid] = (at, bool(am), GYM_CODE in am)
     return pd.DataFrame(
         [(k, v[1], v[2]) for k, v in latest.items()],
         columns=["listing_id", "states", "gym"],

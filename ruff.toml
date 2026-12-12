@@ -8,6 +8,9 @@
 include = ["*.py"]
 force-exclude = true
 extend-exclude = [
+    # Local exports include private evidence and unrelated generated scripts.
+    # Keep the root output directory out of repository-wide writes.
+    "output/**",
     "docs/analysis/scripts/adjudicate_advertised_net_review.py",
     "docs/analysis/scripts/adjudicate_laundry_residual_review.py",
     "docs/analysis/scripts/adjudicate_rent_basis_review.py",

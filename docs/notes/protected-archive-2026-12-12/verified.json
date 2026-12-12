@@ -1,0 +1,29 @@
+{
+  "added": 7640,
+  "buildings": 429,
+  "closure_steps": [
+    1224,
+    6
+  ],
+  "direct_deferred": 844,
+  "incumbent_pairs": 2974891,
+  "inputs": {
+    "exclusions": "81592f44d8bfc90a618a62cecda61a1edc31409b68f1f560b451c3c2a165d725",
+    "new": "4ad79c2e62a429b2e0ef2af20828af120c03152dc18c74d10562c089f287f61c",
+    "old": "909cb2223723d2e6d1d84b4f6cde0cffe32bf89452c53cbc19d05dc314a19ca2"
+  },
+  "mixed_pairs": 6977,
+  "new_pairs": 3718,
+  "removed": 325,
+  "rows": 2874657,
+  "sha256": "a05b31a0e28b22927948c9363b01ea1a015723c386b95b8cb27093d4f33d7455",
+  "statuses": {
+    "ACTIVE": 34,
+    "DELISTED": 1009,
+    "IN_CONTRACT": 3,
+    "NO_LONGER_AVAILABLE": 1722,
+    "RENTED": 4871,
+    "TEMPORARILY_OFF_MARKET": 1
+  },
+  "unchanged": 2867017
+}

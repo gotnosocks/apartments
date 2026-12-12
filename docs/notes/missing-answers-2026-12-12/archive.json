@@ -1,0 +1,129 @@
+{
+  "ads_sha256": "2f48b43dc9886e00e5e9692cef8ab3a35e8f3b923c6865517f5b07a56990b1ae",
+  "answers": 3504237,
+  "gaps": [
+    {
+      "gaps": 126,
+      "repeated": 117,
+      "repeated_returned": 0,
+      "returned": 0,
+      "status": "ACTIVE"
+    },
+    {
+      "gaps": 147,
+      "repeated": 127,
+      "repeated_returned": 0,
+      "returned": 0,
+      "status": "DRAFT"
+    },
+    {
+      "gaps": 3,
+      "repeated": 3,
+      "repeated_returned": 0,
+      "returned": 0,
+      "status": "IN_BROKERAGE_REVIEW"
+    },
+    {
+      "gaps": 1,
+      "repeated": 1,
+      "repeated_returned": 0,
+      "returned": 0,
+      "status": "IN_CONTRACT"
+    },
+    {
+      "gaps": 457,
+      "repeated": 455,
+      "repeated_returned": 0,
+      "returned": 0,
+      "status": "IN_STREETEASY_REVIEW"
+    },
+    {
+      "gaps": 4,
+      "repeated": 4,
+      "repeated_returned": 0,
+      "returned": 0,
+      "status": "TEMPORARILY_OFF_MARKET"
+    }
+  ],
+  "missing": 7395,
+  "no_prior": {
+    "ids": 5,
+    "later_record": 0,
+    "replies": 9
+  },
+  "pending": [
+    {
+      "ads": 44,
+      "in_rows": false,
+      "longest_days": 55,
+      "repeated": 38,
+      "replies": 388,
+      "status": "ACTIVE"
+    },
+    {
+      "ads": 82,
+      "in_rows": true,
+      "longest_days": 57,
+      "repeated": 79,
+      "replies": 883,
+      "status": "ACTIVE"
+    },
+    {
+      "ads": 147,
+      "in_rows": false,
+      "longest_days": 51,
+      "repeated": 127,
+      "replies": 805,
+      "status": "DRAFT"
+    },
+    {
+      "ads": 3,
+      "in_rows": false,
+      "longest_days": 55,
+      "repeated": 3,
+      "replies": 36,
+      "status": "IN_BROKERAGE_REVIEW"
+    },
+    {
+      "ads": 1,
+      "in_rows": true,
+      "longest_days": 18,
+      "repeated": 1,
+      "replies": 7,
+      "status": "IN_CONTRACT"
+    },
+    {
+      "ads": 413,
+      "in_rows": false,
+      "longest_days": 56,
+      "repeated": 411,
+      "replies": 4704,
+      "status": "IN_STREETEASY_REVIEW"
+    },
+    {
+      "ads": 44,
+      "in_rows": true,
+      "longest_days": 57,
+      "repeated": 44,
+      "replies": 519,
+      "status": "IN_STREETEASY_REVIEW"
+    },
+    {
+      "ads": 2,
+      "in_rows": false,
+      "longest_days": 31,
+      "repeated": 2,
+      "replies": 21,
+      "status": "TEMPORARILY_OFF_MARKET"
+    },
+    {
+      "ads": 2,
+      "in_rows": true,
+      "longest_days": 55,
+      "repeated": 2,
+      "replies": 23,
+      "status": "TEMPORARILY_OFF_MARKET"
+    }
+  ],
+  "table": "pipeline.sqlmesh__ads.ads__answers__2874984043"
+}

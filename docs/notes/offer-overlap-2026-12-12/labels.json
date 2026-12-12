@@ -1,0 +1,52 @@
+{
+  "labels": [
+    {
+      "ads": 47,
+      "buildings": 32,
+      "final_minute": 0,
+      "matches_gross": 47,
+      "matches_net": 0,
+      "median_change": 399.0,
+      "narrow_review": 43,
+      "status": "DELISTED"
+    },
+    {
+      "ads": 62,
+      "buildings": 45,
+      "final_minute": 0,
+      "matches_gross": 61,
+      "matches_net": 0,
+      "median_change": 414.0,
+      "narrow_review": 57,
+      "status": "RENTED"
+    },
+    {
+      "ads": 109,
+      "buildings": 75,
+      "final_minute": 0,
+      "matches_gross": 108,
+      "matches_net": 0,
+      "median_change": 406.0,
+      "narrow_review": 100,
+      "status": null
+    }
+  ],
+  "other": [
+    {
+      "above_prior_net": true,
+      "ads": 1,
+      "latest_ask_how": "latest",
+      "model_gross": true
+    }
+  ],
+  "test_by_fitted_unit": [
+    {
+      "buildings": 5,
+      "links": 5,
+      "open": true,
+      "priors": 5,
+      "targets": 5,
+      "with_narrow": 4
+    }
+  ]
+}

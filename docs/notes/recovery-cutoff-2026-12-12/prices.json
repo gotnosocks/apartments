@@ -1,0 +1,43 @@
+{
+  "checks": [
+    {
+      "discount": 0,
+      "manual": 0,
+      "price_difference": 0,
+      "route_difference": 0,
+      "screened": 59,
+      "variant": "original"
+    },
+    {
+      "discount": 0,
+      "manual": 0,
+      "price_difference": 0,
+      "route_difference": 0,
+      "screened": 59,
+      "variant": "control"
+    },
+    {
+      "discount": 0,
+      "manual": 0,
+      "price_difference": 0,
+      "route_difference": 0,
+      "screened": 59,
+      "variant": "recovery"
+    },
+    {
+      "discount": 0,
+      "manual": 0,
+      "price_difference": 0,
+      "route_difference": 0,
+      "screened": 59,
+      "variant": "stricter"
+    }
+  ],
+  "chooser": "876fae7ee340dd6e34e4ca3ad1d74e6cdc6002980a8300ea7c14b1df6a803251",
+  "differences": {
+    "changed_by_recoveries": 0,
+    "queued": 0
+  },
+  "queue": "32535fc93f02043b4d17ad0800d906d8f8c7f9be4518453fb04b3685dd6384b9",
+  "roles": "81b7c3704bd7a0c888cbee59d3b7297c68968f6612e4fd7425365fbadfdd6b14"
+}

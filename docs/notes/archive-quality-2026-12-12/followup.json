@@ -1,0 +1,62 @@
+{
+  "/data1/apartments/pipeline/datasets/ads-06d8226c85ba9323.parquet": {
+    "rows": 3224034,
+    "sha256": "06d8226c85ba9323d7d2cb7df29901f12bcb5e127c5b61e794a1bc22c1874a39"
+  },
+  "/data1/apartments/pipeline/datasets/rows-e6deb79ae55ebdd2.parquet": {
+    "rows": 2867773,
+    "sha256": "e6deb79ae55ebdd2eab811a3d378678d1d2dc959401fd9d20938ed1518f320ba"
+  },
+  "/data1/apartments/tmp/market-followup-20261212/fresh/dec05/outcomes.parquet": {
+    "rows": 10511,
+    "sha256": "f4b9455edd3e59c1b985ccdeb8c2788df3ea8ae50a0a3615048f3fad9e626080"
+  },
+  "/data1/apartments/tmp/market-followup-20261212/fresh/dec11/outcomes.parquet": {
+    "rows": 10327,
+    "sha256": "cc0a19aae0a99fbd21d682a47d334468537bca447d6370c6689a720d5a4ab49b"
+  },
+  "/data1/apartments/tmp/market-followup-20261212/fresh/y-4f487ef/outcomes.parquet": {
+    "rows": 6502,
+    "sha256": "1b1e543a8f34af3920d379ca3980bb6f299dda952481426387e11ede94dc81f9"
+  },
+  "/data1/apartments/tmp/market-followup-20261212/fresh/y-6187fa6/outcomes.parquet": {
+    "rows": 6199,
+    "sha256": "9593d0002d21bd445ffb30bf527d7ae78f116cba623e54a748825a91c8b75127"
+  },
+  "/data1/apartments/tmp/market-followup-20261212/fresh/y-b157a29/outcomes.parquet": {
+    "rows": 6200,
+    "sha256": "2f2acf43f77db3eb0c95b95a7f72b0198fa374f304d82549c2f189a61a371df8"
+  },
+  "/data1/apartments/tmp/market-followup-20261212/fresh/y-c1761f1/outcomes.parquet": {
+    "rows": 6565,
+    "sha256": "93aec638b510a96165d1b5b3435291b12f2306c7a96ff3eeea1d0e84b365c88f"
+  },
+  "/data1/apartments/tmp/market-followup-20261212/fresh/y-dc38d9c/outcomes.parquet": {
+    "rows": 10159,
+    "sha256": "17a081240da288f088b8704c314ef73199482ddc8687158239af7ea1a1b84493"
+  },
+  "/data1/apartments/tmp/market-followup-20261212/fresh/y-ddd2fe8/outcomes.parquet": {
+    "rows": 6774,
+    "sha256": "fc9a0ee785f56122703016079af4f774e8f017d366c5e6af4be49042659f3bf2"
+  },
+  "output/cutoff/main/roles.parquet": {
+    "rows": 2728842,
+    "sha256": "81b7c3704bd7a0c888cbee59d3b7297c68968f6612e4fd7425365fbadfdd6b14"
+  },
+  "output/next/history/review.csv": {
+    "rows": 2116,
+    "sha256": "eeef0814bf0089bfde26125a2da8029d4f2572afdfdb5f888ebcf097911da695"
+  },
+  "output/next/primary/sample.parquet": {
+    "rows": 2875088,
+    "sha256": "4a5a9e8b95b583435cb017cbb1a89a0ebb859feec9d839efdea56db6d0f11f3e"
+  },
+  "output/next/returns.csv": {
+    "rows": 375,
+    "sha256": "97cab6edce27e441b6162fce37bea8cadb6a06520f680416802a3c47e1f44eea"
+  },
+  "output/next/witness.csv": {
+    "rows": 375,
+    "sha256": "1ff12328104fc5852443a0ecba4b1e87a5ee7f55296ea6150965dac52121cb92"
+  }
+}

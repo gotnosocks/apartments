@@ -1,0 +1,18 @@
+indicator,n,low,high,extreme_pct
+true,226320,2685,2145,2.13
+has_prior,222494,2655,2031,2.11
+bed_change,3592,69,87,4.34
+bath_change,4168,46,65,2.66
+area_change,1167,29,23,4.46
+concession,22824,148,178,1.43
+missing_area,156384,1947,1470,2.19
+bedroom_text,2734,38,47,3.11
+flex,4165,62,35,2.33
+fewer_or_flex,5868,87,52,2.37
+restricted,582,48,10,9.97
+stabilized,7058,169,45,3.03
+bed_change or bath_change,7760,115,152,3.44
+(bed_change or bath_change) and not (bedroom_text or flex),7284,98,139,3.25
+bedroom_text or flex,6672,96,82,2.67
+bed_change or bath_change or area_change,8775,139,171,3.53
+bed_change or bath_change or area_change or bedroom_text or flex,14926,215,239,3.04

@@ -38,9 +38,27 @@ def build(monkeypatch, tmp_path):
     return load("build", BUILD).build
 
 
+@pytest.mark.parametrize("shared", ["state", "out"])
+@pytest.mark.parametrize(
+    "flag", ["PIPELINE_OUTDOOR_FURNITURE", "PIPELINE_WITHHOLD_STALE_CONCESSIONS"]
+)
+def test_sensitivity_build_requires_isolated_paths(tmp_path, monkeypatch, shared, flag):
+    module = load("build", BUILD)
+    monkeypatch.setenv(flag, "1")
+    monkeypatch.setattr(module, "DEFAULT_STATE", tmp_path / "state")
+    monkeypatch.setattr(module, "DEFAULT_OUT", tmp_path / "out")
+    state = module.DEFAULT_STATE if shared == "state" else tmp_path / "scratch"
+    out = module.DEFAULT_OUT if shared == "out" else tmp_path / "scratch"
+    with pytest.raises(SystemExit, match="separate --state and --out"):
+        module.build(tmp_path / "export", state, out)
+    assert not state.exists() and not out.exists()
+
+
 def test_build_writes_hashed_files_and_a_catalog_line(tmp_path, build):
     export = copy_export(tmp_path)
     first = build(export, tmp_path / "state", tmp_path / "out")
+    assert first["withhold_stale_concessions"] is False
+    assert first["stale_price_only_before_deduplication"] == 0
     frames = {}
     for stem, key, model in (
         ("rows", "rows", "analysis.rows"),
@@ -140,6 +158,61 @@ def back_on_market(record, listing_id, day, price):
             },
         )
     return json.dumps(record, sort_keys=True)
+
+
+def test_outdoor_furniture_across_topups(tmp_path, build, monkeypatch):
+    """Stripped copy cannot erase furniture evidence or turn a roof into a furnished home."""
+    export = copy_export(tmp_path)
+    state, out = tmp_path / "state", tmp_path / "out"
+
+    def capture(key, text, *, furnished=False):
+        details = {"features": {"list": ["FURNISHED"]}} if furnished else True
+        record = json.loads(
+            helpers.ad_record(
+                key, [("2026-10-19", 3100)], description=text, details=details
+            )
+        )
+        record.update(buildingId="72793", slug=f"roof-{key}")
+        return key, json.dumps(record, sort_keys=True)
+
+    def excluded(result):
+        ads = pd.read_parquet(out / result["ads_file"]["path"])
+        cases = ads[ads.listing_id.isin(["5900041", "5900042", "5900043"])]
+        assert len(cases) == 3
+        return {
+            row.listing_id
+            for row in cases.itertuples()
+            if "excluded_furnished" in row.exclusion_reasons
+        }
+
+    roof = "Building amenities include a fully furnished roof deck."
+    initial = [
+        capture(5900041, roof),
+        capture(5900042, roof + " This apartment comes furnished."),
+        capture(5900043, roof),
+    ]
+    append_answers(export, helpers.answers("listing_id", initial, 7001, "2026-10-20"))
+    monkeypatch.delenv("PIPELINE_OUTDOOR_FURNITURE", raising=False)
+    ordinary = build(export, state, out)
+    assert not ordinary["outdoor_furniture"]
+    assert excluded(ordinary) == {"5900041", "5900042", "5900043"}
+    # Same state and source. A rule change must invalidate the cached projection.
+    monkeypatch.setenv("PIPELINE_OUTDOOR_FURNITURE", "1")
+    first = build(export, state, out)
+    assert first["outdoor_furniture"] and not first["top_up"]
+    assert excluded(first) == {"5900042"}
+
+    later = [
+        capture(5900041, None),
+        capture(5900042, None),
+        capture(5900043, roof, furnished=True),
+    ]
+    append_answers(export, helpers.answers("listing_id", later, 7011, "2026-10-21"))
+    topup = build(export, state, out)
+    full = build(export, tmp_path / "fresh", tmp_path / "out-fresh")
+    assert topup["top_up"] and not full["top_up"]
+    assert excluded(topup) == {"5900042", "5900043"}
+    assert topup["ads_file"] == full["ads_file"] and topup["rows"] == full["rows"]
 
 
 def test_topup_build_equals_a_full_build(tmp_path, build):

@@ -1,0 +1,70 @@
+{
+  "dec11_to_12": {
+    "prices": {
+      "later_day/flat": 5,
+      "same_day/down": 6,
+      "same_day/flat": 250,
+      "same_day/up": 14
+    },
+    "reasons": {
+      "observed/later_day": 5,
+      "unconfirmed_exit/intermediate_exit": 1,
+      "unconfirmed_exit/invalid_history": 11,
+      "unconfirmed_exit/outside_dates": 3,
+      "unconfirmed_exit/reopened": 21,
+      "unconfirmed_exit/same_day": 270
+    },
+    "strict_sha256": "cc0a19aae0a99fbd21d682a47d334468537bca447d6370c6689a720d5a4ab49b",
+    "supported": 275,
+    "utc_cutoff": "2026-12-11T10:53:18+00:00"
+  },
+  "dec5_revision": {
+    "added": 264,
+    "removed": 5,
+    "revised": 0
+  },
+  "dec5_to_11": {
+    "prices": {
+      "later_day/down": 50,
+      "later_day/flat": 1194,
+      "later_day/up": 223,
+      "same_day/down": 1,
+      "same_day/flat": 52,
+      "same_day/up": 1
+    },
+    "reasons": {
+      "observed/later_day": 1467,
+      "unconfirmed_exit/exit_before_cutoff": 1,
+      "unconfirmed_exit/invalid_history": 2,
+      "unconfirmed_exit/not_active_at_capture": 1,
+      "unconfirmed_exit/outside_dates": 8,
+      "unconfirmed_exit/reopened": 8,
+      "unconfirmed_exit/same_day": 54
+    },
+    "strict_sha256": "3a653cbe5e87e577447063d9056bdd0682da12f812c1d1749b4ca4a674394988",
+    "supported": 1521,
+    "utc_cutoff": "2026-12-05T17:50:13+00:00"
+  },
+  "dec5_to_12": {
+    "prices": {
+      "later_day/down": 61,
+      "later_day/flat": 1426,
+      "later_day/up": 239,
+      "same_day/down": 1,
+      "same_day/flat": 52,
+      "same_day/up": 1
+    },
+    "reasons": {
+      "observed/later_day": 1726,
+      "unconfirmed_exit/exit_before_cutoff": 1,
+      "unconfirmed_exit/invalid_history": 2,
+      "unconfirmed_exit/not_active_at_capture": 1,
+      "unconfirmed_exit/outside_dates": 8,
+      "unconfirmed_exit/reopened": 8,
+      "unconfirmed_exit/same_day": 54
+    },
+    "strict_sha256": "f4b9455edd3e59c1b985ccdeb8c2788df3ea8ae50a0a3615048f3fad9e626080",
+    "supported": 1780,
+    "utc_cutoff": "2026-12-05T17:50:13+00:00"
+  }
+}

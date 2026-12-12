@@ -1,0 +1,218 @@
+{
+  "archive": {
+    "beds": {
+      "active": 93,
+      "active_loss": 0,
+      "buildings": 32,
+      "closed": 51,
+      "closed_loss": 3,
+      "difference": 0.058823529411764705,
+      "drop_one_range": [
+        0.02040816326530612,
+        0.06382978723404255
+      ],
+      "equal_buildings": 0.0625,
+      "expected": 0,
+      "groups": 38,
+      "most_losses": 2,
+      "with_loss": 2
+    },
+    "building": {
+      "active": 734,
+      "active_loss": 0,
+      "buildings": 171,
+      "closed": 349,
+      "closed_loss": 65,
+      "difference": 0.18624641833810887,
+      "drop_one_range": [
+        0.1572700296735905,
+        0.19756838905775076
+      ],
+      "equal_buildings": 0.252046783625731,
+      "expected": 0,
+      "groups": 171,
+      "most_losses": 12,
+      "with_loss": 44
+    },
+    "control": {
+      "buildings": 780,
+      "lost": 1,
+      "missing": 0,
+      "most_losses": 1,
+      "n": 2032,
+      "with_loss": 1
+    },
+    "dates": {
+      "active": 199,
+      "active_loss": 0,
+      "buildings": 37,
+      "closed": 61,
+      "closed_loss": 3,
+      "difference": 0.04918032786885246,
+      "drop_one_range": [
+        0.01694915254237288,
+        0.05263157894736842
+      ],
+      "equal_buildings": 0.05405405405405406,
+      "expected": 0,
+      "groups": 37,
+      "most_losses": 2,
+      "with_loss": 2
+    },
+    "offer": {
+      "active": 77,
+      "active_loss": 0,
+      "buildings": 30,
+      "closed": 46,
+      "closed_loss": 1,
+      "difference": 0.021739130434782608,
+      "drop_one_range": [
+        0.0,
+        0.023809523809523808
+      ],
+      "equal_buildings": 0.03333333333333333,
+      "expected": 0,
+      "groups": 35,
+      "most_losses": 1,
+      "with_loss": 1
+    },
+    "roles": [
+      {
+        "active": false,
+        "ads": 7,
+        "lost": 2,
+        "role": "other_identity"
+      },
+      {
+        "active": false,
+        "ads": 76,
+        "lost": 2,
+        "role": "outside"
+      },
+      {
+        "active": false,
+        "ads": 1,
+        "lost": 0,
+        "role": "test"
+      },
+      {
+        "active": false,
+        "ads": 3,
+        "lost": 0,
+        "role": "timing"
+      },
+      {
+        "active": false,
+        "ads": 424,
+        "lost": 109,
+        "role": "train"
+      },
+      {
+        "active": true,
+        "ads": 246,
+        "lost": 0,
+        "role": "outside"
+      },
+      {
+        "active": true,
+        "ads": 1786,
+        "lost": 1,
+        "role": "test"
+      }
+    ],
+    "terminal": {
+      "buildings": 276,
+      "lost": 113,
+      "missing": 0,
+      "most_losses": 12,
+      "n": 511,
+      "with_loss": 79
+    }
+  },
+  "fresh": {
+    "beds": {
+      "active": 62,
+      "active_loss": 0,
+      "buildings": 18,
+      "closed": 25,
+      "closed_loss": 4,
+      "difference": 0.16,
+      "drop_one_range": [
+        0.08695652173913043,
+        0.18181818181818182
+      ],
+      "equal_buildings": 0.16666666666666666,
+      "expected": 0,
+      "groups": 19,
+      "most_losses": 2,
+      "with_loss": 3
+    },
+    "building": {
+      "active": 146,
+      "active_loss": 0,
+      "buildings": 24,
+      "closed": 35,
+      "closed_loss": 6,
+      "difference": 0.17142857142857143,
+      "drop_one_range": [
+        0.12121212121212122,
+        0.1875
+      ],
+      "equal_buildings": 0.16666666666666666,
+      "expected": 0,
+      "groups": 24,
+      "most_losses": 2,
+      "with_loss": 4
+    },
+    "control": {
+      "buildings": 781,
+      "lost": 1,
+      "missing": 0,
+      "most_losses": 1,
+      "n": 2101,
+      "with_loss": 1
+    },
+    "dates": {
+      "active": 146,
+      "active_loss": 0,
+      "buildings": 24,
+      "closed": 35,
+      "closed_loss": 6,
+      "difference": 0.17142857142857143,
+      "drop_one_range": [
+        0.12121212121212122,
+        0.1875
+      ],
+      "equal_buildings": 0.16666666666666666,
+      "expected": 0,
+      "groups": 24,
+      "most_losses": 2,
+      "with_loss": 4
+    },
+    "offer": {
+      "active": 40,
+      "active_loss": 0,
+      "buildings": 15,
+      "closed": 20,
+      "closed_loss": 3,
+      "difference": 0.15,
+      "drop_one_range": [
+        0.05555555555555555,
+        0.17647058823529413
+      ],
+      "equal_buildings": 0.13333333333333333,
+      "expected": 0,
+      "groups": 15,
+      "most_losses": 2,
+      "with_loss": 2
+    },
+    "terminal": {
+      "buildings": 37,
+      "lost": 11,
+      "missing": 0,
+      "most_losses": 2,
+      "n": 48,
+      "with_loss": 9
+    }
+  }
+}
