@@ -11,9 +11,10 @@ from scipy.special import ndtr
 from .contract import Contract
 from .contract_fit import chosen, materialize
 from .evaluate import dump, load
-from .nominal import Coupling, categorical, interpolate, simulate
+from .nominal import Coupling, categorical, simulate
 from .owner import digest
 from .prepare import ROOT, WORK, verify
+from .rank import interpolate
 from .rule_fit import base, locked
 from .sticker import round_price
 from .terms import package
@@ -33,11 +34,12 @@ class Moment:
         offset: float,
         discounted: bool,
         rng,
+        sorting: float = 0.0,
     ):
         k = package(f.net.to_numpy(), f.gross.to_numpy())
         ix = np.flatnonzero((k > 0) == discounted)
         ix = rng.choice(ix, min(len(ix), 3000), replace=False)
-        self.link = link = Coupling.build(f, cal, contract, ix, k[ix], offset)
+        self.link = link = Coupling.build(f, cal, contract, ix, k[ix], offset, sorting)
         special = contract.law.atom.sum(axis=1)[ix]
         self.atom = (
             special / (1 - contract.discount[ix])
@@ -102,14 +104,16 @@ def solve(fn, lo, hi):
     return float(brentq(fn, lo, hi, xtol=2.0e-5)), False
 
 
-def calibrate(f: pd.DataFrame, cal: dict, law: Contract, offset: float) -> dict:
+def calibrate(
+    f: pd.DataFrame, cal: dict, law: Contract, offset: float, sorting: float = 0.0
+) -> dict:
     if not (
         f.day.between("2026-03-01", "2026-04-30")
         & (f.end_day + pd.Timedelta(days=7) < "2026-07-01")
     ).all():
         raise ValueError("Incorrect calibration cohort")
     rng = np.random.default_rng(260422)
-    parts = [Moment(f, cal, law, offset, k, rng) for k in (False, True)]
+    parts = [Moment(f, cal, law, offset, k, rng, sorting) for k in (False, True)]
     results = {}
 
     def evaluate(rho):

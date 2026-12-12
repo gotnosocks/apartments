@@ -15,14 +15,9 @@ from .contract import Contract
 from .distribution import group, quantile
 from .formula import cdf
 from .joint import GRID
+from .rank import Rank
 from .sticker import round_price
 from .terms import COUNT, effective
-
-
-def interpolate(u: np.ndarray, source: np.ndarray, target: np.ndarray) -> np.ndarray:
-    return np.stack(
-        [np.interp(a, b, c) for a, b, c in zip(u, source, target, strict=True)]
-    )
 
 
 @dataclass
@@ -31,6 +26,7 @@ class Margins:
     scale: np.ndarray
     knots: dict
     idx: np.ndarray
+    rank: Rank | None = None
 
     @classmethod
     def build(cls, f: pd.DataFrame, cal: dict, key: str, mu: np.ndarray):
@@ -48,7 +44,11 @@ class Margins:
 
     def edges(self):
         z = np.vstack([quantile(q, GRID) for q in self.knots.values()])
-        return self.location[:, None] + self.scale[:, None] * z[self.idx]
+        e = self.location[:, None] + self.scale[:, None] * z[self.idx]
+        if self.rank is not None:
+            extra = self.valuation(self.rank.population[:, 1:-1], conditional=False)
+            e = np.column_stack([e, np.log(extra)])
+        return e
 
     def cumulative(self, edges):
         h = (edges - self.location[:, None]) / self.scale[:, None]
@@ -56,9 +56,13 @@ class Margins:
         for i, q in self.knots.items():
             here = self.idx == i
             values[here] = cdf(q, h[here])
+        if self.rank is not None:
+            values = self.rank.forward(values)
         return np.column_stack((np.zeros(len(h)), values, np.ones(len(h))))
 
-    def valuation(self, u, ids=None):
+    def valuation(self, u, ids=None, conditional=True):
+        if self.rank is not None and conditional:
+            u = self.rank.inverse(u, ids)
         labels = self.idx if ids is None else self.idx[ids]
         raw = np.empty_like(u, dtype=float)
         for i, q in self.knots.items():
@@ -89,12 +93,17 @@ class Coupling:
         ix: np.ndarray,
         k: np.ndarray,
         offset: float,
+        sorting: float = 0.0,
     ):
         if ix.ndim != 1 or ix.shape != k.shape or not ((k >= 0) & (k < COUNT)).all():
             raise ValueError("Need aligned offer and package indices")
         d = f.iloc[ix]
         a = Margins.build(d, cal, "rent", d.rent_mu.to_numpy(dtype=float))
         g = Margins.build(d, cal, "net", c.gross_mu[ix, k])
+        if sorting:
+            a.rank = Rank.build(
+                c.prob[ix], c.gross_mu[ix], g.scale, g.idx, g.knots, k, sorting
+            )
         edges = np.sort(np.column_stack([a.edges(), g.edges()]), axis=1)
         x, y = a.cumulative(edges), g.cumulative(edges)
         part = np.minimum(np.diff(x), np.diff(y))
@@ -181,7 +190,13 @@ def market_prices(
     keys = np.arange(len(f))[:, None] * COUNT + terms
     unique, inv = np.unique(keys.ravel(), return_inverse=True)
     link = Coupling.build(
-        f, cal, c, unique // COUNT, unique % COUNT, params["base_offset"]
+        f,
+        cal,
+        c,
+        unique // COUNT,
+        unique % COUNT,
+        params["base_offset"],
+        params.get("sorting", 0.0),
     )
     a = open_rank.ravel()
     g = link.gross_rank(inv, a, keep.ravel(), shock.ravel(), params)

@@ -1784,3 +1784,17 @@ the score and the absolute mismatch improve and the May–June gross
 movement error does not worsen by over 0.001. Compare both calibrations
 on July–November only after locking the choice. No score on an observed
 opening is a pre-opening discount forecast.
+
+### Sorting choice
+
+The fitted sorting weight of 0.794 exceeded 0.5. Relative to independence
+on the market branch, the conditional log score for observing a discount
+improved by 0.00227 nats (0.00120 to 0.00334) and conditional Brier
+fell from 0.03824 to 0.03799. The unconditional Brier was better still
+(0.03533). Do not recommend using the posterior to screen for discounts.
+The validation gross movement error shrank from 0.00387 to 0.00318,
+and simulated movement in training ads with a discount from 0.02744 to
+0.02311 vs 0.01336 targeted. The slope helps but the change correlation
+still binds. Retain by the specified criteria, lock sorting_fit.json and
+report the gaps. Potential issue for a further diagnostic is the assertion
+that a repeated nominal ask cannot carry a new discount.
