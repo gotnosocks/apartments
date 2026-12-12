@@ -8,6 +8,7 @@ SYSTEMD_DIR = ROOT / "ops/systemd"
 
 SYNCED_SERVICES = {
     "apartments-city-fetch.service",
+    "apartments-deals-daily.service",
     "apartments-nj-fetch.service",
     "apartments-streeteasy-topup.service",
     "apartments-streeteasy-backup.service",
