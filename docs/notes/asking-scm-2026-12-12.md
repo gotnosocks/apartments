@@ -614,3 +614,45 @@ optional slope and intercept pairs in results/precision.json. Retain the
 original combined model as primary and compare only as exploratory evidence
 on the already seen dates. The next-export opening test will include the
 unadjusted and optional widths, which have the same median.
+
+## Conditional coverage results and a targeted measurement check
+
+On the 79,099 July–November listings with recent building history, the
+optional correction reduced average absolute coverage error across five
+predicted-width groups from 2.32 to 1.28 percentage points on net prices
+and from 2.89 to 0.92 on opening offers. Among 4,720 December openings
+with building history the same error went from 2.24 to 1.63 points, but
+overall coverage increased from 80.53% to 81.10%, moving away from its
+target. These are reanalyses. Expose the option without changing medians,
+the joint response, or the primary bands.
+
+I read the descriptions of the nine largest high and low proportional
+misses in the combined replay. Several actual asks far below predictions
+had explicit income ceilings, housing lottery or program requirements.
+A separate expensive group included an entire garden duplex, a furnished
+branded residence, premium large spaces and a professional office. Generic
+regulation language had 3.95% median error across 2,641 test listings and
+a negative median bias. Treating that entire group as under-market would
+be a mistake. Extract a separate marker for an explicit advertised income
+ceiling or named affordable program using the first captured response. No
+dollars or applicant characteristics enter it. An ordinary minimum income
+multiple, receipt of a voucher or mention of rent stabilization alone
+does not qualify. Record the frequency, and compare the original errors
+on that flag and generic regulation language.
+
+Test a small adjustment only on the specific marker, using January–April
+2026 residuals against the unmodified combined fit. For each target estimate
+a log-median offset and a scale ratio from the 10th and 90th percentiles
+of residuals relative to the predicted log width. Shrink both toward
+no correction with 30 pseudo-observations. Distinguish apartments with
+previous ads when at least 40 flagged units in each group are available,
+otherwise pool the groups. Only use net labels released before July.
+Evaluate on May–June, flag counts permitting. Expect the marked group's
+unadjusted overprediction rate below the 10th percentile to exceed 20%.
+Expect at least a 2-point reduction in median percentage error and
+improved log score. Make the extra output available only for targets
+with at least 30 marked validation cases, better median error, higher
+log score and coverage no further from 80%. Score the later period
+descriptively because its misses motivated this check. This condition
+predicts observed prices of a distinct type of offering. It cannot
+identify eligibility, legal rent or the causal effect of regulation.

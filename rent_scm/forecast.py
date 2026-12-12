@@ -100,10 +100,22 @@ def prepare_batch(archive: Path, ads: Path | None, model: Path, output: Path) ->
 
 
 def run_batch(
-    archive: Path, ads: Path | None, model: Path, output: Path, cloud: bool
+    archive: Path,
+    ads: Path | None,
+    model: Path,
+    output: Path,
+    cloud: bool,
+    adjust: bool = False,
 ) -> str:
     """Forecast in one isolated directory. Never send the unmasked inputs."""
     work = archive.parent
+    if adjust:
+        from .evaluate import fingerprint, load
+        from .precision import add_intervals
+
+        results = Path(__file__).with_name("results")
+        if fingerprint(model) != load(results / "blend_fit.json")["hashes"]["blend"]:
+            raise ValueError("Use the frozen combination for conditional calibration")
     if output.resolve() in {
         p.resolve()
         for p in (
@@ -130,7 +142,12 @@ def run_batch(
             forecast(masked, model, date).to_parquet(
                 dest / "batch.parquet", index=False
             )
-        (dest / "batch.parquet").replace(output)
+        batch = dest / "batch.parquet"
+        if adjust:
+            add_intervals(pd.read_parquet(batch), model, results).to_parquet(
+                batch, index=False
+            )
+        batch.replace(output)
     return date
 
 
@@ -192,12 +209,19 @@ if __name__ == "__main__":
     )
     parser.add_argument("--out", type=Path, default=WORK / "batch.parquet")
     parser.add_argument(
+        "--adjust-intervals",
+        action="store_true",
+        help="Append optional conditional 80 percent bands",
+    )
+    parser.add_argument(
         "--modal",
         action="store_true",
         help="Use the shared budget for a masked cloud replay",
     )
     args = parser.parse_args()
-    day = run_batch(args.archive, args.ads, args.model, args.out, args.modal)
+    day = run_batch(
+        args.archive, args.ads, args.model, args.out, args.modal, args.adjust_intervals
+    )
     print("Scored", day, "at", args.out)
     if args.ads is None:
         result = verify(args.model, args.out)

@@ -79,6 +79,26 @@ def transform(d: pd.DataFrame, target: str, cal: dict, spec: dict) -> pd.DataFra
     return c
 
 
+def add_intervals(d: pd.DataFrame, model: Path, results: Path) -> pd.DataFrame:
+    """Append marginal 80% bands. Keep the frozen medians and joint law intact."""
+    if fingerprint(model) != load(results / "blend_fit.json")["hashes"]["blend"]:
+        raise ValueError("These interval adjustments require the frozen combination")
+    cal = load(model / "calibration.json")
+    coefficients = load(results / "precision.json")
+    out = d.copy()
+    for t in TARGETS:
+        recipe = coefficients[t]
+        if not recipe["selected"]:
+            continue
+        changed = transform(d, t, cal[t], recipe["spec"])
+        knots, _ = coordinates(changed, t, cal[t])
+        for j, level in [(0, 10), (2, 90)]:
+            out[f"{t}_adjusted_p{level}"] = np.exp(
+                changed[t + "_mu"] + changed[t + "_scale"] * knots[:, j]
+            )
+    return out
+
+
 def diagnostic(d: pd.DataFrame, target: str, cal: dict, spec: dict) -> dict:
     adj = transform(d, target, cal, spec)
     _, width = coordinates(d, target, cal)
