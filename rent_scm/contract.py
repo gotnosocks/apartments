@@ -134,6 +134,20 @@ class Contract:
                 scale[ix] = np.sqrt(
                     np.maximum((0.65 * s) ** 2, s**2 - between[ix] / variance(q))
                 )
+        pull = spec.get("gross_pull", 0.0)
+        if not 0 <= pull <= 1:
+            raise ValueError("Invalid gross shrinkage")
+        if pull:
+            opening = np.empty(len(f))
+            for ix, q, m, s in strata(f, cal, "rent"):
+                opening[ix] = m + s * q[len(q) // 2]
+            for ix, q, _, _ in strata(f, cal, "net"):
+                old = (p[ix] * gross[ix]).sum(axis=1) + scale[ix] * q[len(q) // 2]
+                diff = pull * (f.rent_scale.to_numpy(dtype=float)[ix] - scale[ix])
+                scale[ix] += diff
+                gross[ix] += (pull * (opening[ix] - old) - diff * q[len(q) // 2])[
+                    :, None
+                ]
         return cls(law, p, gross, scale, allow)
 
     def __post_init__(self):
@@ -190,6 +204,20 @@ class Contract:
                 q, self.gross_mu[ix, k[ix]], self.scale[ix], y[ix]
             )
         return result
+
+    def gross_marginal(self, f: pd.DataFrame, cal: dict) -> np.ndarray:
+        """Score a nominal amount before observing the discount."""
+        y = f.gross.to_numpy(dtype=float)
+        prob = np.empty(len(f))
+        for ix, q, _, _ in strata(f, cal, "net"):
+            v = grid_probability(
+                q,
+                self.gross_mu[ix].ravel(),
+                np.repeat(self.scale[ix], COUNT),
+                np.repeat(y[ix], COUNT),
+            ).reshape(len(ix), COUNT, -1)
+            prob[ix] = np.einsum("ij,ijk,ik->i", self.prob[ix], v, self.law.weights[ix])
+        return prob + ((self.law.points == y[:, None]) * self.law.atom).sum(axis=1)
 
     def net_quantiles(
         self, f: pd.DataFrame, cal: dict, levels=(0.1, 0.5, 0.9)

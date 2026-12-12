@@ -1890,3 +1890,21 @@ seeds, and 192 draws for this new model. Report fair log CRPS, coverage,
 MAE and Brier. Expect larger loss than the calibrated sequential model
 given the first ask, owing to the strong rank correlation. Keep this
 diagnostic distinct from any forced-price experiment.
+
+### Choice of gross calibration
+
+Training selected 0.4 and the estimated correlation fell from its
+boundary to 0.784. The calibration mean movement matched overall.
+Discounted ads still moved too much (0.0160 vs 0.0134). On validation
+gross score gained 0.00934 and net score 0.00639. The gross movement
+gap fell from 0.00284 to 0.00241. Net error was 3.726% with 82.62%
+inclusive coverage. Keep the change and freeze by gross_fit.json.
+
+For clarity, the validation set for the earlier after-opening
+comparison was May 1–26, a subset of the May–June validation months.
+The initial population assertion caught the wrong end date. I reran the
+same deterministic fit restricting this comparison only to the original
+14,063 ads before taking the same 3,000 as in mixture.py. Opening-known
+log CRPS was 0.01420 vs 0.01377 on the sequential model and MAE $79.06
+vs $78.75. Keep the sequential variant for that factual forecast. Use
+the nominal model to reason about the pricing mechanism and packages.
