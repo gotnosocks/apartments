@@ -45,6 +45,7 @@ def item():
         final_day=END,
         ask=2550.0,
         matches=1,
+        intermediate_exit=False,
         changes=json.dumps([event(END, "RENTED"), event(FIRST, "ACTIVE")]),
     )
 
@@ -159,9 +160,7 @@ def fixture_market(path, later):
         records.append(
             dict(
                 listing_id=i,
-                collected_at=stamp(END).timestamp()
-                if later
-                else stamp(day).timestamp(),
+                collected_at=stamp(day).timestamp(),
                 last_collected_at=stamp(day).timestamp(),
                 raw_listing_json=json.dumps(raw),
             )
@@ -244,3 +243,29 @@ def test_repeated_page_and_inconsistent_source(tmp_path):
     rewrite()
     with pytest.raises(ValueError, match="inconsistent source ads"):
         mo.build(early, late, tmp_path / "bad")
+
+
+@pytest.mark.parametrize("status", ["RENTED", "TEMPORARILY_OFF_MARKET", "ACTIVE"])
+def test_later_record_cannot_erase_intervening_exit(tmp_path, status):
+    early = fixture_market(tmp_path / "early", False)
+    late = fixture_market(tmp_path / "late", True)
+    records = late / "records.parquet"
+    entries = pq.read_table(records).to_pylist()
+    entries.append(
+        dict(
+            listing_id=1,
+            collected_at=stamp(FIRST).timestamp(),
+            last_collected_at=stamp(DAY + timedelta(days=1)).timestamp(),
+            raw_listing_json=json.dumps(dict(id=1, status=status)),
+        )
+    )
+    pq.write_table(pa.Table.from_pylist(entries), records)
+    path = late / "manifest.json"
+    m = json.loads(path.read_text())
+    m["build"]["records"]["sha256"] = mo.sha256(records)
+    path.write_text(json.dumps(m))
+    result = mo.build(early, late, tmp_path / "out")
+    assert (
+        result["reasons"]["observed" if status == "ACTIVE" else "intermediate_exit"]
+        == 1
+    )

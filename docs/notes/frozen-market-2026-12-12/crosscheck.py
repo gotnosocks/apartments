@@ -99,6 +99,9 @@ if __name__ == "__main__":
             print(row, flush=True)
             rows.append(row)
     assert len(rows) == 7
+    assert all(
+        not (r["reopened"] or r["paused"] or r["earlier_terminal"]) for r in rows
+    )
     with (HERE / "crosscheck.csv").open("w") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()

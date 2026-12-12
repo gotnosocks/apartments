@@ -108,6 +108,8 @@ def history_reason(row):
         return "reopened"
     if starts != [row["first_day"]] or exits != [row["off_day"]]:
         return "invalid_history"
+    if row["intermediate_exit"]:
+        return "intermediate_exit"
     return "observed"
 
 
@@ -184,17 +186,24 @@ def observations(db, records, day, expected):
     db.read_parquet(str(records)).create_view("records")
     # A repeated payload can keep the response ID of its first capture.
     # Select the latest capture independently and reject tied winners.
-    db.sql("""create temp table latest as
-        select listing_id, max(greatest(collected_at,last_collected_at)) record_at
-        from records semi join (select listing_id::bigint listing_id from joined) using(listing_id)
-        group by listing_id""")
-    cursor = db.sql("""with evidence as (
-         select r.listing_id::varchar listing_id, t.record_at, count(*) matches,
-         any_value(json_extract_string(raw_listing_json, ['$.id','$.status','$.statusChanges'])) j
-         from records r join latest t on r.listing_id=t.listing_id
-            and greatest(r.collected_at,r.last_collected_at)=t.record_at group by 1,2)
-        select a.*, record_at,matches,j[1] raw_id,j[2] raw_status,j[3] changes
-        from joined a left join evidence using(listing_id) order by a.listing_id""")
+    cursor = db.sql(f"""with captures as (
+        select a.listing_id, a.prior_at, a.later_at, r.collected_at,
+          greatest(r.collected_at,r.last_collected_at) as last_at,
+          json_extract_string(raw_listing_json, ['$.id','$.status','$.statusChanges']) j
+        from records r join joined a on r.listing_id=a.listing_id::bigint
+        where a.later_status in {tuple(sorted(TERMINAL))}
+       ), ranked as (
+        select *, max(last_at) over (partition by listing_id) as record_at from captures
+       ), evidence as (
+        select listing_id, record_at, countif(last_at=record_at) matches,
+          any_value(j) filter (last_at=record_at) as payload,
+          bool_or(j[2] in {tuple(sorted(TERMINAL | {"TEMPORARILY_OFF_MARKET"}))}
+            and last_at>prior_at+0.00001 and collected_at<later_at-0.00001) intermediate_exit
+        from ranked group by 1,2
+       )
+       select a.*,record_at,matches,intermediate_exit,payload[1] raw_id,
+        payload[2] raw_status,payload[3] changes
+       from joined a left join evidence using(listing_id) order by a.listing_id""")
     for row in cursor.to_arrow_table().to_pylist():
         reason = classify(row, day)
         yield {k: row[k] for k in SCHEMA.names if k in row} | {
