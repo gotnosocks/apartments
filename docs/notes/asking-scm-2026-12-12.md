@@ -1287,3 +1287,16 @@ July–October openings as the first-day comparison, plus all 4,834 November
 on the latter. Quantify uncertainty in paired score differences. Do not
 change the counterfactual response law or pre-opening prediction based
 on this test.
+
+## Distribution selection
+
+On the 3,000 May development ads, 659,794 proposed paths supplied 144,000
+changed draws. Integrating the original and revised stay probabilities
+against those same draws gave log CRPS 0.013952 and 0.013767. The
+improvement was 1.33% (paired difference 0.000185, building interval
+0.000067 to 0.000304). Brier fell from 0.16752 to 0.16345. No improvement
+was evident for absolute dollar error ($78.54 vs $78.75). Both selection
+criteria and the 0.5% CRPS prediction held. Lock the calibrated alternative
+for conditional forecasts. The two counterfactual worlds continue to
+use the original structural path law. Report any deterioration in later
+months relative to the original.
