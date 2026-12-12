@@ -63,3 +63,38 @@ The reversal fit `56ffd866` completed on one H200 for $3.29.
 Four chains with 150 warmup and 2,160 sampling sweeps each, keeping
 every twelfth sweep, passed with maximum split R-hat 1.00559 and
 minimum bulk ESS 1,339.49. This establishes sampler convergence only.
+
+### Replication decision
+
+The [paired scores](fractional-replication-2026-12-12/paired.csv)
+compare the same 226,320 targets and posting dates. The primary
+178 changed ads in reserved buildings gained **8.9337 ± 4.4890
+nats**. That is 1.990 standard errors, just below the predeclared
+two-SE minimum of 8.9781. Median absolute log error fell from
+.04314 to .03704 (14.13%). This fell slightly short of both forecasts.
+Median signed error shifted from −.01464 to +.00247. The central
+80% interval covered 80.90% without the feature and 84.83% with it.
+The low and high extreme counts went from three and one to one and two.
+
+The other 168 changed closed ads gained 17.19 ± 4.69 nats. Together
+the 346 gained 26.12 ± 6.50 and median absolute error fell 12.26%.
+The interval covered 84.39% against 80.35% before. The counts in
+the two extreme tails went from three and two to one and four.
+The largest gain came through 2019 (+19.06 ± 5.10), followed by
+2020–22 (+4.10 ± 3.40) and recent years (+2.96 ± 2.07). Brooklyn
+accounted for 311 of the 346 and 22.56 nats of the gain. There were
+only 14 in Manhattan and 21 in Queens. Both had positive estimates.
+
+All 216,339 closed ads gained 36.48 ± 10.78 nats. The unchanged
+215,993 gained 10.36 ± 8.51. Closed median error fell .05%, interval
+coverage moved from 80.17% to 80.18%, and low and high extremes went
+from 2,499 and 2,003 to 2,494 and 2,004. The same 9,981 open ads
+gained 3.20 ± 2.35, with coverage moving from 77.89% to 77.92%.
+Only five had a direct edit. No new claim about live performance
+follows from their smaller error.
+
+The overall safeguards passed. The primary comparison missed the
+threshold, even though the improvement in direction and size is
+consistent with the earlier study. Keep the optional step available
+for research. Do not round the result up, pool the training samples
+as independent experiments or adopt a default change on this evidence.
