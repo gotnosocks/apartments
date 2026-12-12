@@ -118,7 +118,11 @@ def merge(db, dest, drop, added):
     assert extra["listing_id"].to_pylist() == added
     excluded = pa.array(sorted(drop))
     pos = 0
-    with pq.ParquetWriter(dest, file.schema_arrow, compression="zstd") as w:
+    # Match DuckDB exports. Embedded Arrow metadata makes the PyArrow 24
+    # schema helper decode the JSON columns differently from the original.
+    with pq.ParquetWriter(
+        dest, file.schema_arrow, compression="zstd", store_schema=False
+    ) as w:
         for b in file.iter_batches(batch_size=32768, use_threads=False):
             end = bisect_right(added, b["listing_id"][-1].as_py(), lo=pos)
             part = pa.Table.from_batches([b]).filter(

@@ -119,3 +119,16 @@ fractional decisions unchanged. The next useful comparison is a
 prospective one on newly captured listings. Keep a frozen control,
 report coverage on affected homes as well as the archive, and report
 outcomes separately by last observed active ask and terminal ask.
+
+## Rechecking the handoff
+
+Run the [artifact check](archive-quality-2026-12-12/check.py)
+from the repository root in the local Python environment. Compare
+the JSON it prints with the [recorded digests](archive-quality-2026-12-12/artifacts.json).
+It checks the original December 5 and 11 exports, the isolated
+candidate and its records, the protected table, six review queues,
+both three-borough model inputs and seven sets of outcome labels
+(six dates, including two November 23 builds). All rejected outcomes
+must have neither an amount nor an exit date. The review queues
+refer to different source snapshots, as shown in the JSON. Do not
+combine them as a corrections file.

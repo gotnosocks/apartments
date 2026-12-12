@@ -107,3 +107,13 @@ unresolved timing. That covers 2,115 ads, including 809 additions.
 Set aside all 809 in a stricter comparison and keep the original
 members. This diagnostic uses final state, so keep the flags out
 of any predictor and recheck the cutoff in a time-based experiment.
+
+### File compatibility
+
+PyArrow 24's standalone schema reader interpreted two JSON exposure
+columns differently when the file included an embedded Arrow schema,
+although batch readers agreed on every value and type. The final
+writer omits that metadata as in the DuckDB source. We rebuilt twice,
+compared the files byte for byte and rechecked every field. Standalone
+schema, Parquet file and batch readers all agreed with their respective
+readings of both original exports on PyArrow 24.0.0, 25.0.1 and 26.0.0.

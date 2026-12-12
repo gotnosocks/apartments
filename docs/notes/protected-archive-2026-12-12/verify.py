@@ -100,6 +100,8 @@ def verify(db, folder):
     assert digest(path) == meta["sha256"]
     removed, pins = inputs(db)
     assert pins == meta["inputs"]
+    for reader in (pq.read_schema, lambda p: pq.ParquetFile(p).schema_arrow):
+        assert reader(path) == reader(OLD) == reader(NEW)
     added = independent(db)
     assert len(added) == meta["added"] and not (added & removed)
     db.read_parquet(str(path)).create_view("study")
