@@ -28,3 +28,18 @@ Queens in source order with the same field types and nulls. Recount
 statuses, open ads, original flags and latest-day methods. Preserve
 the original market exclusions separately, and keep the text-step
 statistics as historical information about their inputs.
+
+### December 5 replay
+
+The filter started with 2,790,892 listings. It kept 1,280,076 in
+Manhattan, 1,047,621 in Brooklyn and 391,521 in Queens. It set aside
+67,323 Bronx and 4,351 Staten Island rows by exclusion from the
+candidate. The 9,981 open rows comprise 8,762 active and 1,219
+temporarily off market. Across 2,719,218 retained rows all 35 columns
+matched the manual build in order. After adding the 4,766 fractional
+claims, all 35 columns again matched the previously fitted fractional
+candidate in order. The feature-input file was byte-identical.
+The Parquet bytes differ under the streaming write. The replay's
+rows hashes were `ad06540eb0a87a7ef40bf66003b6a1e319522658d853491f0606aa0173fd1efa`
+and `0f7d7814f26792849226b648fcdc8dfb9f963face4052c62d343ac11d2d027ff`.
+No historical manifest was edited.
