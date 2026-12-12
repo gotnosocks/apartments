@@ -1,0 +1,3 @@
+day,code,group,opened,n,cuts,raises,log_score_change,original_log_error,original_covered,later_log_error,later_covered
+2026-11-30,87c5f49a,observed,9630,761,32,94,29.86292,0.0477448,622,0.0468603,628
+2026-11-30,87c5f49a,changed,9630,126,32,94,29.86292,0.0603792,84,0.0519192,90

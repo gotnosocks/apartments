@@ -1,0 +1,3 @@
+day,code,group,opened,n,cuts,raises,log_score_change,original_log_error,original_covered,later_log_error,later_covered
+2026-11-23,00bc8849,observed,6200,1896,252,300,-45.53737,0.0458138,1431,0.045387,1427
+2026-11-23,00bc8849,changed,6200,552,252,300,-45.53737,0.0530192,380,0.0522734,376

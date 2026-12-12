@@ -146,3 +146,46 @@ a terminal status. It avoids interpreting a repeated or conflicting
 exit as a new price observation. Require the independent answer-level
 check to find no earlier terminal or paused captures among accepted
 outcomes. Keep the earlier results as a sensitivity check only.
+
+### Frozen outcomes and forecast results
+
+Use [market_outcomes](../../frontier/src/rentfrontier/market_outcomes.py)
+with the historical market directory, later current market directory
+and a new local destination. Neither market is edited. Each result
+includes one row per earlier open listing with a reason and response
+references. Rejected rows have null exit dates and asks. The
+[second check](frozen-market-2026-12-12/crosscheck.csv) matched all
+accepted labels to the versioned database with no intervening observed
+exit followed by activation, pause or earlier terminal reply. The
+December 5 five-borough result retains 1,467 of 10,511, including
+the 1,383 present in the corresponding three-borough fit. The earlier
+rule would have retained twelve more across the five boroughs.
+
+[Scoring](frozen-market-2026-12-12/score.py) used the same archived
+prediction at both asks and reproduced the original log scores
+and CDFs within 1e-6. Log scores are totals and errors are medians.
+The two coverage columns give counts within the central 80% interval.
+
+| Archive | Open | Eligible | Lower | Higher | Log score change | Error before → later | Covered before → later |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Nov 23](frozen-market-2026-12-12/score-b157a29.csv) | 6,200 | 1,896 | 252 | 300 | −45.54 | .04581 → .04539 | 1,431 → 1,427 |
+| [Nov 30](frozen-market-2026-12-12/score-dc38d9c.csv) | 9,630 | 761 | 32 | 94 | +29.86 | .04774 → .04686 | 622 → 628 |
+| [Dec 5](frozen-market-2026-12-12/score-46c28a7.csv) | 9,981 | 1,383 | 49 | 214 | −.68 | .04650 → .04622 | 1,088 → 1,102 |
+
+My forecast that decreases would outnumber increases failed on every
+date. The largest change share did occur on the longest horizon,
+552 of 1,896. [Source accounting](frozen-market-2026-12-12/account.csv)
+attributes 69 of the December 5 increases to disappearing concessions
+at an unchanged gross ask. For these ads the median increase was
+$409.54. A further 144 increases had changed gross asks, including
+23 with changed terms, and one changed the concession at fixed gross.
+The November 23 and November 30 groups also included 87 and 28
+disappearing offers at fixed gross. These are endpoint comparisons,
+not proof that a broker changed the offer while it was available.
+See the [exit audit](exit-terms-2026-12-12.md).
+
+To reproduce use the same directory structure as above. Store the
+outcome directories as `y-` followed by the first seven characters
+of the historical pipeline hash. Include both November 23 builds.
+Run the answer crosscheck, score script and
+[accounting](frozen-market-2026-12-12/account.py) with that root.
