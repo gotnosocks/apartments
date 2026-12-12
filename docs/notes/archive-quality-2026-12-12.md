@@ -199,7 +199,10 @@ farther from nominal. Across [all 216,339 closed ads](fractional-replication-202
 the gain was 36.48 ± 10.78 nats. Of these ads, 346 had direct
 edits and 215,993 did not. The broader result passed its safety
 checks. The decision rule required a gain of two standard errors
-in the reserved group itself. [Setting aside last-minute
+in the reserved group itself. Among all 346 directly affected closed
+ads, 311 were in Brooklyn and only 69 dated from 2023 onward. Just
+five open ads had direct edits. The archive result tells us little
+about today's rankings. [Setting aside last-minute
 test revisions](exit-prices-2026-12-12/sensitivity.csv) leaves both
 fractional decisions unchanged. The next useful comparison is a
 prospective one on newly captured listings. Keep a frozen control,

@@ -9,6 +9,11 @@ run counts. Together they covered all 219 Frontier test files.
 One root expectation was updated to require the existing locked
 sync step in the daily Deals service. No systemd unit changed.
 
+Eleven of the 12 slow synthetic sampler tests passed across
+separate CPU runs. The autoregressive recovery case with true
+rho 0.985, building scale 0.05 and walk scale 0.08 reached the
+time limit twice without a verdict. That case remains unverified.
+
 ### Reproducing the 17 pinned posterior checks
 
 All 17 passed on this host under the modeling environment's ordinary
