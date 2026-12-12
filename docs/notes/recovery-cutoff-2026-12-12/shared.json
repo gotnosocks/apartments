@@ -1,0 +1,138 @@
+{
+  "lost": [
+    {
+      "buildings": 1673,
+      "loses_last": 1505,
+      "loses_prior": 2004,
+      "open": false,
+      "targets": 216989
+    },
+    {
+      "buildings": 90,
+      "loses_last": 65,
+      "loses_prior": 101,
+      "open": true,
+      "targets": 9780
+    }
+  ],
+  "matching": [
+    {
+      "buildings": 872,
+      "discount": 175,
+      "one_bed_change": 1128,
+      "pairs": 1401,
+      "same_baths": 1150,
+      "same_beds": 66,
+      "same_label": true,
+      "same_page": false,
+      "same_size": 86,
+      "same_unit": false,
+      "size_known": 207,
+      "skipped": 1399,
+      "tests": 996
+    },
+    {
+      "buildings": 2,
+      "discount": 0,
+      "one_bed_change": 2,
+      "pairs": 4,
+      "same_baths": 4,
+      "same_beds": 2,
+      "same_label": false,
+      "same_page": true,
+      "same_size": 0,
+      "same_unit": false,
+      "size_known": 2,
+      "skipped": 4,
+      "tests": 2
+    },
+    {
+      "buildings": 9099,
+      "discount": 2371,
+      "one_bed_change": 20959,
+      "pairs": 26376,
+      "same_baths": 20970,
+      "same_beds": 1077,
+      "same_label": true,
+      "same_page": true,
+      "same_size": 1365,
+      "same_unit": true,
+      "size_known": 3351,
+      "skipped": 26074,
+      "tests": 15716
+    }
+  ],
+  "roles": "81b7c3704bd7a0c888cbee59d3b7297c68968f6612e4fd7425365fbadfdd6b14",
+  "timing": [
+    {
+      "buildings": 8121,
+      "discount": 1989,
+      "one_bed_change": 17597,
+      "open": false,
+      "pairs": 22199,
+      "posting": "later",
+      "same_baths": 17965,
+      "same_beds": 1075,
+      "same_size": 1277,
+      "size_known": 2940,
+      "skipped": 22020,
+      "tests": 13251
+    },
+    {
+      "buildings": 43,
+      "discount": 3,
+      "one_bed_change": 42,
+      "open": false,
+      "pairs": 44,
+      "posting": "prior",
+      "same_baths": 43,
+      "same_beds": 0,
+      "same_size": 3,
+      "size_known": 10,
+      "skipped": 44,
+      "tests": 44
+    },
+    {
+      "buildings": 3252,
+      "discount": 554,
+      "one_bed_change": 4448,
+      "open": false,
+      "pairs": 5536,
+      "posting": "within_year",
+      "same_baths": 4114,
+      "same_beds": 70,
+      "same_size": 170,
+      "size_known": 609,
+      "skipped": 5510,
+      "tests": 4875
+    },
+    {
+      "buildings": 2,
+      "discount": 0,
+      "one_bed_change": 2,
+      "open": true,
+      "pairs": 2,
+      "posting": "within_year",
+      "same_baths": 2,
+      "same_beds": 0,
+      "same_size": 1,
+      "size_known": 1,
+      "skipped": 2,
+      "tests": 2
+    }
+  ],
+  "total": [
+    {
+      "buildings": 9440,
+      "discount": 2546,
+      "one_bed_change": 22089,
+      "pairs": 27781,
+      "same_baths": 22124,
+      "same_beds": 1145,
+      "same_size": 1451,
+      "size_known": 3560,
+      "skipped": 27467,
+      "tests": 16375
+    }
+  ]
+}

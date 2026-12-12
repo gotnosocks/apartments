@@ -1,0 +1,134 @@
+{
+  "dates": [
+    {
+      "earlier_post": 9734,
+      "extra": false,
+      "late": 1453,
+      "open_count": 9780
+    },
+    {
+      "earlier_post": 35,
+      "extra": true,
+      "late": 212,
+      "open_count": 35
+    }
+  ],
+  "exposure": [
+    {
+      "ads": 296,
+      "buildings": 97,
+      "first_prior": 0,
+      "largest": 14,
+      "open": false,
+      "variant": "gained"
+    },
+    {
+      "ads": 14,
+      "buildings": 10,
+      "first_prior": 5,
+      "largest": 3,
+      "open": true,
+      "variant": "gained"
+    },
+    {
+      "ads": 222,
+      "buildings": 89,
+      "first_prior": 0,
+      "largest": 11,
+      "open": false,
+      "variant": "strict_gained"
+    },
+    {
+      "ads": 14,
+      "buildings": 10,
+      "first_prior": 5,
+      "largest": 3,
+      "open": true,
+      "variant": "strict_gained"
+    }
+  ],
+  "inputs": {
+    "/data1/apartments/external/registry/20261211-d43f2a3-extend/registry.parquet": "875c634d9f5ad7e5e585b567f7cbc37d79e01c4eefda799e0cf85f4ab44af8d9",
+    "/data1/apartments/pipeline/datasets/rows-909cb2223723d2e6.parquet": "909cb2223723d2e6d1d84b4f6cde0cffe32bf89452c53cbc19d05dc314a19ca2",
+    "/data1/apartments/tmp/market-followup-20261212/market/rows.parquet": "60df9afb5738dec746b26f8abb5fd8dbfb7b8ccdb0869a647b70574f07fc2e6f",
+    "/data1/apartments/tmp/quality-market-20261212/frontier/datasets/b0-4ad79c2e62a429b2-alldata-dense-nyc-market-bedtext-textflags-mbq/rows.parquet": "0dedc9116f41ed1c0bf9beb6aca9f5176f5c7135266ae12a433c5848136d36d1",
+    "output/protected/review.csv": "382e1e64cb2ca9b2b7ec2d2fffe4864737fe93052f4fafccc735d3627109ef47",
+    "output/protected/sample/sample.parquet": "a05b31a0e28b22927948c9363b01ea1a015723c386b95b8cb27093d4f33d7455"
+  },
+  "membership": [
+    {
+      "extra": false,
+      "flagged": 0,
+      "n": 27467,
+      "opened": 0,
+      "price_screen": 12,
+      "role": "other_identity"
+    },
+    {
+      "extra": false,
+      "flagged": 0,
+      "n": 1022,
+      "opened": 0,
+      "price_screen": 1022,
+      "role": "price_review"
+    },
+    {
+      "extra": false,
+      "flagged": 0,
+      "n": 226769,
+      "opened": 9780,
+      "price_screen": 59,
+      "role": "test"
+    },
+    {
+      "extra": false,
+      "flagged": 0,
+      "n": 1453,
+      "opened": 0,
+      "price_screen": 2,
+      "role": "timing"
+    },
+    {
+      "extra": false,
+      "flagged": 0,
+      "n": 2464508,
+      "opened": 0,
+      "price_screen": 0,
+      "role": "train"
+    },
+    {
+      "extra": true,
+      "flagged": 2,
+      "n": 35,
+      "opened": 35,
+      "price_screen": 0,
+      "role": "extra_open"
+    },
+    {
+      "extra": true,
+      "flagged": 5,
+      "n": 46,
+      "opened": 0,
+      "price_screen": 0,
+      "role": "other_identity"
+    },
+    {
+      "extra": true,
+      "flagged": 55,
+      "n": 212,
+      "opened": 0,
+      "price_screen": 0,
+      "role": "timing"
+    },
+    {
+      "extra": true,
+      "flagged": 747,
+      "n": 7330,
+      "opened": 0,
+      "price_screen": 0,
+      "role": "train"
+    }
+  ],
+  "roles": "81b7c3704bd7a0c888cbee59d3b7297c68968f6612e4fd7425365fbadfdd6b14",
+  "test_ids": "b92cbf1866d006db30f60a8fb87c5d608560acca5a1f9831580ff392e99aae16"
+}

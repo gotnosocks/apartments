@@ -64,3 +64,82 @@ due solely to those broader checks. Distinguish this group from ads
 that were already outside the same fitted history. Check actual lease
 terms and model features separately. These are sensitivity exclusions,
 not findings that a home was misidentified.
+
+### Replayed assignments
+
+The [draw](recovery-cutoff-2026-12-12/cohort.py) started with
+2,721,219 eligible Manhattan, Brooklyn and Queens rows after excluding
+the reviewed non-home offers. It froze **216,989 closed and 9,780
+open** test ads. For 9,734 of those open ads, the original posting
+predates the model's scoring date. Among the remaining records, the
+following counts are mutually exclusive in order. The first two
+timing rows look only at the posting day and the date assigned to
+the prior ask. Cases flagged for multiple reasons appear once.
+
+| Treatment | Existing ads | Recovered ads |
+| --- | ---: | ---: |
+| Outside these three boroughs or market eligibility | — | 17 |
+| Open, outside frozen test cohort | 0 | 35 |
+| Ask too late within fitted history | 1,453 | 212 |
+| Ask too late on another matching identifier | 27,467 | 46 |
+| Gross choice could use peer prices | 1,022 | 0 |
+| Eligible training rows | 2,464,508 | 7,330 |
+
+The [counts](recovery-cutoff-2026-12-12/counts.json) imply three
+nested training sets on these same targets. The control uses incumbent
+training ads alone. Including all 7,330 eligible additions gives
+2,471,838 training rows. The stricter arm holds back 747 of them
+and uses 2,471,091. The other 62 flagged additions had already
+failed an earlier check. For comparisons use only rows marked
+`role=train` and keep every `role=test` row. Do not train on an open
+listing or expose the review columns to the design.
+
+| Test ads gaining an earlier ad | Closed | Open | Open gaining a first prior |
+| --- | ---: | ---: | ---: |
+| All eligible additions | 296 in 97 buildings | 14 in 10 | 5 |
+| Stricter additions | 222 in 89 buildings | 14 in 10 | 5 |
+
+No closed target gains a first prior. The largest building contributes
+14 of the 296 or 11 of the 222. This is a small direct comparison
+despite thousands of recovered listings. The stricter group preserves
+all 14 open exposures by count. No ranking gain follows from a count.
+
+The [independent replay](recovery-cutoff-2026-12-12/verify.py)
+used SQL windows and the registered random seed to reproduce all
+test IDs. It searched every matching pair independently of the
+minimum-date calculations. It checked the actual price branches and
+the exposure counts. A second build matched both files byte for byte.
+The [price replay](recovery-cutoff-2026-12-12/targets.py) reconstructed
+59 flagged test cases. With the other held-out ads removed and each
+of the three training pools used as peers, every gross amount and
+path still matched the [original](recovery-cutoff-2026-12-12/prices.json).
+This guards one mechanism under fixed observations and identifiers.
+The upstream selection and regrouping are retrospective, including
+a price-dependent relist identifier in the original component screen.
+
+### Cost of the broader cutoff
+
+The [witness pairs](recovery-cutoff-2026-12-12/shared.json) connect
+the 27,467 withheld incumbent training ads to 16,375 test ads through
+27,781 pairs. Of those, 26,376 share page, canonical unit and label,
+yet all are in different fitted histories. In 22,089 pairs the
+bedroom count changes by one. The model's [history rule](../../pipeline/models/analysis/history_splits.py)
+deliberately separates some such cases. The [phase clock](../../frontier/src/rentfrontier/drift_building_phase.py)
+uses the fitted identifier, so a date conflict across pieces is
+insufficient evidence of a leaking price.
+
+One withheld training ad can fall after a test in a different piece
+but before a second test in its own piece. Relative to enforcing only
+the fitted-history and price rules, the broader cutoff removes usable
+prior ads for 2,004 closed and 101 open targets. **1,505 closed and
+65 open targets lose all their remaining priors**. This cost is
+shared across comparison arms. Do not ship this conservative cutoff
+as a change to the standard fit. The [pair check](recovery-cutoff-2026-12-12/shared.py)
+keeps the status and timing strata separate.
+
+Run from the repository root with `PYTHONPATH=frontier/src`, DuckDB
+1.5.5 and both pinned state files available. In this note's companion
+directory the commands are `cohort.py DEST`, `verify.py DEST`,
+`targets.py DEST NEW_DIR`, and `shared.py DEST`. Use fresh directories.
+Only the role table and private diagnostics contain IDs. Neither a
+new feature matrix nor a fit was built from these assignments.
