@@ -209,6 +209,15 @@ def test_datasets_default_chain_matches_master_and_skips_on_rerun(tmp_path):
         "ops/market-dataset",
         "rentfrontier.b0bedtext",
     ]
+    assert calls[1]["args"] == [
+        str(base),
+        "--state",
+        str(data / "pipeline/state/pipeline.duckdb"),
+        "--catalog",
+        str(data / "pipeline/datasets"),
+        "--rows",
+        str(data / f"pipeline/datasets/rows-{h}.parquet"),
+    ]
     assert calls[2]["args"] == ["--allow-thin-last", str(base), f"{base}-dense"]
     assert calls[4]["args"] == [
         h,

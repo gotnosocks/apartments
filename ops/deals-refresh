@@ -157,7 +157,8 @@ datasets)
         -p "MemoryMax=${CAPPED_MEM:-6G}" -p MemorySwapMax=0 -- \
         env TMPDIR=/data1/apartments/tmp/pipeline/tmp PYTHONPATH=frontier/src \
         /data1/apartments/venvs/pipeline/bin/python -m rentfrontier.b0data "$base" \
-        --state /data1/apartments/pipeline/state/pipeline.duckdb
+        --state "$data/pipeline/state/pipeline.duckdb" --catalog "$pipeline" \
+        --rows "$pipeline/rows-$hash.parquet"
     echo "== b0data done"
     [[ -e $base-dense ]] || capped "$py" -m rentfrontier.b0trim --allow-thin-last \
         "$base" "$base-dense"

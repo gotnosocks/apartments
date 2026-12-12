@@ -65,9 +65,11 @@ read -r -a steps <<<"${steps[*]}"
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 py=/data1/apartments/venvs/sim-recovery/bin/python
-pipeline=/data1/apartments/pipeline/datasets
-external=/data1/apartments/external
-datasets=/data1/apartments/frontier/datasets
+# Use the same input catalog and output tree as ops/deals-refresh.
+data=${APARTMENTS_ROOT:-/data1/apartments}
+pipeline=$data/pipeline/datasets
+external=$data/external
+datasets=$data/frontier/datasets
 day=${DAY:-$(date -u +%Y%m%d)}
 asof=${ASOF:-2025-11-10}
 fraction=${VERIFY_FRACTION:-0.1}
