@@ -1,15 +1,27 @@
 """Audit positive furnishing flags across every retained capture of each excluded ad."""
 
 import argparse
-import sys
+import re
 from pathlib import Path
 
 import duckdb
 
 from census import DB, FILES, DATA, OUT
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
-from apartments.historical_dataset import _description_furnished
+
+# Frozen reference from d43f2a3b, before the outdoor amenity correction.
+def _description_furnished(description):
+    """Positive own-advertisement phrases; do not match 'unfurnished'."""
+    pattern = (
+        r"\b(?:blueground|fully[ -]furnished|comes furnished|furnished apartment)\b"
+    )
+    for match in re.finditer(pattern, description.lower()):
+        prefix = description[max(0, match.start() - 32) : match.start()].lower()
+        if not re.search(
+            r"\b(?:not|no|never|isn't|aren't)\s+(?:(?:a|an|any)\s+)?$", prefix
+        ):
+            return True
+    return False
 
 
 def scan(c, tag):

@@ -52,3 +52,34 @@ Report direct transitions, collisions, changed histories, geographic
 concentration and model reach before deciding on a paid fit. Avoid
 counting gains from changed test labels or evaluating on ads added by
 the rule. Never change the running service or shared pipeline tables.
+
+### Confirmation and capture audit
+
+The [masked reads](furnishing-2026-12-12/reads.csv) agreed on amenity
+only for 150/150 different buildings and 50/50 additional ads. Each
+pair came from two of OpenAI, Google and Anthropic. Across the other
+20 excluded controls, five more were classified as amenity by both
+readers. The screened rule sacrifices recall. On the 80 retained ads,
+both readers found mandatory furnishing in 74. For example, “the only
+furnished apartment” does not rule out an unfurnished lease. Keep the
+reverse change out.
+
+The [capture audit](furnishing-2026-12-12/captures.py) reproduced all
+110,361 flagged ads directly from distinct record hashes, checked for
+the requested ad ID and valid parsed details. The number of distinct
+records through the last active observation matched the attributes
+table exactly. The number over the entire history matched the export
+for each ad. They differ on 776 ads because the pipeline takes the
+layout only through the last active capture but the furnishing flag
+over all captures. All 8,713 candidates (439 buildings) have the
+outdoor-only interpretation on every capture. On the December 5
+snapshot there were 8,710 candidates.
+
+The new [shared parser](../../src/apartments/historical_dataset.py) keeps
+the old interpretation when there is any further furnishing signal.
+The pipeline fingerprints that module as a projection input. A clean
+rebuild is important because cached projections predate the correction.
+The [export helper](furnishing-2026-12-12/freeze.py) selects manifest
+entries matching the old catalog, pointing at the original files and
+using separate database, cache and output paths. The pipeline rechecks
+the export digests. Keep the published fit and original build intact.

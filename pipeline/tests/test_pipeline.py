@@ -1410,6 +1410,28 @@ def ad_record(
     return json.dumps(record, sort_keys=True)
 
 
+@pytest.mark.parametrize(
+    ("details", "pricing", "expected"),
+    [
+        ({}, {}, None),
+        ({"features": {"list": ["FURNISHED"]}}, {}, "true"),
+        ({}, {"furnishedRent": 3850}, "true"),
+    ],
+)
+def test_outdoor_furniture_preserves_structured_flags(details, pricing, expected):
+    from steps.attributes import project
+
+    record = ad_record(
+        9000020,
+        [("2026-05-01", 3000)],
+        details={"bedroomCount": 1, **details},
+        pricing=pricing,
+        description="Building amenities include a fully furnished rooftop.",
+    )
+    _, fields = project(record)
+    assert fields["furnished"] == expected
+
+
 def test_exclusion_cases(tmp_path, monkeypatch):
     """The made-up ads here cover each reason in ads.exclusions and the edges of its ranges.
     Ads 9000020 and 9000032 have no reason, and neither have ads 9000028 and 9000050, whose
