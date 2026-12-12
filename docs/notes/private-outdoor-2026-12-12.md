@@ -22,3 +22,23 @@ ranks, splits and identity removed from the packet fields. Require
 at least 157/160 and 79/80 dual private judgments respectively and
 no confirmed shared-only or unavailable offer to pursue that group.
 This measures stated availability only.
+
+### Conditional location check specified before scoring
+
+For every held-out listing compute the increase in the mean of the
+general outdoor code. The numerator is the number of qualifying
+uncoded placements in that ad and strictly earlier UTC days in its
+training history. The denominator counts the ad and all such training
+listings. There are 574 affected closed (62 with a new claim in the
+current ad and 512 with history only), 28 active. Compare the
+increment against the model's own past-means implementation before
+scoring. With the frozen timing-control posterior move the location
+by that increment times the stored coefficient in each draw.
+Keep the uncertainty, history fit and every other effect fixed.
+A full refit would also change training and the change-count markers.
+
+Expect a small positive change of 0–8 nats, concentrated in the 62.
+Require a gain over two building-clustered SE with lower median
+absolute log error in the 574, positive results in both halves,
+and no more than one percentage point increase in distance from
+80% coverage. Require both evidence checks before a paid trial.
