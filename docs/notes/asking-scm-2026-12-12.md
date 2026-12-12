@@ -42,3 +42,14 @@ opportunity fixed. There is no observation of rent paid, demand or unlisted stoc
 
 The predictions above were recorded after counting coverage and non-price text
 flags, before estimating outcomes by exposure or fitting a model.
+
+## Target clarification before seeing effect estimates
+
+Tracing the export through `ops/pipeline/observations.py` confirms that
+`observations.jsonl` maps asking rent to the *latest net* column. Use this
+as the primary target, keep the opening ask as its own outcome, and use
+the gross column to separate later repricing from recorded concessions.
+Score both endpoints without giving either current ask to the predictor.
+Apply the same error and coverage goals to both. Report July–September as
+a maturity check since newer listings may still change price. The initial
+projection solver stopped on its convergence check without returning estimates.
