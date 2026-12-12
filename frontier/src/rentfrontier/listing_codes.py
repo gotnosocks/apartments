@@ -110,17 +110,22 @@ def scan(records: Path = RECORDS) -> tuple[pd.DataFrame, dict[str, Codes]]:
     rows = textcache.candidates(records, times=textcache.CAPTURE_TIMES)
     if rows is None:
         return _scan_uncached(records)
-    values = textcache.parsed(records, rows, cache, parse_codes)
+    # Keep nested code lists serialized until their masks are assigned. Keep
+    # every running winner, since an earlier version can introduce a code.
+    values = textcache.parsed(records, rows, cache, parse_codes, encoded=True)
     # A record that is not JSON keeps the latest JSON record before it, so the reader's walk
     # can reach past a candidate; it reads every row when that happens (it is rare).
-    if any(values[sha] is None for _, _, sha in rows):
-        return _scan_uncached(records)
     codes = {k: Codes() for k in LISTS}
     latest: dict[str, tuple] = {}
     for lid, at, sha in rows:
-        lists, counts, source = values[sha]
+        parsed = json.loads(values[sha])
+        if parsed is None:
+            del rows, values, latest
+            return _scan_uncached(records)
+        lists, counts, source = parsed
         masks = tuple(codes[k].mask(codes_seen) for k, codes_seen in zip(LISTS, lists))
         latest[lid] = (at, masks, counts, source)
+    del rows, values
     return _frame(latest), codes
 
 
