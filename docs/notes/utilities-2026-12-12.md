@@ -48,3 +48,55 @@ of at least .004 log points and over three building SE from zero.
 If a trial is justified, freeze the term set and predictions before
 fitting. The timing test ads have already informed discovery of the
 heat signal. They are unsuitable for claiming independent replication.
+
+## Results before the fit
+
+The final archive screen found 275,806 heat claims, 28,345 power or
+all-utility claims and 8,246 tenant-paid claims. The [double reads](utilities-2026-12-12/reads.csv)
+confirmed 90, 89 and 90 of 90 respectively. The error in the power
+class came from “tenants pay gas and electric” followed by a comma and
+a statement that heat was included. Ambiguous lists should be left
+unmarked for heat. The comparison cases included 18 missed heat claims,
+three tenant-paid and one power claim agreed upon by both readers.
+Precision in these samples does not establish recall.
+
+The [within-cell analysis](utilities-2026-12-12/contrasts.csv) used 5,426
+of 21,750 marked closed test ads for heat. There were 2,991 buildings
+with an eligible comparison. Their average log residual difference was
+−.00540 ± .00144, split −.00532 and −.00550 across the two halves.
+Neither power (+.00336 ± .00535, 766 matched) nor separate (+.00164 ±
+.00513, 184 matched) cleared the effect or sign requirements.
+Only heat is eligible. The direction could reflect the buildings and
+ads that mention heat. It does not imply that heating lowers rent.
+
+### One-column comparison
+
+Use [b0heat](../../frontier/src/rentfrontier/b0heat.py) on the
+[chronology](ask-chronology-2026-12-12.md) dataset with late
+predecessors withheld. Its [parser](../../frontier/src/rentfrontier/heat_claims.py)
+detects an explicit statement about included heat in the absence of
+power or all-utilities inclusion, subject to the frozen vetoes. False
+means no such signal. It is not evidence that heat costs extra. The
+[preflight](utilities-2026-12-12/measure.py) matched all 266,259 marked
+observations against the original screen, with all original fields and
+row order preserved. Hash of the new file is
+`f2f6f817200f0c852c58f624f72319e65704741d18bd06f069e02c485e225eb2`.
+
+Proceed only on control convergence. Append one mean indicator
+`ad:includes_heat` after the existing 443 columns with variant
+`heat_text`, leaving historical averages, variance factors and all
+other choices alone. Compare against the protected timing fit on
+exactly 226,320 scoring targets with the same fixed scales, four
+chains, 150 warmup, 2,160 draws, stride 12 and seed 1. Stop if any
+split R-hat exceeds 1.01 or bulk ESS is at most 400.
+
+I predict a coefficient between −.009 and −.002, +35 nats with lower
+median absolute log error on 21,766 marked closed ads, positive
+changes in density on both building halves and +25 nats across all
+closed ads. Report all 583 marked open ads separately. For further
+use require at least two building-clustered SE of improvement on
+marked closed ads, improvement on both halves, lower marked median
+error, no overall closed loss exceeding two SE, under .5% relative
+growth in closed median error, and closed central 80% coverage no
+more than .2 percentage points farther from nominal. Check blind
+misses, control prevalence, eras and tail counts. No publication.
