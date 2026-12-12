@@ -3,6 +3,7 @@
 from pathlib import Path
 import sys
 import duckdb
+import pyarrow as pa
 import json
 import random
 from rentfrontier.private_laundry import placement
@@ -57,7 +58,7 @@ def draw(c):
         for row in (PRIOR / "blind" / f"ads-{j}.jsonl").read_text().splitlines():
             old.add(json.loads(row)["description"].lower())
     ids = [d["listing_id"] for d in decisions.values()]
-    c.register("exclude_ids", dict(listing_id=ids))
+    c.register("exclude_ids", pa.table({"listing_id": ids}))
     c.sql(
         f"""create temp table used as select distinct building from '{PRIOR}/archive.parquet' semi join exclude_ids using(listing_id)"""
     )

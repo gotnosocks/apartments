@@ -20,3 +20,26 @@ or excluded case. Check that all first-round definite errors are out.
 The model screen reuses previous outcomes for development and is
 not a second independent test. Include all earlier training changes
 in the unit mean. Keep variance and unit effects fixed initially.
+
+### Location screen before scoring
+
+The [selection](laundry-fill-2026-12-12/sample.py) retains 6,156
+December 11 ads across 2,216 buildings and 6,160 on December 5.
+All 6,160 have an unstated code in the original unit-feature snapshot.
+The placement rules reject all four earlier definite errors. The
+[exposure calculation](laundry-fill-2026-12-12/history.py) finds
+950 closed and 29 active test listings. In 404 closed cases the ad
+itself changes, and in 546 only its earlier history changes.
+
+With the fixed timing-control posterior, add the unit indicator's
+coefficient on each current change, plus its unit-mean coefficient
+times the increment in the mean including that ad and earlier UTC
+training days. Require exact agreement with the model's history
+calculation at 1e−12. Do not update scale or re-estimate effects.
+Expect a gain on current changes and a loss on some later ads whose
+unit effect already absorbs a premium. To spend on a refit require
+the review threshold, a gain over two building SE overall and on
+current changes, positive overall gain in each building half,
+lower median absolute log error and 80% coverage no more than one
+percentage point farther from nominal overall. If the screen fails,
+leave the parser experimental.
