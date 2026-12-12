@@ -122,7 +122,7 @@ def run(work: Path) -> None:
     db = duckdb.connect(
         config={
             "threads": 2,
-            "memory_limit": "2200MB",
+            "memory_limit": "1050MB",
             "preserve_insertion_order": False,
             "temp_directory": str(work / "tmp-timing"),
         }

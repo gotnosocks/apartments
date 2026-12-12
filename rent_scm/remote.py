@@ -52,6 +52,10 @@ def compute(panel: bytes, variant: str, models: bytes | None) -> tuple[bytes, fl
             from rent_scm.edition import fit_vintage
 
             fit_vintage(input_file, out)
+        elif variant == "opportunity":
+            from rent_scm.opportunity import fit
+
+            fit(input_file, out)
         elif variant == "placebo":
             from rent_scm.behavior import population
 
@@ -78,7 +82,13 @@ def compute(panel: bytes, variant: str, models: bytes | None) -> tuple[bytes, fl
             if variant == "masked":
                 from rent_scm.forecast import forecast
 
-                forecast(input_file, base / "model", TEST_START).to_parquet(
+                with duckdb.connect(config={"threads": 1}) as dates:
+                    last = (
+                        dates.read_parquet(str(input_file))
+                        .aggregate("max(day)::date")
+                        .fetchone()[0]
+                    )
+                forecast(input_file, base / "model", str(last)).to_parquet(
                     out / "batch.parquet", index=False
                 )
             else:
@@ -112,7 +122,12 @@ def pack(folder: Path, weights: bool = False) -> bytes:
                 }
             ):
                 z.write(p, str(p.relative_to(folder)))
-        if weights and folder.name == "blend":
+        spec = folder / "fit.json"
+        if (
+            weights
+            and spec.exists()
+            and json.loads(spec.read_text()).get("variant") == "blend"
+        ):
             for sibling in ("state", "complete_peers"):
                 for member in (folder.parent / sibling).iterdir():
                     if member.suffix == ".txt" or member.name == "fit.json":
@@ -144,7 +159,7 @@ def unpack(blob: bytes, folder: Path) -> None:
 
 def subset(work: Path, trial: bool) -> Path:
     path = work / ("development.parquet" if trial else "scoring.parquet")
-    db = duckdb.connect(config={"threads": 3, "memory_limit": "2000MB"})
+    db = duckdb.connect(config={"threads": 2, "memory_limit": "1000MB"})
     db.read_parquet(str(work / "panel.parquet")).create_view("p")
     clause = "where day<'2026-07-01'" if trial else ""
     # Keep raw text, URLs, and fee markers local. Preserve listing order.

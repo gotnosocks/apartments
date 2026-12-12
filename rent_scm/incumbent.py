@@ -54,12 +54,35 @@ def risk_set(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     The posted pre-exit amount is carried through all remaining horizons. Reposts never
     rescue a selected exit. Nothing filters on a future observation or price change.
     """
-    db.sql("""
-        create temp table b as
-        select listing_id,bid,area,beds,day,no_share=0 as exposed,marked,yr,shift_day,t0
-        from p join groups0 using(bid) join cut on day between t0-60 and t0-1
-    """)
-    f = active_prices(db, HORIZONS)
+    # Overlapping placebo windows can multiply the same nested logs dozens of
+    # times. Work through small sets of cutoffs under the local memory limit.
+    shifts = [
+        r[0] for r in db.sql("select distinct shift_day from cut order by 1").fetchall()
+    ]
+    parts = []
+    for start in range(0, len(shifts), 6):
+        current = shifts[start : start + 6]
+        db.execute(
+            """
+            create temp table b as
+            select listing_id,bid,area,beds,day,no_share=0 as exposed,marked,yr,shift_day,t0
+            from p join groups0 using(bid) join cut on day between t0-60 and t0-1
+            where shift_day between ? and ?
+        """,
+            [current[0], current[-1]],
+        )
+        parts.append(active_prices(db, HORIZONS))
+        if 0 in current:
+            db.sql("""create temp table policy_entry as
+                select b.yr,b.listing_id,arg_max(s.state,(stamp,pos)) filter (stamp<t0) as before
+                from b left join ss s using(listing_id) where shift_day=0 group by all
+            """)
+        for table in ("b", "logs0", "risk", "ss", "px"):
+            db.sql(f"drop table {table}")
+    f = pd.concat(parts, ignore_index=True).sort_values(
+        ["t0", "listing_id"], ignore_index=True
+    )
+    del parts
     for k in HORIZONS:
         ratio = np.log(f[f"p{k}"] / f.p0)
         f[f"delta{k}"] = ratio.clip(-CAP, CAP)
@@ -242,10 +265,7 @@ def study(db: duckdb.DuckDBPyConnection) -> dict:
         "dates": sorted(set(main.t0.dt.strftime("%Y-%m-%d"))),
         "membership": db.sql("""
             select yr,count(*) as recent,sum((before='ACTIVE')::int) as active
-            from (
-              select b.yr,b.listing_id,arg_max(s.state,(stamp,pos)) filter (stamp<t0) as before
-              from b left join ss s using(listing_id) where shift_day=0 group by all
-            ) group by 1 order by 1
+            from policy_entry group by 1 order by 1
         """)
         .df()
         .astype(int)
@@ -282,8 +302,8 @@ def study(db: duckdb.DuckDBPyConnection) -> dict:
 def run(work: Path) -> dict:
     db = duckdb.connect(
         config={
-            "threads": 3,
-            "memory_limit": "1900MB",
+            "threads": 2,
+            "memory_limit": "1050MB",
             "preserve_insertion_order": False,
             "temp_directory": str(work / "tmp"),
         }

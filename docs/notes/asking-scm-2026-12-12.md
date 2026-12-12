@@ -374,7 +374,7 @@ cold calibration. Compare to using the original fit everywhere that history
 exists and the peer fit elsewhere. I expect the combination to gain at least
 0.003 nats in mean log score and to maintain 78–82% net coverage. Choose using
 settled May–June log score at buildings with history. The December price labels
-are still sealed. The archive-vintage experiment remains a check of the peer
+are still sealed. The earlier-export experiment remains a check of the peer
 model alone, specified before this experiment.
 
 ## Selection and weekly test results
@@ -398,3 +398,109 @@ response the 5% posted increase generated 4.62 points more declines and
 There is no control for a change in urgency or unrecorded quality. The
 simulation is a comparison of assumptions, with a mechanical 5% response and
 zero extra exits or declines at zero price sensitivity.
+
+## Frozen prediction tests and the reverse-time result
+
+Removing all history for 2,446 buildings left 2,660 ads from their first
+July–November day. The combined measurements and revised calibration gained
+0.0552 nats in net log score (paired building interval 0.0396 to 0.0730),
+above the 0.02 forecast. Net coverage reached 80.41% versus 76.17%. Median
+net error went from 7.74% to 7.50%, a change of −0.24 percentage points
+(−0.57 to +0.006). Opening error changed from 8.38% to 7.73% (difference
+−0.98 to −0.38 points), with 79.92% coverage. This test measures transfer
+after removing addresses, not the mix of actual first appearances.
+
+With full history the peer fit alone fell short of the net score forecast,
+losing 0.00012 nats against the original state fit. It improved opening score
+by 0.00189. The frozen combination gained 0.00675 nats on the net ask and
+0.00810 on opening. Median errors were 3.924% and 3.537%, with 78.72% and
+79.20% coverage. These 81,050 ads were already scored in the first study.
+With no building ad in the preceding 3,650 days, net median error was
+7.62% versus 7.82% before. The archive flag join agreed exactly in 151
+columns on 2,104,736 development rows.
+
+December 1–12 was the reserved opening test. There were 4,862 asks, some
+still active. The peer specification alone went from 3.656% to 3.625%.
+The frozen combination gave 3.580% (3.431–3.767%) and 80.44% coverage,
+with a 0.00811 gain in mean log score (0.00303–0.01421). No later net
+price is scored in this window. Keep the model fixed after seeing it.
+
+For 116,504 stable pairs the 5% higher relative first-night offer predicted
+5.03 percentage points more declines and 3.33 points fewer exits by day 28.
+The future premium conditional on the earlier one predicted 2.04 points
+fewer earlier declines and 1.26 points more earlier exits. The signs and
+smaller reverse dependence met the forecast. Learning from earlier marketing
+and common hidden causes are both plausible. Avoid interpreting the
+conditional response law as an estimated causal price elasticity.
+
+## Selection follow-up before estimating an observation mechanism
+
+An ad price exists only if the unit is advertised. Extend the previous
+same-season comparison beyond the selected pairs. Use the same July–October
+2024 baseline cohort and report 2025, then 2026, with 2023→24 as a pre-law
+check. For each baseline apartment keep the next summer's first recorded
+ad only when the apartment, building and layout match. A missing match
+is a zero return. The main groups use explicit broker language and high
+no-fee incidence from the two pre-baseline years. Repeat with the broad
+definition. No policy group is unexposed to the citywide rule.
+
+Model separately the chance of an observed return R and the subsequent
+change G in log net ask, clipped to ±log(1.25). Report three exhaustive
+events among all eligible apartments. They are no return, a return with
+growth of less than 5%, and a return with growth of 5% or more. A missing
+return always gives zero contribution to both of the latter events, without
+imputing a price. Contrast both rates and growth among observed returns
+after standardizing to areas of covariate overlap. Include gross opening
+growth, uncapped net growth and the original unadjusted numbers as checks.
+
+Use baseline location, layout, amenities, listing month and building
+characteristics, including pre-baseline ad count, with an additional check
+conditioning on baseline log net ask. Exclude the marketing indicators that
+define group membership. Cross-fit nuisance functions in five building
+folds. Use the overlap target e(X)(1−e(X)) with an influence correction
+for estimating e. Check balance, effective sample size and calibration.
+Cluster at neighborhood level and check the building grouping. Report a
+simpler propensity-weighted contrast alongside the augmented one. Treat
+these as sensitivity analyses of the earlier results, not new sealed data.
+
+Finally ask what if all baseline apartments could be advertised. For that
+hypothetical only, use a second model assuming observed and missing changes
+have equal conditional means, with the estimated return probability floored
+at 0.02 for the residual correction. Report the result under deviations from
+this assumption, including the discrepancy between non-returners needed to
+erase the contrast and worst-case bounds with only the clipping restriction.
+Point identification requires untestable extrapolation. A nonreturn can mean
+an unmatched unit or an ad on another platform. It need not mean renewal.
+
+Based on the results above I expect a lower 2025 observed return rate for
+the explicit group by at least one percentage point, and over two log
+points higher adjusted net growth among its returners. I expect the
+difference in unconditional incidence of a return with a 5% increase to
+be smaller than two percentage points in magnitude, and a differential
+selection departure under six log points to be enough to erase the
+all-return contrast. Expect weaker growth in the broad comparison. A
+placebo of similar size to the main contrast will be treated as evidence
+against the interpretation as a policy effect.
+
+## Results on the earlier exports and combined model failures
+
+All 2,557 ads in the six-day cohort had an identical first response in their
+own export and the cache. Median opening error was 3.517% with 80.33%
+coverage. The final export had 2,544 ads on these dates, including 2,534
+also in the earlier replays. None of those changed opening price, building
+or date. Their median errors were 3.508% with earlier data and 3.449% with
+the final export (difference −0.084 to +0.206 percentage points). This
+meets both forecasts. The median absolute change in the predicted median
+was 0.64%, 95th percentile 2.44%. The change also includes retraining.
+The remaining 23 early-only and 10 late-only records illustrate cohort
+changes. No real-time deployment is implied.
+
+In the combined model 11.1% of the 810 most overpredicted net offers
+mentioned restrictions versus 3.26% overall. Duplex, townhouse or
+brownstone markers appeared in 21.48% of the 810 largest underestimates
+versus 8.46% overall. Parlor or upper-duplex language occurred in 1.85%
+versus 0.34%, and private lift language in 1.60% versus 0.35%. All of these
+are already inputs. The fifth with the widest proportional predictive
+intervals had 6.87% median error and only 75.55% coverage. The narrowest
+fifth had 2.48% error and 82.54% coverage. The overall coverage figure
+conceals this difference.

@@ -44,7 +44,7 @@ def extract(root: Path, work: Path) -> None:
     tmp = path.with_suffix(".partial")
     # Project and compress *before* joining. Otherwise the join can spill
     # gigabytes of irrelevant text and nested objects on a small host.
-    with TemporaryDirectory() as scratch:
+    with TemporaryDirectory(dir=work) as scratch:
         narrow = Path(scratch) / "narrow.parquet"
         db.execute(
             f"""copy (
@@ -92,6 +92,22 @@ def extract(root: Path, work: Path) -> None:
         .astype(int)
         .to_dict("records")
     )
+    # Verify the local calendar convention on the raw history strings. The
+    # policy clock deliberately takes the recorded New York wall time.
+    audit["clock"] = {}
+    for field in ("prices", "statuses"):
+        src = db.sql(f"""
+            with stamps as (select unnest({field}).changedAt as stamp from logs)
+            select count(*) as records,
+                countif(ends_with(stamp,'-04:00')) as daylight,
+                countif(ends_with(stamp,'-05:00')) as standard,
+                countif(try_cast(left(stamp,23) as timestamp) is null) as unreadable,
+                countif((try_cast(stamp as timestamptz) at time zone 'America/New_York')
+                       ::date <> try_cast(left(stamp,10) as date)) as different_day
+            from stamps
+        """)
+        audit["clock"][field] = src.df().iloc[0].astype(int).to_dict()
+    db.close()
     tmp.rename(path)
     print(audit)
     (work / "events.json").write_text(json.dumps(audit, indent=2) + "\n")

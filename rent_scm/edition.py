@@ -47,7 +47,7 @@ def launch(work: Path, cloud: bool) -> None:
     folder = vintage / "fit"
     if folder.exists():
         raise FileExistsError(folder)
-    with TemporaryDirectory() as tmp:
+    with TemporaryDirectory(dir=work) as tmp:
         data = Path(tmp) / "stream.parquet"
         print(stream(vintage, data, "peers", "december", True), flush=True)
         if cloud:

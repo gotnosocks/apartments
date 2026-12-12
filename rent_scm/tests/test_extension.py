@@ -180,3 +180,51 @@ def test_cold_calibration_changes_only_the_unseen_and_both_margins_agree():
     assert b.hi80.iloc[1] > a.hi80.iloc[1]
     knots = bounds(f, {"rent": new}, "rent")
     assert knots[0, -1] < knots[1, -1]
+
+
+def test_blend_uses_the_full_peer_weight_only_where_history_is_missing():
+    import pytest
+
+    from rent_scm.blend import mix
+
+    a = pd.DataFrame(
+        dict(
+            listing_id=[1, 2],
+            day=[10, 12],
+            bid=[4, 5],
+            property_n3650=[0, 1],
+            rent_mu=8.0,
+            net_mu=7.9,
+            rent_scale=0.12,
+            net_scale=0.15,
+            p_change=0.1,
+        )
+    )
+    b = a.assign(rent_mu=8.2, net_mu=8.0, rent_scale=0.16, net_scale=0.14, p_change=0.2)
+    f = mix(a, b, 0.5)
+    np.testing.assert_allclose(f.rent_mu, [8.2, 8.1])
+    np.testing.assert_allclose(
+        f.rent_scale, [0.16, np.sqrt(0.5 * (0.12**2 + 0.16**2) + 0.1**2)]
+    )
+    np.testing.assert_allclose(f.p_change, [0.2, 0.15])
+    with pytest.raises(ValueError, match="same ordered"):
+        mix(a, b[::-1], 0.5)
+    with pytest.raises(ValueError):
+        mix(a, b.assign(bid=[4, 6]), 0.5)
+
+
+def test_archived_file_verification_expires_on_replacement(tmp_path):
+    import hashlib
+
+    import pytest
+
+    from rent_scm.vintage import verified_file
+
+    path, cache = tmp_path / "input", tmp_path / "verified.json"
+    path.write_bytes(b"archive1")
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    verified_file(path, digest, cache)
+    verified_file(path, digest, cache)
+    path.write_bytes(b"archive2")
+    with pytest.raises(ValueError, match="hash mismatch"):
+        verified_file(path, digest, cache)

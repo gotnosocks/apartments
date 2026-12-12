@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Invoke Python from a repository or extracted bundle. Keep all thelio runs
+# foreground, in a single light slot, with no concurrent runs of this driver.
+set -euo pipefail
+interpreter=${SCM_PYTHON:-.venv/bin/python}
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=2
+if [[ $(hostname -s) = thelio ]]; then
+  scheduler=/data1/apartments/serve/master/ops/job
+  exec 9>/data1/apartments/tmp/locks/three-borough-rent-scm.lock
+  if ! flock -n 9; then
+    echo 'Another rent_scm driver is active. Wait until it finishes.' >&2
+    exit 1
+  fi
+  status=$(LC_ALL=C free -m)
+  echo "$status" >&2
+  if ! awk '/^Mem:/ {ok=($7>=4096)} /^Swap:/ {low=(!$2 || $3<=.80*$2)} END {exit !(ok&&low)}' <<<"$status"; then
+    echo 'Insufficient memory or swap headroom for a local job.' >&2
+    exit 1
+  fi
+  exec "$scheduler" light -m 3G -- "$interpreter" "$@"
+fi
+exec "$interpreter" "$@"

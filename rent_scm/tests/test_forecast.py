@@ -56,3 +56,20 @@ def test_replay_agreement_requires_all_components(tmp_path):
     f.iloc[2:4].to_parquet(single)
     with pytest.raises(AssertionError):
         verify(tmp_path, single)
+
+
+def test_prior_occurrence_of_same_listing_cannot_supply_own_features(tmp_path):
+    f = stream()
+    history, ads = tmp_path / "history.parquet", tmp_path / "ads.parquet"
+    f.to_parquet(history)
+    f.iloc[[2]][INPUTS].assign(listing_id=1).to_parquet(ads)
+    with pytest.raises(ValueError, match="already in"):
+        mask(history, ads, tmp_path / "out.parquet")
+
+
+def test_batch_cannot_replace_model_predictions(tmp_path):
+    from rent_scm.forecast import run_batch
+
+    source = tmp_path / "panel.parquet"
+    with pytest.raises(ValueError, match="overwrite"):
+        run_batch(source, None, tmp_path, tmp_path / "predictions.parquet", False)

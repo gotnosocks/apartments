@@ -24,7 +24,34 @@ EDITIONS = (
 DAY0 = "2026-12-06"
 
 
-def sources(root: Path) -> list[dict]:
+def verified_file(path: Path, digest: str, cache: Path | None) -> None:
+    """Reuse an expensive local hash only while the same file is unchanged."""
+    if cache is None:
+        verify(path, digest)
+        return
+    seen = json.loads(cache.read_text()) if cache.exists() else {}
+    key = str(path.resolve())
+    info = path.stat()
+    identity = [
+        info.st_dev,
+        info.st_ino,
+        info.st_size,
+        info.st_mtime_ns,
+        info.st_ctime_ns,
+        digest,
+    ]
+    if seen.get(key) == identity:
+        return
+    verify(path, digest)
+    if path.stat().st_ctime_ns != info.st_ctime_ns:
+        raise ValueError(f"File changed during verification: {path}")
+    seen[key] = identity
+    temp = cache.with_suffix(".partial")
+    temp.write_text(json.dumps(seen, indent=2) + "\n")
+    temp.replace(cache)
+
+
+def sources(root: Path, cache: Path | None = None) -> list[dict]:
     reports = [
         json.loads(line) for line in (root / "catalog.ndjson").read_text().splitlines()
     ]
@@ -42,7 +69,7 @@ def sources(root: Path) -> list[dict]:
         if official["records"]["sha256"] != item["records"]["sha256"]:
             raise ValueError("Conflicting archive histories")
         for data in ("rows", "ads_file", "records"):
-            verify(root / item[data]["path"], item[data]["sha256"])
+            verified_file(root / item[data]["path"], item[data]["sha256"], cache)
         out.append(item)
         print("Verified", item["built"], flush=True)
     return out
@@ -68,7 +95,13 @@ def combine(
         select listing_id,min(cohort) as cohort from ({" union all ".join(dates)}) group by 1""")
     outputs = {}
     for key, cols in [
-        ("r", "r.*"),
+        (
+            "r",
+            """r.listing_id,building_id,split_unit,price_at,regions,neighbourhood,
+                asking_rent,latest_ask,latest_gross,bedrooms,full_baths,half_baths,
+                bathrooms,square_feet,listed_floor,building_floor_count,floor_status,
+                elevator,laundry_type,doorman_type,hvac_type,pet_policy,page""",
+        ),
         ("a", "r.listing_id, r.in_rows, r.first_day, r.off_day"),
     ]:
         parts = []
@@ -175,13 +208,13 @@ def buildings(db: duckdb.DuckDBPyConnection, editions: list[dict], tmp: Path) ->
 def prepare(work: Path, root: Path, pluto: Path) -> None:
     folder = work / "vintage"
     folder.mkdir(exist_ok=True)
-    reports = sources(root)
+    reports = sources(root, folder / "verified.json")
     audit = {
         "editions": [
             {k: d[k] for k in ("built", "rows", "records", "ads_file")} for d in reports
         ]
     }
-    with TemporaryDirectory() as scratch:
+    with TemporaryDirectory(dir=folder) as scratch:
         tmp = Path(scratch)
         db = duckdb.connect(
             config={
@@ -195,6 +228,8 @@ def prepare(work: Path, root: Path, pluto: Path) -> None:
         combine(db, root, reports, tmp)
         audit["availability"] = available(db, work, folder, tmp)
         print(audit["availability"], flush=True)
+        for table in ("source_hash", "latest_hash", "verified", "vintage_ids"):
+            db.sql(f"drop table {table}")
         buildings(db, reports, tmp)
         audit["sample"] = build(
             db,

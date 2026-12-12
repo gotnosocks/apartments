@@ -76,7 +76,7 @@ def prepare(work: Path, test: bool = False) -> dict:
         ]
     )
     audit = {}
-    with TemporaryDirectory() as tmp:
+    with TemporaryDirectory(dir=work) as tmp:
         db = duckdb.connect(
             config={
                 "threads": 2,

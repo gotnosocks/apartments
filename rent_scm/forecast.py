@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import duckdb
 import numpy as np
@@ -26,7 +27,14 @@ def mask(archive: Path, ads: Path | None, out: Path) -> str:
 
     With no external file, use the first test day's ads as the unlabeled batch.
     """
-    db = duckdb.connect(config={"threads": 2, "memory_limit": "1100MB"})
+    db = duckdb.connect(
+        config={
+            "threads": 2,
+            "memory_limit": "1000MB",
+            "temp_directory": str(out.parent / "tmp"),
+            "preserve_insertion_order": False,
+        }
+    )
     db.read_parquet(str(archive)).create_view("archive")
     if ads:
         db.read_parquet(str(ads)).create_view("batch")
@@ -47,6 +55,12 @@ def mask(archive: Path, ads: Path | None, out: Path) -> str:
     date = str(pd.Timestamp(date).date())
     if date < TEST_START:
         raise ValueError("This forecast requires a day after calibration")
+    if db.execute(
+        """select count(*) from archive a semi join batch b using(listing_id)
+                     where a.day::date < ?::date""",
+        [date],
+    ).fetchone()[0]:
+        raise ValueError("A batch listing ID is already in the preceding history")
     cols = ", ".join(INPUTS)
     # The feature builder updates states *after* each day. Use a neutral finite
     # sentinel in place of the withheld opening and never release its later ask.
@@ -63,6 +77,7 @@ def mask(archive: Path, ads: Path | None, out: Path) -> str:
     """,
         [str(out)],
     )
+    db.close()
     return date
 
 
@@ -84,26 +99,39 @@ def prepare_batch(archive: Path, ads: Path | None, model: Path, output: Path) ->
     return date
 
 
-def check_augmented(work: Path, model: Path, cloud: bool) -> dict:
-    """Reprice the first test day with all target and future outcomes removed."""
-    from tempfile import TemporaryDirectory
-
-    with TemporaryDirectory() as tmp:
+def run_batch(
+    archive: Path, ads: Path | None, model: Path, output: Path, cloud: bool
+) -> str:
+    """Forecast in one isolated directory. Never send the unmasked inputs."""
+    work = archive.parent
+    if output.resolve() in {
+        p.resolve()
+        for p in (
+            archive,
+            ads,
+            work / "parcel.parquet",
+            work / "interior.parquet",
+            model / "predictions.parquet",
+        )
+        if p is not None
+    }:
+        raise ValueError("The output path would overwrite an input")
+    output.parent.mkdir(exist_ok=True, parents=True)
+    with TemporaryDirectory(dir=output.parent) as tmp:
         masked = Path(tmp) / "stream.parquet"
-        date = prepare_batch(work / "panel.parquet", None, model, masked)
+        date = prepare_batch(archive, ads, model, masked)
+        dest = Path(tmp) / "results"
         if cloud:
             from .remote import pack, submit
 
-            submit(work, model, masked, "masked", pack(model, weights=True))
+            submit(work, dest, masked, "masked", pack(model, weights=True))
         else:
+            dest.mkdir()
             forecast(masked, model, date).to_parquet(
-                model / "batch.parquet", index=False
+                dest / "batch.parquet", index=False
             )
-    result = verify(model, model / "batch.parquet")
-    (work / "verification_extended.json").write_text(
-        json.dumps(result, indent=2) + "\n"
-    )
-    return result
+        (dest / "batch.parquet").replace(output)
+    return date
 
 
 def forecast(masked: Path, model: Path, date: str) -> pd.DataFrame:
@@ -163,12 +191,20 @@ if __name__ == "__main__":
         else WORK / "state",
     )
     parser.add_argument("--out", type=Path, default=WORK / "batch.parquet")
+    parser.add_argument(
+        "--modal",
+        action="store_true",
+        help="Use the shared budget for a masked cloud replay",
+    )
     args = parser.parse_args()
-    from tempfile import TemporaryDirectory
-
-    with TemporaryDirectory() as tmp:
-        masked = Path(tmp) / "stream.parquet"
-        day = prepare_batch(args.archive, args.ads, args.model, masked)
-        forecast(masked, args.model, day).to_parquet(args.out, index=False)
+    day = run_batch(args.archive, args.ads, args.model, args.out, args.modal)
+    print("Scored", day, "at", args.out)
     if args.ads is None:
-        print(verify(args.model, args.out))
+        result = verify(args.model, args.out)
+        print(result)
+        filename = (
+            "verification_extended.json"
+            if args.model.name == "blend"
+            else "verification_" + args.model.name + ".json"
+        )
+        (args.archive.parent / filename).write_text(json.dumps(result, indent=2) + "\n")

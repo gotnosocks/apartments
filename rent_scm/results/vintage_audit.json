@@ -1,0 +1,304 @@
+{
+  "editions": [
+    {
+      "built": "2026-12-05T17:50:13+00:00",
+      "rows": {
+        "path": "rows-46c28a792e87f72e.parquet",
+        "rows": 2864854,
+        "sha256": "46c28a792e87f72e0151e12442e9865b044f4feec31b97a43e27a8197c668d82"
+      },
+      "records": {
+        "path": "records-70586b3678ef518d.parquet",
+        "read": 34654,
+        "reused": false,
+        "rows": 3385724,
+        "sha256": "70586b3678ef518d4f9f11cd6282c974c024d9e177ad620d7a6f848e834a2f47"
+      },
+      "ads_file": {
+        "path": "ads-096b2a43d57b2fac.parquet",
+        "rows": 3220834,
+        "sha256": "096b2a43d57b2facd81f9ec601f9e7f632617d487959086f8f0db73a608badb7"
+      }
+    },
+    {
+      "built": "2026-12-07T10:44:32+00:00",
+      "rows": {
+        "path": "rows-fadfe1cc6100fd44.parquet",
+        "rows": 2865084,
+        "sha256": "fadfe1cc6100fd44149324cc9dd68b8dab2ded469c99e0015576afd1532e3ea4"
+      },
+      "records": {
+        "path": "records-417f95345c531a58.parquet",
+        "read": 13991,
+        "reused": false,
+        "rows": 3414079,
+        "sha256": "417f95345c531a5864d4689b9b2d2be2f0c64ff258578a2061db06eda83aa067"
+      },
+      "ads_file": {
+        "path": "ads-660c37e80606a6d8.parquet",
+        "rows": 3221094,
+        "sha256": "660c37e80606a6d87c26e854a4bd8f6afe32bb4d209dd912d809e7ed54ffe827"
+      }
+    },
+    {
+      "built": "2026-12-08T10:47:39+00:00",
+      "rows": {
+        "path": "rows-77dbfaf1a7675735.parquet",
+        "rows": 2865651,
+        "sha256": "77dbfaf1a76757353df0395e0e9b519d2403db7721ca6dc2b2111986f80fcc9f"
+      },
+      "records": {
+        "path": "records-f6fa769653c3c597.parquet",
+        "read": 14462,
+        "reused": false,
+        "rows": 3428541,
+        "sha256": "f6fa769653c3c5970a513e8ddb33a9eccc14b98d54202430b7764c594be81a8d"
+      },
+      "ads_file": {
+        "path": "ads-1d1cad76314098ad.parquet",
+        "rows": 3221703,
+        "sha256": "1d1cad76314098adc8a902362d360e495516f7a1220c8cdbe5ce4b4ab0d88a40"
+      }
+    },
+    {
+      "built": "2026-12-09T10:46:29+00:00",
+      "rows": {
+        "path": "rows-cc72a969e4988ba3.parquet",
+        "rows": 2866272,
+        "sha256": "cc72a969e4988ba3157547ba39f458e7ce389016f358c6d6ece16d48c52c8015"
+      },
+      "records": {
+        "path": "records-91f83cb62416f281.parquet",
+        "read": 14592,
+        "reused": false,
+        "rows": 3443133,
+        "sha256": "91f83cb62416f281cba3bd9ebc3bed812bf1093bd0c4f498d4bc5eccb77109b8"
+      },
+      "ads_file": {
+        "path": "ads-b8d6a070c3ef5d5d.parquet",
+        "rows": 3222365,
+        "sha256": "b8d6a070c3ef5d5d6ead597d583839b1eccf76a43b268c01b0ef38036e27b372"
+      }
+    },
+    {
+      "built": "2026-12-10T10:46:54+00:00",
+      "rows": {
+        "path": "rows-70562b97a5e63e82.parquet",
+        "rows": 2866792,
+        "sha256": "70562b97a5e63e8216088c90153d83b13c331bfa6e0186e5e756bfaa36859cdd"
+      },
+      "records": {
+        "path": "records-a1e41986ea04590e.parquet",
+        "read": 14827,
+        "reused": false,
+        "rows": 3457960,
+        "sha256": "a1e41986ea04590ea18d8ffb723dfe5379c31108601005d38614f2d155100d28"
+      },
+      "ads_file": {
+        "path": "ads-a4be31a3b2d6755b.parquet",
+        "rows": 3222952,
+        "sha256": "a4be31a3b2d6755bbbe585bcc50f371f9621f352549f8f4c4da7b13319bdaf8e"
+      }
+    },
+    {
+      "built": "2026-12-11T10:53:18+00:00",
+      "rows": {
+        "path": "rows-909cb2223723d2e6.parquet",
+        "rows": 2867342,
+        "sha256": "909cb2223723d2e6d1d84b4f6cde0cffe32bf89452c53cbc19d05dc314a19ca2"
+      },
+      "records": {
+        "path": "records-8a255525ad4ad399.parquet",
+        "read": 14897,
+        "reused": false,
+        "rows": 3472857,
+        "sha256": "8a255525ad4ad39923c4465ba92fddcb782d0ba1d973d19eb5acb4a426ebf749"
+      },
+      "ads_file": {
+        "path": "ads-890e28b70fe742ba.parquet",
+        "rows": 3223561,
+        "sha256": "890e28b70fe742baaf95747ca1fe70533c14dcfcf162a26764739b5594775c77"
+      }
+    },
+    {
+      "built": "2026-12-12T10:54:30+00:00",
+      "rows": {
+        "path": "rows-e6deb79ae55ebdd2.parquet",
+        "rows": 2867773,
+        "sha256": "e6deb79ae55ebdd2eab811a3d378678d1d2dc959401fd9d20938ed1518f320ba"
+      },
+      "records": {
+        "path": "records-1b8bab22e813c4a6.parquet",
+        "read": 14653,
+        "reused": false,
+        "rows": 3487510,
+        "sha256": "1b8bab22e813c4a6b16e6ffeb05db61d7d06556adcfe6d812594fb58fddbb695"
+      },
+      "ads_file": {
+        "path": "ads-06d8226c85ba9323.parquet",
+        "rows": 3224034,
+        "sha256": "06d8226c85ba9323d7d2cb7df29901f12bcb5e127c5b61e794a1bc22c1874a39"
+      }
+    }
+  ],
+  "availability": [
+    {
+      "cohort": 0,
+      "all_regions": 2864854,
+      "same_first_record": 2864854
+    },
+    {
+      "cohort": 1,
+      "all_regions": 119,
+      "same_first_record": 119
+    },
+    {
+      "cohort": 2,
+      "all_regions": 561,
+      "same_first_record": 561
+    },
+    {
+      "cohort": 3,
+      "all_regions": 575,
+      "same_first_record": 575
+    },
+    {
+      "cohort": 4,
+      "all_regions": 545,
+      "same_first_record": 545
+    },
+    {
+      "cohort": 5,
+      "all_regions": 550,
+      "same_first_record": 550
+    },
+    {
+      "cohort": 6,
+      "all_regions": 474,
+      "same_first_record": 474
+    }
+  ],
+  "sample": {
+    "source": [
+      {
+        "region": "bronx",
+        "n": 67464
+      },
+      {
+        "region": "brooklyn",
+        "n": 1048938
+      },
+      {
+        "region": "manhattan",
+        "n": 1281309
+      },
+      {
+        "region": "nj",
+        "n": 73736
+      },
+      {
+        "region": "queens",
+        "n": 391877
+      },
+      {
+        "region": "staten",
+        "n": 4354
+      }
+    ],
+    "panel": [
+      {
+        "boro": "brooklyn",
+        "n": 1048938,
+        "apartments": 626314,
+        "buildings": 75944,
+        "areas": 64,
+        "first_date": "2012-11-27",
+        "last_date": "2026-12-11",
+        "with_size": 243297,
+        "geocoded": 1048938,
+        "with_record": 1048938,
+        "missing_laundry": 399138
+      },
+      {
+        "boro": "manhattan",
+        "n": 1281309,
+        "apartments": 572339,
+        "buildings": 28114,
+        "areas": 53,
+        "first_date": "2010-07-28",
+        "last_date": "2026-12-11",
+        "with_size": 367129,
+        "geocoded": 1281309,
+        "with_record": 1281309,
+        "missing_laundry": 419743
+      },
+      {
+        "boro": "queens",
+        "n": 391877,
+        "apartments": 249752,
+        "buildings": 39087,
+        "areas": 74,
+        "first_date": "2013-12-03",
+        "last_date": "2026-12-11",
+        "with_size": 149539,
+        "geocoded": 391877,
+        "with_record": 391877,
+        "missing_laundry": 174936
+      }
+    ],
+    "tags": [
+      {
+        "regions": [
+          "manhattan-below-59th",
+          "manhattan-page-crawl-areas"
+        ],
+        "neighbourhood": "Noho",
+        "n": 36
+      }
+    ]
+  },
+  "daily": [
+    {
+      "day": "2026-12-06 00:00:00",
+      "n": 109,
+      "geocoded": 109,
+      "captured_by_next_day": 109.0,
+      "verified": 109
+    },
+    {
+      "day": "2026-12-07 00:00:00",
+      "n": 493,
+      "geocoded": 493,
+      "captured_by_next_day": 493.0,
+      "verified": 493
+    },
+    {
+      "day": "2026-12-08 00:00:00",
+      "n": 516,
+      "geocoded": 516,
+      "captured_by_next_day": 516.0,
+      "verified": 516
+    },
+    {
+      "day": "2026-12-09 00:00:00",
+      "n": 493,
+      "geocoded": 493,
+      "captured_by_next_day": 493.0,
+      "verified": 493
+    },
+    {
+      "day": "2026-12-10 00:00:00",
+      "n": 516,
+      "geocoded": 516,
+      "captured_by_next_day": 516.0,
+      "verified": 516
+    },
+    {
+      "day": "2026-12-11 00:00:00",
+      "n": 430,
+      "geocoded": 430,
+      "captured_by_next_day": 430.0,
+      "verified": 430
+    }
+  ]
+}
