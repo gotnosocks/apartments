@@ -117,6 +117,40 @@ def adjust(d: pd.DataFrame, t: str, cal: dict, spec: dict) -> pd.DataFrame:
     return out
 
 
+def indicators(ads: Path | None) -> pd.Series:
+    """Require a precomputed offer marker. Read no other fields from a live ad."""
+    if ads is None:
+        raise ValueError("Provide --ads with a boolean program column")
+    import pyarrow.parquet as pq
+
+    if "program" not in pq.read_schema(ads).names:
+        raise ValueError("Provide --ads with a boolean program column")
+    d = pd.read_parquet(ads, columns=["listing_id", "program"])
+    if (
+        not pd.api.types.is_bool_dtype(d.program)
+        or d.program.isna().any()
+        or d.listing_id.isna().any()
+        or not d.listing_id.is_unique
+    ):
+        raise ValueError("One boolean program indicator required per listing ID")
+    return d.set_index("listing_id").program
+
+
+def alternative(
+    d: pd.DataFrame, marked: pd.Series, cal: dict, spec: dict
+) -> pd.DataFrame:
+    """Return a separate opening marginal without modifying the original joint law."""
+    flags = d.listing_id.map(marked)
+    if len(flags) != len(marked) or not d.listing_id.is_unique or flags.isna().any():
+        raise ValueError("Program indicators and predictions do not match")
+    x = adjust(d.assign(program=flags), "rent", cal, spec)
+    q, _ = coordinates(x, "rent", cal)
+    out = d.copy()
+    for j, level in enumerate((10, 50, 90)):
+        out[f"rent_program_p{level}"] = np.exp(x.rent_mu + x.rent_scale * q[:, j])
+    return out
+
+
 def summarize(d: pd.DataFrame, t: str, cal: dict, spec: dict) -> dict:
     base = apply(d, t, cal)
     check = adjust(d.drop(columns=[t]), t, cal, spec)

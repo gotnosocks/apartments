@@ -106,16 +106,28 @@ def run_batch(
     output: Path,
     cloud: bool,
     adjust: bool = False,
+    program_option: bool = False,
 ) -> str:
     """Forecast in one isolated directory. Never send the unmasked inputs."""
     work = archive.parent
-    if adjust:
+    if adjust or program_option:
         from .evaluate import fingerprint, load
-        from .precision import add_intervals
 
         results = Path(__file__).with_name("results")
-        if fingerprint(model) != load(results / "blend_fit.json")["hashes"]["blend"]:
-            raise ValueError("Use the frozen combination for conditional calibration")
+        locked = load(results / "blend_fit.json")["hashes"]
+        for key, spec in locked.items():
+            directory = model if key == "blend" else model.parent / key
+            if fingerprint(directory) != spec:
+                raise ValueError(
+                    "Use the frozen combination for conditional calibration"
+                )
+    if program_option:
+        from .program import alternative, indicators
+
+        marked = indicators(ads)
+        recipe = load(results / "program_fit.json")["rent"]
+        if not recipe["selected"]:
+            raise ValueError("No opening alternative selected on development data")
     if output.resolve() in {
         p.resolve()
         for p in (
@@ -143,10 +155,16 @@ def run_batch(
                 dest / "batch.parquet", index=False
             )
         batch = dest / "batch.parquet"
-        if adjust:
-            add_intervals(pd.read_parquet(batch), model, results).to_parquet(
-                batch, index=False
-            )
+        if adjust or program_option:
+            data = pd.read_parquet(batch)
+            if adjust:
+                from .precision import add_intervals
+
+                data = add_intervals(data, model, results)
+            if program_option:
+                cal = load(model / "calibration.json")["rent"]
+                data = alternative(data, marked, cal, recipe["spec"])
+            data.to_parquet(batch, index=False)
         batch.replace(output)
     return date
 
@@ -214,13 +232,24 @@ if __name__ == "__main__":
         help="Append optional conditional 80 percent bands",
     )
     parser.add_argument(
+        "--program-alternative",
+        action="store_true",
+        help="Append separate opening quantiles using the program flag in --ads",
+    )
+    parser.add_argument(
         "--modal",
         action="store_true",
         help="Use the shared budget for a masked cloud replay",
     )
     args = parser.parse_args()
     day = run_batch(
-        args.archive, args.ads, args.model, args.out, args.modal, args.adjust_intervals
+        args.archive,
+        args.ads,
+        args.model,
+        args.out,
+        args.modal,
+        args.adjust_intervals,
+        args.program_alternative,
     )
     print("Scored", day, "at", args.out)
     if args.ads is None:

@@ -79,6 +79,8 @@ def examples(work: Path) -> list:
 def evidence() -> dict:
     """Expose only summary series to the interactive charts."""
     timings = load(HERE / "results" / "timing.json")
+    calendar = load(HERE / "results" / "calendar_check.json")
+    regimes = load(HERE / "results" / "regimes.json")
     rollout = load(HERE / "results" / "behavior_test.json")["rollout"]
     source = load(HERE / "results" / "opportunity.json")
     alternate = load(HERE / "results" / "balanced.json")
@@ -120,8 +122,27 @@ def evidence() -> dict:
                         extrapolated=data["all_return"]["gap"], **data["selection"]
                     )
                 returns[name + "_" + method] = summary
-    daily = {}
+    daily, fixed, bounds = {}, {}, {}
     for key, study in timings.items():
+        fixed[key] = []
+        for shift in range(-22, 23):
+            week = calendar[key]["calendar"][str(shift)]
+            fixed[key].append(
+                [
+                    week["capped"]["beta"],
+                    *week["simultaneous"],
+                    week["n"],
+                    week["areas"],
+                ]
+            )
+        bounds[key] = {}
+        for horizon in (0, 7, 28):
+            states = regimes[key]["both"][f"same_{horizon}"]
+            bounds[key][str(horizon)] = [
+                states["observed"],
+                states["difference"],
+                states["max_fraction"],
+            ]
         path = study["path"]
         daily[key] = []
         for offset in range(-28, 15):
@@ -136,6 +157,8 @@ def evidence() -> dict:
             )
     return dict(
         daily=daily,
+        fixed=fixed,
+        bounds=bounds,
         returns=returns,
         last=dict(
             baseline=final["supported_baseline"],

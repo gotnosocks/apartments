@@ -925,3 +925,57 @@ ad). These are specification warnings subject to sampling noise. The
 code rejects impossible scenarios. It never redistributes negative mass
 to force agreement. The bounds on each contrast are separate. The
 maximal agreement pairing is only one possible shared-shock model.
+
+## Join the opening decision to the later trajectory
+
+The two original structural objects start at different times. Of 70,937
+July–October openings, 68,753 had a usable active first-night price and
+67,323 of those equaled the opening ask. It is unsafe to assume either
+that every ad reaches midnight or that the amount never changes that
+day. The following experiment keeps all earlier weights and the locked
+December 12 forecast untouched. The new calculations are a follow-up
+on known evaluation months.
+
+Use the historical out-of-time pressure reference (trained before 2023)
+to fit a first-day mechanism for the probability of reaching that night's
+active risk set. Conditional on that draw, model direction and size of
+the log movement to the first-night price. For ads outside the risk set
+use the recorded gross endpoint for that movement instead, and model
+the discount directly. Use only lagged information, static measurements,
+the original opening relative to the historical reference and modeled
+ancestors in these equations. Cap movement magnitudes at log(1.25) and
+use continuous ranks within the existing bins. For an active first night
+feed the simulated price to the frozen weekly and final-offer mechanisms.
+No imputed weekly prices for the other branch. Training starts Jan 2023
+and ends with November 2025. Ineligible endpoint labels must have been
+released before January 2026. Use Jan–Mar 2026 for calibration (release
+by May) and May 1–26 as development. Later outcomes in development must
+be released before July. No test labels in these choices.
+
+Compare predictions for the latest net ask under two information sets.
+First, supply the actual opening only, withholding even first-night status
+and price. Compare with the opening held fixed and the original static
+joint law conditioned on this same opening. Then draw the opening from
+the frozen combination and propagate all uncertainty, comparing with the
+original static joint law on common draws. Use 3,000 randomly sampled
+ads and 96 paths each in each period. Evaluate fair CRPS in log dollars,
+fair Brier score for no movement from the opening, mean absolute error of
+the median and coverage including point masses. Use building-clustered
+paired differences. Check first-night probabilities on all eligible dates.
+Expect the modeled survival fraction within one percentage point and a
+reduction of at least 5% in conditional CRPS over the static joint law.
+Select the new law for the conditional prediction only if it improves
+both conditional proper scores on development. Expect less gain, possibly
+a loss, without observing the opening. Retain the previous unconditional
+recommendation unless both proper scores also improve in development.
+Lock before July–October testing on all ads, including those that left
+before the first night or are still active.
+
+Compare natural vs imposed 5% opening shifts using common shocks and the
+same range of signal sensitivities. At zero every relative adjustment,
+status and discount must stay fixed. At full signal I expect mean net
+to increase less than 5% and more than 3%. Separate opening-to-first-day
+changes from subsequent revisions. Verify posterior rank replay on both
+branches, including ads that never reached the weekly risk set. As in
+the preceding intervention no credible instrument identifies the price
+signal response.
