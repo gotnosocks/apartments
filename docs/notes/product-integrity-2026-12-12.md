@@ -28,3 +28,15 @@ holdout membership, sibling histories and listing availability in both
 snapshots. Treat the three known examples as discovery even if they fall
 in other buildings. Do not extrapolate these rates to all ads or deploy
 a change from the queue. Preserve held-out targets and identities.
+
+### Evidence check before combining votes
+
+To separate a reader's judgment from the words supporting it, give all
+416 second-pass ads to the one remaining provider with a new order and
+new identifiers. This includes 33 random home controls. Require all three
+readers to agree for an exclusion, with a supporting phrase of 3–12 words
+matching the actual ad and a check for contradictory or live/work offers.
+Skip stale text, prior ledger interventions and the previous room queue
+selected in an outcome-informed study. Show the original three examples
+separately. These readers are language models, not independent sources
+for the underlying unit. The same broker copy can mislead all three.
