@@ -44,3 +44,24 @@ and two independent readers. Separate agreement with each build
 from disagreement and uncertain evidence. These are dependent pairs,
 often from a single history. Do not extrapolate defect rates, use the
 controls as truth, or change identity assignments from this exercise.
+
+### Masked results
+
+The [packet](archive-changes-2026-12-12/links.py) covered 119 pairs
+of 197 distinct ads, with no stored images. Both readers judged the
+same home on 13 of the 34 candidate joins, but also on 10 of the
+21 candidate separations. At least one was unsure on the other
+32 changed candidate pairs. Neither reader affirmed two different
+homes on any transition. For the refresh alone, both saw the same
+home on two of three separations. The other separation and one
+new link remained unresolved.
+
+The [two-reader check](archive-changes-2026-12-12/links.csv) shows
+27 of 30 unchanged linked comparisons read as the same by both.
+On 30 unlinked comparisons with the same bedroom count and floor,
+only four were read as different by both. One reader treated distinct
+page labels as insufficient in 26 cases. That limits the test's
+ability to validate separations. Keep the changed links for review.
+In particular, the net number of new pairs is no measure of improved
+identity. The furnishing trial already omitted histories subject to
+reassignment. The broader candidate has no such protection.
