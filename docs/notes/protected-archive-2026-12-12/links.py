@@ -27,7 +27,14 @@ def study(db, queue=True):
     meta = json.loads((HERE / "verified.json").read_text())
     assert digest(SAMPLE) == meta["sha256"] and digest(OLD) == meta["inputs"]["old"]
     source(db)
-    db.sql(f"create temp view study as from '{SAMPLE}'")
+    audit_links(
+        db, SAMPLE, meta, HERE, SAMPLE.parent.parent / "review.csv" if queue else None
+    )
+
+
+def audit_links(db, sample, meta, destination, review):
+    """Use the eligible rows and event views pinned by the caller."""
+    db.read_parquet(str(sample)).create_view("study")
     db.sql(
         """create temp table added as select listing_id,building from study anti join eligible using(listing_id)"""
     )
@@ -91,7 +98,7 @@ def study(db, queue=True):
         .to_arrow_table()
         .to_pylist()
     )
-    write("links.csv", result)
+    write(destination / "links.csv", result)
     db.sql("""create temp table histories as
       select building,split_unit,recovered<>'neither' new_link,count(*) pairs,
         bool_or(cross_page) cross_page,bool_or(beds) beds,bool_or(baths) baths,
@@ -99,7 +106,7 @@ def study(db, queue=True):
         bool_or(not known_time) unresolved_time
         from evidence group by all""")
     write(
-        "histories.csv",
+        destination / "histories.csv",
         db.sql("""select new_link,count(*) histories,sum(pairs)::bigint pairs,
       countif(cross_page) cross_page,countif(beds) beds,countif(baths) baths,countif(floors) floors,
       countif(overlaps_week) overlap,countif(unresolved_time) unresolved_time,
@@ -110,13 +117,13 @@ def study(db, queue=True):
     )
     # A separate review list for whole affected histories, including
     # additional ads without a direct conflict of their own.
-    if not queue:
+    if review is None:
         return
     out = db.sql("""select a.listing_id,a.extra,h.cross_page,h.beds,h.baths,h.floors,h.overlaps_week,h.unresolved_time
       from ads a join histories h using(building,split_unit) where h.new_link
       and (h.cross_page or h.beds or h.baths or h.floors or h.overlaps_week or h.unresolved_time)
       order by a.listing_id""")
-    with (SAMPLE.parent.parent / "review.csv").open("x") as f:
+    with review.open("x") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(out.columns)
         w.writerows(out.fetchall())

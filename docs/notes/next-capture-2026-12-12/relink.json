@@ -1,0 +1,20 @@
+{
+  "changes": [
+    {
+      "changed": 0,
+      "cleared": 0,
+      "extra": false,
+      "newly_flagged": 1,
+      "retained": 1306
+    },
+    {
+      "changed": 0,
+      "cleared": 0,
+      "extra": true,
+      "newly_flagged": 0,
+      "retained": 809
+    }
+  ],
+  "review_sha256": "eeef0814bf0089bfde26125a2da8029d4f2572afdfdb5f888ebcf097911da695",
+  "sample_sha256": "4a5a9e8b95b583435cb017cbb1a89a0ebb859feec9d839efdea56db6d0f11f3e"
+}

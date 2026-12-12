@@ -1,0 +1,50 @@
+{
+  "added": 7640,
+  "broad_added": 8485,
+  "broad_displaced": 109,
+  "broad_pairs": {
+    "gained": 34,
+    "lost": 21,
+    "retained": 2975354
+  },
+  "broad_total": 2875824,
+  "buildings": 429,
+  "closure_steps": [
+    1224,
+    6
+  ],
+  "direct_deferred": 844,
+  "incumbent_pairs": 2975625,
+  "inputs": {
+    "exclusions": "81592f44d8bfc90a618a62cecda61a1edc31409b68f1f560b451c3c2a165d725",
+    "new": "6b60561a0e450577e85879190f38570bb4b486024d14d3bb176cd50bc10a85e0",
+    "old": "e6deb79ae55ebdd2eab811a3d378678d1d2dc959401fd9d20938ed1518f320ba"
+  },
+  "mixed_pairs": 6980,
+  "new_pairs": 3718,
+  "new_recoveries": 0,
+  "removed": 325,
+  "repeated": [
+    {
+      "ads": 38,
+      "recovered_again": true,
+      "same_answer": false
+    },
+    {
+      "ads": 7602,
+      "recovered_again": true,
+      "same_answer": true
+    }
+  ],
+  "rows": 2875088,
+  "sha256": "4a5a9e8b95b583435cb017cbb1a89a0ebb859feec9d839efdea56db6d0f11f3e",
+  "statuses": {
+    "ACTIVE": 34,
+    "DELISTED": 1009,
+    "IN_CONTRACT": 3,
+    "NO_LONGER_AVAILABLE": 1722,
+    "RENTED": 4871,
+    "TEMPORARILY_OFF_MARKET": 1
+  },
+  "unchanged": 2867448
+}

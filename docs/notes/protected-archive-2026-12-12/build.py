@@ -22,8 +22,8 @@ DECISIONS = Path("output/guard/verified.ndjson")
 KEYS = ("page", "unit_id", "relist_unit", "label_unit", "split_unit")
 
 
-def inputs(db):
-    before, after = map(resolve, (OLD, NEW))
+def inputs(db, old=OLD, new=NEW):
+    before, after = map(resolve, (old, new))
     for side, build in zip(("old", "new"), (before, after)):
         attach(db, side, build)
     assert before[2]["records"]["sha256"] == after[2]["records"]["sha256"]
@@ -46,7 +46,7 @@ def inputs(db):
     )
 
 
-def component_screen(db):
+def component_screen(db, *, original=True):
     # Union each changed listing's old and new keys. Propagation must
     # include unchanged rows which can bridge two different key types.
     db.sql("""create temp table additions as
@@ -56,10 +56,9 @@ def component_screen(db):
             and a.response_id=b.response_id and a.building=b.building,false) direct
        from (from new_rows anti join old_rows using(listing_id)) n
        join old_ads a using(listing_id) join new_ads b using(listing_id)""")
-    assert db.sql("select count(*),countif(direct) from additions").fetchone() == (
-        8485,
-        8484,
-    )
+    total, direct = db.sql("select count(*),countif(direct) from additions").fetchone()
+    if original:
+        assert (total, direct) == (8485, 8484)
     keys = ",".join(KEYS)
     for side in ["old", "new"]:
         db.sql(f"""create temp table {side}_links as select listing_id,building,{keys}
@@ -98,7 +97,7 @@ def component_screen(db):
     assert len(added) == len(set(added)) > 0
     return added, dict(
         closure_steps=counts,
-        direct_deferred=8484 - len(added),
+        direct_deferred=direct - len(added),
         added=len(added),
         buildings=db.sql("select count(distinct building) from admitted").fetchone()[0],
         statuses=dict(
@@ -107,8 +106,8 @@ def component_screen(db):
     )
 
 
-def merge(db, dest, drop, added):
-    file = pq.ParquetFile(OLD, pre_buffer=False)
+def merge(db, dest, drop, added, old=OLD):
+    file = pq.ParquetFile(old, pre_buffer=False)
     extra = (
         db.sql("""select * from new_rows semi join admitted using(listing_id)
              order by listing_id""")
@@ -138,11 +137,11 @@ def merge(db, dest, drop, added):
             w.write_table(extra.slice(pos))
 
 
-def build(db, directory):
-    drop, pins = inputs(db)
-    added, detail = component_screen(db)
+def build(db, directory, old=OLD, new=NEW):
+    drop, pins = inputs(db, old, new)
+    added, detail = component_screen(db, original=old == OLD)
     path = directory / "sample.parquet"
-    merge(db, path, drop, added)
+    merge(db, path, drop, added, old)
     result = dict(
         inputs=pins,
         **detail,
@@ -150,7 +149,9 @@ def build(db, directory):
         rows=pq.ParquetFile(path).metadata.num_rows,
         sha256=digest(path),
     )
-    assert result["rows"] == 2867342 - len(drop) + len(added)
+    assert result["rows"] == pq.ParquetFile(old).metadata.num_rows - len(drop) + len(
+        added
+    )
     (directory / "study.json").write_text(
         json.dumps(result, indent=2, sort_keys=True) + "\n"
     )

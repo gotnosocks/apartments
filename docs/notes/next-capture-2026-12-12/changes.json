@@ -1,0 +1,100 @@
+{
+  "after": {
+    "ads_file": {
+      "path": "ads-06d8226c85ba9323.parquet",
+      "rows": 3224034,
+      "sha256": "06d8226c85ba9323d7d2cb7df29901f12bcb5e127c5b61e794a1bc22c1874a39"
+    },
+    "built": "2026-12-12T10:54:30+00:00",
+    "code": {
+      "clean": true,
+      "commit": "d43f2a3b7b9e434a6cc408b2ed6066627dc555ce"
+    },
+    "label_rule": "unit-labels-v17",
+    "rows": {
+      "path": "rows-e6deb79ae55ebdd2.parquet",
+      "rows": 2867773,
+      "sha256": "e6deb79ae55ebdd2eab811a3d378678d1d2dc959401fd9d20938ed1518f320ba"
+    },
+    "stale_days": 7
+  },
+  "before": {
+    "ads_file": {
+      "path": "ads-890e28b70fe742ba.parquet",
+      "rows": 3223561,
+      "sha256": "890e28b70fe742baaf95747ca1fe70533c14dcfcf162a26764739b5594775c77"
+    },
+    "built": "2026-12-11T10:53:18+00:00",
+    "code": {
+      "clean": true,
+      "commit": "d43f2a3b7b9e434a6cc408b2ed6066627dc555ce"
+    },
+    "label_rule": "unit-labels-v17",
+    "rows": {
+      "path": "rows-909cb2223723d2e6.parquet",
+      "rows": 2867342,
+      "sha256": "909cb2223723d2e6d1d84b4f6cde0cffe32bf89452c53cbc19d05dc314a19ca2"
+    },
+    "stale_days": 7
+  },
+  "changed_fields": {
+    "+row": 456,
+    "-row": 25,
+    "elevator": 1,
+    "full_baths": 2,
+    "label_unit": 6,
+    "latest_ask": 591,
+    "latest_gross": 544,
+    "laundry_type": 4,
+    "lease_term": 55,
+    "months_free": 56,
+    "pet_policy": 5,
+    "relist_unit": 149,
+    "split_unit": 7,
+    "square_feet": 3,
+    "view_exposures": 4
+  },
+  "changes": {
+    "new_ad": {
+      "ads": 452,
+      "fields": {
+        "+row": 452
+      }
+    },
+    "new_response": {
+      "ads": 637,
+      "fields": {
+        "+row": 3,
+        "-row": 20,
+        "elevator": 1,
+        "full_baths": 2,
+        "latest_ask": 591,
+        "latest_gross": 544,
+        "laundry_type": 4,
+        "lease_term": 55,
+        "months_free": 56,
+        "pet_policy": 5,
+        "relist_unit": 7,
+        "split_unit": 1,
+        "square_feet": 3,
+        "view_exposures": 4
+      }
+    },
+    "same_response": {
+      "ads": 154,
+      "fields": {
+        "+row": 1,
+        "-row": 5,
+        "label_unit": 6,
+        "relist_unit": 142,
+        "split_unit": 6
+      }
+    }
+  },
+  "common_rows": 2867317,
+  "history_pairs_on_common_rows": {
+    "gained": 0,
+    "lost": 0,
+    "retained": 2974928
+  }
+}

@@ -20,7 +20,7 @@ def stream(rows):
         yield from batch
 
 
-def independent(db):
+def independent(db, expected=8484):
     db.sql("""create temp table appended as
         select n.listing_id,n.building,coalesce(a.furnished and not coalesce(b.furnished,false)
           and a.exclusion_reasons=['excluded_furnished'] and len(a.identity_reasons)=0
@@ -32,7 +32,7 @@ def independent(db):
             "listing_id"
         ]
     )
-    assert len(direct) == 8484
+    assert len(direct) == expected
     q = " union all ".join(
         f"""select building,listing_id,{i} src,{",".join(KEYS)}
          from {name}_rows semi join appended using(building)"""
@@ -94,15 +94,15 @@ def identical(left, right):
     return n
 
 
-def verify(db, folder):
+def verify(db, folder, old=OLD, new=NEW):
     path = folder / "sample.parquet"
     meta = json.loads((folder / "study.json").read_text())
     assert digest(path) == meta["sha256"]
-    removed, pins = inputs(db)
+    removed, pins = inputs(db, old, new)
     assert pins == meta["inputs"]
     for reader in (pq.read_schema, lambda p: pq.ParquetFile(p).schema_arrow):
-        assert reader(path) == reader(OLD) == reader(NEW)
-    added = independent(db)
+        assert reader(path) == reader(old) == reader(new)
+    added = independent(db, meta["direct_deferred"] + meta["added"])
     assert len(added) == meta["added"] and not (added & removed)
     db.read_parquet(str(path)).create_view("study")
     assert (
@@ -112,9 +112,11 @@ def verify(db, folder):
     )
     ids = pa.array(sorted(added))
     excluded = pa.array(sorted(removed))
-    base = identical(selected(OLD, excluded, False), selected(path, ids, False))
-    delta = identical(selected(NEW, ids, True), selected(path, ids, True))
-    assert base == 2867342 - 325 and delta == len(added)
+    base = identical(selected(old, excluded, False), selected(path, ids, False))
+    delta = identical(selected(new, ids, True), selected(path, ids, True))
+    assert base == pq.ParquetFile(old).metadata.num_rows - len(
+        removed
+    ) and delta == len(added)
     db.register("additions", pa.table({"listing_id": ids}))
     pairs = db.sql("""with groups as (
         select building,split_unit,count(*) filter(a.listing_id is null) n,count(a.listing_id) k
@@ -128,9 +130,7 @@ def verify(db, folder):
         new_pairs=pairs[2],
     )
     print(result, flush=True)
-    (HERE / "verified.json").write_text(
-        json.dumps(result, sort_keys=True, indent=2) + "\n"
-    )
+    return result
 
 
 if __name__ == "__main__":
@@ -148,4 +148,9 @@ if __name__ == "__main__":
             }
         ) as db,
     ):
-        verify(db, args.sample)
+        result = verify(db, args.sample)
+        assert result["added"] + result["direct_deferred"] == 8484
+        assert result["unchanged"] == 2867342 - 325
+        (HERE / "verified.json").write_text(
+            json.dumps(result, sort_keys=True, indent=2) + "\n"
+        )
