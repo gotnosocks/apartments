@@ -29,3 +29,16 @@ a shared table or alter a ranking.
   Keep stored asks and exposure flags outside predictive inputs.
 
 All results here are data checks. No new fit or use of live ranks.
+
+### Rebuild decision before running the new candidate
+
+All 325 exclusion guards still match. Of 7,640 recoveries, 38 have
+a different source record. Do not reuse a prior listing decision or
+assume the same eligibility. Run the parser and reviewed exclusions
+in a separate state directory on the new source. Match the export
+manifests and record bytes against the new unmodified build. Apply
+the original protection rule again on the new pair, without tuning
+any thresholds, and independently verify fields, grouping and counts.
+Report retained and dropped recoveries, new IDs, all displacements and
+any changes among surviving histories. Keep the December 11 assignments
+on the original date. Do not reuse them on December 12.
