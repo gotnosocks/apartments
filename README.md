@@ -115,6 +115,14 @@ model has never seen.
 The sampler is a blocked Gibbs sweep in JAX on a GPU. [docs/model/drift.md](docs/model/drift.md)
 gives the equations, the sampler and the checks, and the module docstrings give the details.
 
+## Checking broker inventory
+
+The [daily brokerage job](docs/data/broker-rentals.md) collects public Compass,
+Corcoran, EXR and MNS rentals at 05:55 New York time. It checks each unit against
+the morning StreetEasy export. Broker observations stay separate from training
+and publishing. The manual `apartments collect-brokers` command defaults to EXR
+and MNS. Select Compass or Corcoran explicitly to use paid Oxylabs requests.
+
 ## From an ad to a deal score
 
 1. `ops/streeteasy-collect` and the pipeline (`pipeline/`) turn scraped pages into one row
