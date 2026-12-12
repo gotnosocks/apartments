@@ -228,3 +228,29 @@ def test_archived_file_verification_expires_on_replacement(tmp_path):
     path.write_bytes(b"archive2")
     with pytest.raises(ValueError, match="hash mismatch"):
         verified_file(path, digest, cache)
+
+
+def test_width_adjustment_preserves_medians_and_no_history_predictions():
+    from rent_scm.distribution import P, apply
+    from rent_scm.precision import transform
+
+    f = pd.DataFrame(
+        dict(
+            boro="manhattan",
+            gap=np.nan,
+            property_n3650=[0, 1, 4],
+            net_mu=8.0,
+            net_scale=[0.15, 0.25, 0.05],
+            net=3000.0,
+        )
+    )
+    cal = {"manhattan_new": {"q": list(4 * (P - 0.45))}}
+    spec = dict(intercept=0.0, slope=0.3, center=-1.0)
+    # The transformation is identical before any actual ask is available.
+    a = transform(f.drop(columns="net"), "net", cal, spec)
+    b = transform(f, "net", cal, spec)
+    np.testing.assert_allclose(a.net_scale, b.net_scale)
+    np.testing.assert_allclose(apply(f, "net", cal).mid, apply(b, "net", cal).mid)
+    assert a.net_scale.iloc[0] == f.net_scale.iloc[0]
+    assert a.net_scale.iloc[1] > f.net_scale.iloc[1]
+    assert a.net_scale.iloc[2] < f.net_scale.iloc[2]

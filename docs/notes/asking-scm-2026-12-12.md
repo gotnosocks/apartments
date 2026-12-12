@@ -591,3 +591,26 @@ from 80% coverage over the five width bins and improves log score on the
 development period. Expect at least a 0.5 point reduction in conditional
 coverage error and an improvement of 0.001 nats for each target. Keep the
 unchanged combination primary on the next export even if this succeeds.
+
+## Balance sensitivity and conditional scale selection
+
+Using the logistic overlap equations on the primary 12,032 units, the
+largest absolute standardized gap fell to 0.00183. The return rate gap
+became −4.08 points, the rate of returning with a 5% or larger increase
+changed by −0.07 (−1.48 to +1.34) and net growth among observed returns
+differed by 3.09 log points (1.76 to 4.43). With at least three buildings
+per group in each area, 10,357 units in 65 areas remained. Corresponding
+return rates were 8.98% and 12.95%. Returns with at least 5% growth were
+5.64% and 5.65%. The gap among returns with less growth, including declines,
+was −3.97 points (−5.27 to −2.67). Growth among returns still differed
+by 3.07 log points. All four predictions held. Different sources of
+identification consistently show differences in the set of observed ads.
+
+The conditional width correction improved the log score on development
+by 0.00200 nats for net and 0.00463 for openings on buildings with history.
+Equal-frequency width-bin mean absolute coverage deviations fell by 0.99
+and 1.42 percentage points, respectively. Both pass. Freeze the two
+optional slope and intercept pairs in results/precision.json. Retain the
+original combined model as primary and compare only as exploratory evidence
+on the already seen dates. The next-export opening test will include the
+unadjusted and optional widths, which have the same median.
