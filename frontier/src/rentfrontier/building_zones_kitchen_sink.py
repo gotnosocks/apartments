@@ -226,7 +226,18 @@ def ad_columns(
     add("ad:codes_unknown", c.photos.isna().to_numpy())
 
     e = extras.drop_duplicates("listing_id").set_index("listing_id").reindex(lid)
-    add("ad:months_free", pd.to_numeric(e.months_free, errors="coerce").fillna(0))
+    months = pd.to_numeric(e.months_free, errors="coerce").fillna(0)
+    if "annual_offer_months" in frame:
+        # Opt-in b0annual research dataset. Copy can supply a missing predictor
+        # only, never an adjustment to the rent or a replacement for coded terms.
+        extra = frame.annual_offer_months.to_numpy(dtype=float, na_value=np.nan)
+        present = ~np.isnan(extra)
+        eligible = (e.months_free.isna() & e.lease_term.isna()).to_numpy()
+        valid = (extra >= 0.5) & (extra <= 4) & (2 * extra == np.round(2 * extra))
+        if np.any(present & ~(eligible & valid)):
+            raise ValueError("invalid or conflicting annual incentive")
+        months = np.where(present, extra, months.to_numpy(float))
+    add("ad:months_free", months)
     term = pd.to_numeric(e.lease_term, errors="coerce").to_numpy(float)
     add("ad:lease_long", np.isfinite(term) & (term > 12))
     add("ad:lease_short", np.isfinite(term) & (term < 12))
