@@ -1443,3 +1443,15 @@ under order 57 on the existing calendar evidence. Test the rate simulator
 against analytical rounding and under zero attribution. Report a range
 from no attribution to full response, leaving underlying market prices,
 entry, other regulations and earlier contracts fixed.
+
+## Formula selection
+
+34,063 released training pairs. Latest release September 29, 2025.
+Validation included 5,018 openings and 2,636 settled net offers. In
+nats per eligible net ask, the gain was 0.02524 for a constant 1.67%
+mixture, 0.03794 using previous rounding, 0.04109 adding the prior
+description marker and 0.05149 with building-specific pooling. This
+final version gained 0.05190 on openings. Its average rule weight was
+1.44%. Median net error fell from 2.966% to 2.911% and 80% coverage
+rose from 84.60% to 84.83%. Both predictions held. Lock the building
+specification and the digest of one_year.json in rule_fit.json.
