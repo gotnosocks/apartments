@@ -726,3 +726,17 @@ gross shift. Decompose the average log difference into the initial price,
 four weeks of revisions, the remaining gross difference and recorded
 discounts. Give a sensitivity with each ad's discount fraction held fixed.
 There is no basis to interpret predicted discounts as a tenant's contract.
+
+## Freeze the first-night to latest-net observation law
+
+There were 597,616 released training observations and 39,484 calibration
+observations. On 3,000 sampled ads from 13,620 settled development paths,
+the mean fair log-dollar CRPS decreased from 0.01639 at the stopped weekly
+price to 0.01301 with the final observation law (20.6%). The corresponding
+fair Brier score for an unchanged net offer fell from 0.18758 to 0.15742.
+Both pass. Mean absolute dollar error of the median decreased from $89 to
+$79. The simulated unchanged fraction was 65.64% vs 70.73% observed.
+A median percentage error of zero is uninformative when over half the
+offers stay at their first-night amount. Replaying inferred innovations
+matched the capped final adjustments to within 1e−14 on all 13,620 paths.
+Freeze the selected weights in rent_scm/results/endpoint_frozen.json.
