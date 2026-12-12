@@ -48,7 +48,16 @@ def compute(panel: bytes, variant: str, models: bytes | None) -> tuple[bytes, fl
         input_file.write_bytes(panel)
         out = base / "results"
         out.mkdir()
-        if variant == "vintage":
+        if variant in ("endpoint_dev", "endpoint_test"):
+            from rent_scm.endpoint import fit_stage, test_stage
+
+            if models is None:
+                raise ValueError("Need frozen weekly mechanisms")
+            unpack(models, base / "model")
+            (fit_stage if variant == "endpoint_dev" else test_stage)(
+                input_file, base / "model", out
+            )
+        elif variant == "vintage":
             from rent_scm.edition import fit_vintage
 
             fit_vintage(input_file, out)
@@ -107,6 +116,7 @@ def pack(folder: Path, weights: bool = False) -> bytes:
             if p.parent != folder and p.parent not in (
                 folder / "restricted",
                 folder / "response",
+                folder / "endpoint",
             ):
                 continue
             if p.is_file() and (
@@ -119,6 +129,7 @@ def pack(folder: Path, weights: bool = False) -> bytes:
                     "joint.json",
                     "transitions.json",
                     "support.json",
+                    "observation.json",
                 }
             ):
                 z.write(p, str(p.relative_to(folder)))
@@ -146,6 +157,7 @@ def unpack(blob: bytes, folder: Path) -> None:
                     Path("."),
                     Path("restricted"),
                     Path("response"),
+                    Path("endpoint"),
                     Path("state"),
                     Path("complete_peers"),
                 )

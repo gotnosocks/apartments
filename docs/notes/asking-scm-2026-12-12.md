@@ -670,3 +670,59 @@ reduction in median error did not materialize. The net median error
 worsened from 6.60% to 7.35%. The opening median error moved from 5.91%
 to 5.77%, just passing the pre-specified gate. Freeze only the opening
 alternative. Keep both original outputs primary.
+
+## Results on the advertised program marker
+
+Among the 538 marked July–November ads (0.66% of all ads), 66 were among the
+810 most overestimated net asks. The original net band covered only 59.85%.
+The alternate opening forecast improved coverage on marked units from
+61.34% to 80.67% and median error from 6.17% to 5.71%. The 48 marked
+December ads had 79.17% adjusted coverage versus 64.58%, though their median
+error worsened slightly from 5.84% to 6.13%. The unselected net correction
+would have improved coverage in the later replay. Do not reverse the choice.
+No income or legal restriction can be verified from a text flag.
+
+## Joining first-night decisions to later effective offers, before fitting
+
+The dated path deliberately stops at first exit, while the pipeline reports
+the latest offer including later edits, reposts and concessions. Of 68,753
+eligible July–October ads, 62,306 have day-28 stopped gross equal to latest
+gross. Only 55,125 have day-28 gross equal to the latest effective offer. The
+final recorded net is always at or below gross here, and 8,014 have a
+discount. The main question for a first-night intervention is how this
+gap changes the comparison. These endpoint and weekly outcomes are already
+examined. This is a new predictive question within the existing replay.
+
+Keep the fitted weekly model fixed. Add one conditional endpoint model
+with a discrete no-revision probability and a continuous magnitude
+conditional on direction, followed by a nonnegative concession with a
+separate mass at zero. Both condition on the same pre-marketing information,
+the price signal and the weekly path. This is a statistical factorization
+of the last archived observation. It does not assume concessions were first
+decided at the end. Limit the log gross correction and log discount to
+log(1.25), report clipping, and score against actual untrimmed net asks.
+The simulated net can never exceed the corresponding gross.
+
+Use settled path records from 2023 through November 2025, released by
+January 2026. Calibrate on January–March 2026 ads released by May 1 and
+measure development performance on eligible May ads released before July.
+In fully forward simulations, hide all factual events and outcomes after
+the first night. Compare the distribution of last net asks with treating
+the weekly price at four weeks as final net, and with predicting the
+first-night price unchanged. Use the same sample of up to 3,000 ads and
+96 weekly paths per ad, plus independent endpoint shocks. Expect at least
+5% lower mean fair CRPS in log dollars than the four-week-only method and
+improved Brier score for unchanged net. Keep the endpoint option if both
+scores improve in development. Lock the mechanism before July–October
+scoring, then evaluate the same pair of predictions including active ads.
+Test the simulated event frequencies and the inverse map on known paths.
+Report these results separately from forecasts made before the initial ask.
+
+For interventions, reuse all shocks. A zero response must leave the
+percentage discount, relative gross changes and exits the same. Under
+full response a 5% increase should survive partly as a smaller increase
+in the latest net, with the net shift within one point of the stopped
+gross shift. Decompose the average log difference into the initial price,
+four weeks of revisions, the remaining gross difference and recorded
+discounts. Give a sensitivity with each ad's discount fraction held fixed.
+There is no basis to interpret predicted discounts as a tenant's contract.
