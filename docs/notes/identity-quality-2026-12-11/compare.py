@@ -32,7 +32,7 @@ def load(run):
     return result, scores
 
 
-def strata(a, result):
+def history_fields(a, result):
     with duckdb.connect(config=DB) as c:
         setup(c)
         c.register(
@@ -64,6 +64,11 @@ def strata(a, result):
             left join '{result["registry"]}' reg using(building)
             where f.pos is not null order by f.pos""").fetchnumpy()
     assert np.array_equal(rows["pos"], np.arange(226320))
+    return rows
+
+
+def strata(a, result):
+    rows = history_fields(a, result)
     mask = rows["edited"]
     confirm = rows["fold"] == 1
     primary = rows["exception"]
