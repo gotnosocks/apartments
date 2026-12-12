@@ -56,3 +56,10 @@ verified the carried mask and 9,981 common open ads. The changed closed
 group includes 311 Brooklyn, 14 Manhattan and 21 Queens ads. Its 170
 pre-2020, 107 in 2020–22 and 69 more recent cases limit the precision
 of contemporary conclusions.
+
+### Fit check
+
+The reversal fit `56ffd866` completed on one H200 for $3.29.
+Four chains with 150 warmup and 2,160 sampling sweeps each, keeping
+every twelfth sweep, passed with maximum split R-hat 1.00559 and
+minimum bulk ESS 1,339.49. This establishes sampler convergence only.
