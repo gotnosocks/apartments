@@ -37,3 +37,36 @@ the qualifying routes on the previously drawn alternate mask. Freeze
 the eligibility rule before checking outcomes and keep the original
 structured bedroom data in both arms. If coverage is too small, retain
 the audit and do not fund this as a standalone trial.
+
+## Results
+
+**Keep both proposals out of the model.** The locked scan found 3,261
+extra-room phrases and 3,163 other direct claims in the archive, plus
+187 opening-only cases. These include claims the existing reader already
+handles. In the fractional model, with existing flags and populated
+text counts set aside, the groups shrink to 1,103, 607 and 12. The first
+two reach 1,075 buildings and 1,533 unique descriptions in total.
+The largest individual building supplies 32 extra-room and 40 direct
+claims. The largest repeated text supplies eight and 28 respectively.
+
+The [review](bedroom-claims-2026-12-12/votes.csv) has two readers
+per ad, 220 distinct descriptions and 220 distinct reserved buildings.
+Four CSV reasons needed comma escaping. No decision changed.
+For extra rooms, both readers supported the proposed count on 78/90
+(86.7%). For direct claims it was 84/90 (93.3%). Each needed 86.
+Some offices are also described as a small bedroom or a numbered room,
+and some opening lines disagree with the unit details. The original
+reader is right to treat many room descriptions cautiously. In 40
+comparison ads where a count could describe an individual room's
+features, both readers agreed with the coded total in 33 cases.
+They supported one fewer bedroom in just one.
+
+The groups would have reached 97 and 41 closed test cases respectively,
+53 and 22 in reserved buildings. One open listing appears in each.
+Neither route met the evidence threshold. No price or outcome was used,
+no model input was changed and no fit was launched for this rule.
+
+For local replay use inventory.py and scan.py for each snapshot
+(`archive`, `fit`) and both building halves (0, 1 for scan.py). Use
+packet.py to redraw the review, then votes.py with `--merge` only
+after the masked reads. Plain votes.py checks the committed counts.
