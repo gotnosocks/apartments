@@ -1,0 +1,65 @@
+[
+  {
+    "ads": 5,
+    "discounts_lost": 0,
+    "gross_seen_active": 5,
+    "movement": "flat",
+    "origin": "fixed_gross",
+    "same_day": false,
+    "timing_group": "earlier"
+  },
+  {
+    "ads": 1,
+    "discounts_lost": 0,
+    "gross_seen_active": 1,
+    "movement": "down",
+    "origin": "fixed_gross",
+    "same_day": true,
+    "timing_group": "earlier"
+  },
+  {
+    "ads": 4,
+    "discounts_lost": 0,
+    "gross_seen_active": 0,
+    "movement": "down",
+    "origin": "gross_changed",
+    "same_day": true,
+    "timing_group": "earlier"
+  },
+  {
+    "ads": 1,
+    "discounts_lost": 0,
+    "gross_seen_active": 0,
+    "movement": "down",
+    "origin": "gross_changed",
+    "same_day": true,
+    "timing_group": "minute"
+  },
+  {
+    "ads": 250,
+    "discounts_lost": 0,
+    "gross_seen_active": 250,
+    "movement": "flat",
+    "origin": "fixed_gross",
+    "same_day": true,
+    "timing_group": "earlier"
+  },
+  {
+    "ads": 4,
+    "discounts_lost": 0,
+    "gross_seen_active": 0,
+    "movement": "up",
+    "origin": "gross_changed",
+    "same_day": true,
+    "timing_group": "minute"
+  },
+  {
+    "ads": 10,
+    "discounts_lost": 10,
+    "gross_seen_active": 10,
+    "movement": "up",
+    "origin": "offer_lost",
+    "same_day": true,
+    "timing_group": "earlier"
+  }
+]

@@ -1,0 +1,112 @@
+{
+  "ads_sha256": "06d8226c85ba9323d7d2cb7df29901f12bcb5e127c5b61e794a1bc22c1874a39",
+  "groups": [
+    {
+      "active_by_week": 14,
+      "ads": 14,
+      "elapsed_days": "0-6",
+      "evidence": "active_again",
+      "median_days": 3.3,
+      "terminal": "DELISTED"
+    },
+    {
+      "active_by_week": 8,
+      "ads": 38,
+      "elapsed_days": "14+",
+      "evidence": "active_again",
+      "median_days": 14.42,
+      "terminal": "DELISTED"
+    },
+    {
+      "active_by_week": 0,
+      "ads": 1725,
+      "elapsed_days": "0-6",
+      "evidence": "no_followup",
+      "median_days": null,
+      "terminal": "DELISTED"
+    },
+    {
+      "active_by_week": 0,
+      "ads": 1858,
+      "elapsed_days": "14+",
+      "evidence": "no_followup",
+      "median_days": null,
+      "terminal": "DELISTED"
+    },
+    {
+      "active_by_week": 88,
+      "ads": 88,
+      "elapsed_days": "0-6",
+      "evidence": "active_again",
+      "median_days": 2.86,
+      "terminal": "NO_LONGER_AVAILABLE"
+    },
+    {
+      "active_by_week": 43,
+      "ads": 140,
+      "elapsed_days": "14+",
+      "evidence": "active_again",
+      "median_days": 11.41,
+      "terminal": "NO_LONGER_AVAILABLE"
+    },
+    {
+      "active_by_week": 0,
+      "ads": 1376,
+      "elapsed_days": "0-6",
+      "evidence": "no_followup",
+      "median_days": null,
+      "terminal": "NO_LONGER_AVAILABLE"
+    },
+    {
+      "active_by_week": 0,
+      "ads": 2232,
+      "elapsed_days": "14+",
+      "evidence": "no_followup",
+      "median_days": null,
+      "terminal": "NO_LONGER_AVAILABLE"
+    },
+    {
+      "active_by_week": 31,
+      "ads": 31,
+      "elapsed_days": "0-6",
+      "evidence": "active_again",
+      "median_days": 1.6,
+      "terminal": "RENTED"
+    },
+    {
+      "active_by_week": 10,
+      "ads": 64,
+      "elapsed_days": "14+",
+      "evidence": "active_again",
+      "median_days": 14.86,
+      "terminal": "RENTED"
+    },
+    {
+      "active_by_week": 0,
+      "ads": 2983,
+      "elapsed_days": "0-6",
+      "evidence": "no_followup",
+      "median_days": null,
+      "terminal": "RENTED"
+    },
+    {
+      "active_by_week": 0,
+      "ads": 4296,
+      "elapsed_days": "14+",
+      "evidence": "no_followup",
+      "median_days": null,
+      "terminal": "RENTED"
+    },
+    {
+      "active_by_week": 0,
+      "ads": 3,
+      "elapsed_days": "0-6",
+      "evidence": "repeat_only",
+      "median_days": null,
+      "terminal": "RENTED"
+    }
+  ],
+  "last_capture": "2026-12-12T10:46:21.382501+00:00",
+  "listings": 14848,
+  "table": "pipeline.sqlmesh__ads.ads__answers__3862661372"
+}

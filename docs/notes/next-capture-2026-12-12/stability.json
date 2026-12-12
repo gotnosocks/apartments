@@ -1,0 +1,292 @@
+[
+  {
+    "added": 32,
+    "back_active": 3,
+    "carried": 3015,
+    "changed_value": 0,
+    "day": "2026-11-09",
+    "earlier_terminal": 0,
+    "observed": 3047,
+    "open": 6774,
+    "paused": 0,
+    "previous": 3019,
+    "recaptured": 0,
+    "removed": 4,
+    "reopened": 0,
+    "sha256": "fc9a0ee785f56122703016079af4f774e8f017d366c5e6af4be49042659f3bf2",
+    "snapshot": "ddd2fe8",
+    "trailing_missing": 0,
+    "withdrawn": [
+      {
+        "ads": 1,
+        "after_status": "ACTIVE",
+        "before_status": "DELISTED",
+        "reason": "still_open",
+        "updated": true
+      },
+      {
+        "ads": 1,
+        "after_status": "DELISTED",
+        "before_status": "DELISTED",
+        "reason": "later_ineligible",
+        "updated": false
+      },
+      {
+        "ads": 1,
+        "after_status": "ACTIVE",
+        "before_status": "NO_LONGER_AVAILABLE",
+        "reason": "still_open",
+        "updated": true
+      },
+      {
+        "ads": 1,
+        "after_status": "ACTIVE",
+        "before_status": "RENTED",
+        "reason": "still_open",
+        "updated": true
+      }
+    ]
+  },
+  {
+    "added": 63,
+    "back_active": 4,
+    "carried": 2408,
+    "changed_value": 0,
+    "day": "2026-11-18",
+    "earlier_terminal": 0,
+    "observed": 2471,
+    "open": 6565,
+    "paused": 0,
+    "previous": 2413,
+    "recaptured": 0,
+    "removed": 5,
+    "reopened": 0,
+    "sha256": "93aec638b510a96165d1b5b3435291b12f2306c7a96ff3eeea1d0e84b365c88f",
+    "snapshot": "c1761f1",
+    "trailing_missing": 0,
+    "withdrawn": [
+      {
+        "ads": 1,
+        "after_status": "ACTIVE",
+        "before_status": "DELISTED",
+        "reason": "still_open",
+        "updated": true
+      },
+      {
+        "ads": 1,
+        "after_status": "DELISTED",
+        "before_status": "DELISTED",
+        "reason": "later_ineligible",
+        "updated": false
+      },
+      {
+        "ads": 3,
+        "after_status": "ACTIVE",
+        "before_status": "NO_LONGER_AVAILABLE",
+        "reason": "still_open",
+        "updated": true
+      }
+    ]
+  },
+  {
+    "added": 71,
+    "back_active": 5,
+    "carried": 2199,
+    "changed_value": 0,
+    "day": "2026-11-20",
+    "earlier_terminal": 0,
+    "observed": 2270,
+    "open": 6502,
+    "paused": 0,
+    "previous": 2205,
+    "recaptured": 0,
+    "removed": 6,
+    "reopened": 0,
+    "sha256": "1b1e543a8f34af3920d379ca3980bb6f299dda952481426387e11ede94dc81f9",
+    "snapshot": "4f487ef",
+    "trailing_missing": 0,
+    "withdrawn": [
+      {
+        "ads": 2,
+        "after_status": "ACTIVE",
+        "before_status": "DELISTED",
+        "reason": "still_open",
+        "updated": true
+      },
+      {
+        "ads": 1,
+        "after_status": "DELISTED",
+        "before_status": "DELISTED",
+        "reason": "later_ineligible",
+        "updated": false
+      },
+      {
+        "ads": 3,
+        "after_status": "ACTIVE",
+        "before_status": "NO_LONGER_AVAILABLE",
+        "reason": "still_open",
+        "updated": true
+      }
+    ]
+  },
+  {
+    "added": 71,
+    "back_active": 5,
+    "carried": 1891,
+    "changed_value": 0,
+    "day": "2026-11-23",
+    "earlier_terminal": 0,
+    "observed": 1962,
+    "open": 6199,
+    "paused": 0,
+    "previous": 1897,
+    "recaptured": 0,
+    "removed": 6,
+    "reopened": 0,
+    "sha256": "9593d0002d21bd445ffb30bf527d7ae78f116cba623e54a748825a91c8b75127",
+    "snapshot": "6187fa6",
+    "trailing_missing": 0,
+    "withdrawn": [
+      {
+        "ads": 2,
+        "after_status": "ACTIVE",
+        "before_status": "DELISTED",
+        "reason": "still_open",
+        "updated": true
+      },
+      {
+        "ads": 1,
+        "after_status": "DELISTED",
+        "before_status": "DELISTED",
+        "reason": "later_ineligible",
+        "updated": false
+      },
+      {
+        "ads": 3,
+        "after_status": "ACTIVE",
+        "before_status": "NO_LONGER_AVAILABLE",
+        "reason": "still_open",
+        "updated": true
+      }
+    ]
+  },
+  {
+    "added": 71,
+    "back_active": 5,
+    "carried": 1890,
+    "changed_value": 0,
+    "day": "2026-11-23",
+    "earlier_terminal": 0,
+    "observed": 1961,
+    "open": 6200,
+    "paused": 0,
+    "previous": 1896,
+    "recaptured": 0,
+    "removed": 6,
+    "reopened": 0,
+    "sha256": "2f2acf43f77db3eb0c95b95a7f72b0198fa374f304d82549c2f189a61a371df8",
+    "snapshot": "b157a29",
+    "trailing_missing": 0,
+    "withdrawn": [
+      {
+        "ads": 2,
+        "after_status": "ACTIVE",
+        "before_status": "DELISTED",
+        "reason": "still_open",
+        "updated": true
+      },
+      {
+        "ads": 1,
+        "after_status": "DELISTED",
+        "before_status": "DELISTED",
+        "reason": "later_ineligible",
+        "updated": false
+      },
+      {
+        "ads": 3,
+        "after_status": "ACTIVE",
+        "before_status": "NO_LONGER_AVAILABLE",
+        "reason": "still_open",
+        "updated": true
+      }
+    ]
+  },
+  {
+    "added": 53,
+    "back_active": 0,
+    "carried": 868,
+    "changed_value": 0,
+    "day": "2026-11-30",
+    "earlier_terminal": 0,
+    "observed": 921,
+    "open": 10159,
+    "paused": 0,
+    "previous": 869,
+    "recaptured": 0,
+    "removed": 1,
+    "reopened": 0,
+    "sha256": "17a081240da288f088b8704c314ef73199482ddc8687158239af7ea1a1b84493",
+    "snapshot": "dc38d9c",
+    "trailing_missing": 0,
+    "withdrawn": [
+      {
+        "ads": 1,
+        "after_status": "NO_LONGER_AVAILABLE",
+        "before_status": "NO_LONGER_AVAILABLE",
+        "reason": "later_ineligible",
+        "updated": false
+      }
+    ]
+  },
+  {
+    "added": 264,
+    "back_active": 5,
+    "carried": 1462,
+    "changed_value": 0,
+    "day": "2026-12-05",
+    "earlier_terminal": 0,
+    "observed": 1726,
+    "open": 10511,
+    "paused": 0,
+    "previous": 1467,
+    "recaptured": 0,
+    "removed": 5,
+    "reopened": 0,
+    "sha256": "f4b9455edd3e59c1b985ccdeb8c2788df3ea8ae50a0a3615048f3fad9e626080",
+    "snapshot": "46c28a7",
+    "trailing_missing": 0,
+    "withdrawn": [
+      {
+        "ads": 1,
+        "after_status": "ACTIVE",
+        "before_status": "DELISTED",
+        "reason": "still_open",
+        "updated": true
+      },
+      {
+        "ads": 3,
+        "after_status": "ACTIVE",
+        "before_status": "NO_LONGER_AVAILABLE",
+        "reason": "still_open",
+        "updated": true
+      },
+      {
+        "ads": 1,
+        "after_status": "ACTIVE",
+        "before_status": "RENTED",
+        "reason": "still_open",
+        "updated": true
+      }
+    ]
+  },
+  {
+    "day": "2026-12-11",
+    "earlier_terminal": 0,
+    "observed": 5,
+    "open": 10327,
+    "paused": 0,
+    "reopened": 0,
+    "snapshot": "909cb22",
+    "trailing_missing": 0
+  }
+]

@@ -158,7 +158,8 @@ def classify(row, day):
     return history_reason(row)
 
 
-def observations(db, records, day, expected):
+def capture_evidence(db, records, expected):
+    """Pair raw captures for evaluation. This includes rejected outcomes, never export it."""
     db.sql("""create temp table cohort as select listing_id, building, status, first_day,
         bedrooms, full_baths, half_baths from earlier where open""")
     db.sql("""create temp table joined as
@@ -204,7 +205,11 @@ def observations(db, records, day, expected):
        select a.*,record_at,matches,intermediate_exit,payload[1] raw_id,
         payload[2] raw_status,payload[3] changes
        from joined a left join evidence using(listing_id) order by a.listing_id""")
-    for row in cursor.to_arrow_table().to_pylist():
+    return cursor.to_arrow_table().to_pylist()
+
+
+def observations(db, records, day, expected):
+    for row in capture_evidence(db, records, expected):
         reason = classify(row, day)
         yield {k: row[k] for k in SCHEMA.names if k in row} | {
             "reason": reason,
