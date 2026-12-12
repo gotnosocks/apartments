@@ -96,3 +96,12 @@ I expect the explicit broker marker contrast to remain positive, larger
 than the zero-mention contrast. Check 2023 to 2024 for a pre-existing
 difference using a disjoint 2021–22 assignment window. This tests
 persistence and timing. It cannot establish actual fees paid.
+
+## Final checks to make before opening the test months
+
+Repeat the main laundry design using only second ads in the five test
+months. Expect a positive but noisy coefficient given the recent 1.05
+log-point estimate. Use aggregate building resampling for pricing metrics.
+The late prices of July–November ads are evaluated as observed by December
+12, including ads still listed. The separate maturity cut is July–September.
+Check high and low misses by traits coded without consulting the price.
