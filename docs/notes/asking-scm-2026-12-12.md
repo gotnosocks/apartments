@@ -1232,3 +1232,58 @@ opening by day and ID with stable layout, end+7 strictly before the
 current day, same unit and building, within 1,826 days. Require the
 same beds and baths and less than 0.10 log area difference where both
 are observed. Use 97.5% pointwise intervals for the pair of diagnostics.
+
+## Incremental pricing results and test of the whole conditional law
+
+On 70,937 ads in 22,647 buildings and 184 neighborhoods the higher
+policy moved the estimated share above the benchmark from 35.25% to
+68.24%. It increased log openings by 0.03512, net by 0.02903 (0.02771
+to 0.03035 clustered by neighborhood). Changes in advertised gross
+revisions and discounts contributed −0.00459 and −0.00150. Concessions
+increased 1.33 points and reaching a valid first night then exiting by
+day 28 fell 1.66 points. High probabilities in held-out buildings ranged
+from 0.363 to 0.713. The largest absolute standardized mean difference
+between the weighted policies was 0.0093. The uncorrected weighted
+net contrast was 0.02888 and the regression-only estimate 0.02927.
+
+The ratio of policy differences in log net and opening was 0.827
+(0.804 to 0.849). With 14 controls it was 0.816. Holding out entire
+neighborhoods rather than buildings gave 0.826. Keeping July–September
+in the main analysis gave 0.827. On stable repeats the ratio was 0.796,
+little changed at 0.796 including previous revision and duration. But
+the high policy was associated with −0.01648 in log(1 + previous days)
+(−0.02495 to −0.00800 with the two-check correction). For the earlier
+revision the estimate was −0.000013 (−0.000475 to +0.000449). The
+earlier-duration result suggests residual differences in demand or
+strategy, and may also reflect error in the adjustment. The observed
+prior duration is causally upstream of the new ad. This is evidence
+against taking the conditional contrast as an established response.
+
+The policy price differences and directional predictions held. Two log
+points of unexplained net quality difference between high and low
+openings take the ratio to 0.639, five to 0.357. A difference of 0.0880
+in log net erases the whole estimate. The order of magnitude resembles
+the response simulation but the policies have different assignments.
+Do not calibrate the simulation sensitivity to the observational ratio.
+
+## Forecast after opening, distribution test
+
+Compare two full predictive distributions after the opening becomes
+known. Keep exactly the same conditional revision size and direction
+law given that the opening and net differ. Change only the probability
+of no change, replacing the exact integrated dynamic probability by
+the locked stay forecast. Draw 48 changed outcomes per ad with rejection
+sampling. Integrate the probability of no change analytically, including
+its contribution to the fair CRPS and its interaction with the changed
+distribution. This removes the simulated count of unchanged events as a
+source of forecast noise. Confirm against a brute-force mixture on toy
+data. The limits of the structural movement laws remain in place.
+Compare the distributions on 3,000 May development ads drawn with the
+chain seed 51103 from the released validation sample. Use the modification
+for forecasts only if the new law improves both stay Brier and log CRPS.
+Expect at least 0.5% lower log CRPS in May. Then check the same 3,000
+July–October openings as the first-day comparison, plus all 4,834 November
+1–12 ads. Expect a smaller improvement on the former and some deterioration
+on the latter. Quantify uncertainty in paired score differences. Do not
+change the counterfactual response law or pre-opening prediction based
+on this test.

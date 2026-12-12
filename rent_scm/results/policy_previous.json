@@ -1,0 +1,724 @@
+{
+  "n": 34455,
+  "odds": [
+    0.5,
+    2.0
+  ],
+  "estimates": {
+    "above": {
+      "mean": 0.32838316829834313,
+      "building": {
+        "clusters": 14015,
+        "se": 0.0004561718356914233,
+        "lo": 0.32748901070291003,
+        "hi": 0.32927732589377623
+      },
+      "area": {
+        "clusters": 172,
+        "se": 0.0004954402519285226,
+        "lo": 0.327405201962832,
+        "hi": 0.32936113463385425
+      },
+      "high": 0.6802789786656827,
+      "low": 0.3518958103673395,
+      "natural": 0.5179799738789725,
+      "plugin": 0.3290840540541475,
+      "weighted": 0.32861585610004
+    },
+    "opening": {
+      "mean": 0.028449651404865592,
+      "building": {
+        "clusters": 14015,
+        "se": 0.00021913467664417386,
+        "lo": 0.028020118232903814,
+        "hi": 0.02887918457682737
+      },
+      "area": {
+        "clusters": 172,
+        "se": 0.00040438326366504674,
+        "lo": 0.027651425550246127,
+        "hi": 0.029247877259485057
+      },
+      "high": 0.016864585745319384,
+      "low": -0.011585065659546208,
+      "natural": 0.00276289945594088,
+      "plugin": 0.02849975140792014,
+      "weighted": 0.028476622941438504
+    },
+    "gross_revision": {
+      "mean": -0.004549919834676838,
+      "building": {
+        "clusters": 14015,
+        "se": 0.00015511653747579313,
+        "lo": -0.004853968921685984,
+        "hi": -0.004245870747667693
+      },
+      "area": {
+        "clusters": 172,
+        "se": 0.000192507983396889,
+        "lo": -0.004929917879539875,
+        "hi": -0.004169921789813802
+      },
+      "high": -0.007059336513972866,
+      "low": -0.0025094166792960257,
+      "natural": -0.004800742248180481,
+      "plugin": -0.004521408115498112,
+      "weighted": -0.00455000749669565
+    },
+    "discount": {
+      "mean": -0.0012421367172280537,
+      "building": {
+        "clusters": 14015,
+        "se": 0.00012057471898528293,
+        "lo": -0.001478479236345853,
+        "hi": -0.0010057941981102543
+      },
+      "area": {
+        "clusters": 172,
+        "se": 0.00016662212525503175,
+        "lo": -0.0015710377877737817,
+        "hi": -0.0009132356466823256
+      },
+      "high": -0.010054014370822859,
+      "low": -0.008811877653594806,
+      "natural": -0.009442927125005707,
+      "plugin": -0.0011764807446073946,
+      "weighted": -0.0013897473963419532
+    },
+    "entered": {
+      "mean": 0.003606748211080424,
+      "building": {
+        "clusters": 14015,
+        "se": 0.0006389623959112688,
+        "lo": 0.002354296755733085,
+        "hi": 0.004859199666427763
+      },
+      "area": {
+        "clusters": 172,
+        "se": 0.0006922749981670481,
+        "lo": 0.0022402430866218215,
+        "hi": 0.004973253335539026
+      },
+      "high": 0.9732047606728654,
+      "low": 0.9695980124617852,
+      "natural": 0.9714119866492527,
+      "plugin": 0.003210138063461799,
+      "weighted": 0.0034064420525561304
+    },
+    "exit_by_28": {
+      "mean": -0.01867881664886222,
+      "building": {
+        "clusters": 14015,
+        "se": 0.001474968972452275,
+        "lo": -0.021569952415162547,
+        "hi": -0.01578768088256189
+      },
+      "area": {
+        "clusters": 172,
+        "se": 0.0016803791543960628,
+        "lo": -0.021995774117491675,
+        "hi": -0.015361859180232763
+      },
+      "high": 0.7970163502604004,
+      "low": 0.8156951669092626,
+      "natural": 0.806240023218691,
+      "plugin": -0.018998416412517212,
+      "weighted": -0.018989608227347153
+    },
+    "concession": {
+      "mean": 0.01174468140278227,
+      "building": {
+        "clusters": 14015,
+        "se": 0.0010734090105468368,
+        "lo": 0.009640656680756178,
+        "hi": 0.01384870612480836
+      },
+      "area": {
+        "clusters": 172,
+        "se": 0.0014871475505032667,
+        "lo": 0.008809150358082607,
+        "hi": 0.014680212447481931
+      },
+      "high": 0.10900330231229673,
+      "low": 0.09725862090951445,
+      "natural": 0.10320708170076912,
+      "plugin": 0.01112020210730844,
+      "weighted": 0.013058832897874342
+    },
+    "prior_days": {
+      "mean": -0.01647539365503436,
+      "building": {
+        "clusters": 14015,
+        "se": 0.003432036520632655,
+        "lo": -0.023202642648993157,
+        "hi": -0.009748144661075566
+      },
+      "area": {
+        "clusters": 172,
+        "se": 0.0037460242864657653,
+        "lo": -0.023869798186984,
+        "hi": -0.009080989123084724
+      },
+      "high": 2.8042682493685875,
+      "low": 2.820743643023622,
+      "natural": 2.812488003773659,
+      "plugin": -0.016817416499134024,
+      "weighted": -0.017621398296389985,
+      "two_checks": {
+        "mean": -0.01647539365503436,
+        "building": {
+          "clusters": 14015,
+          "se": 0.003432036520632655,
+          "lo": -0.024168796418236972,
+          "hi": -0.00878199089183175
+        },
+        "area": {
+          "clusters": 172,
+          "se": 0.0037460242864657653,
+          "lo": -0.024946319058982182,
+          "hi": -0.00800446825108654
+        }
+      }
+    },
+    "prior_revision": {
+      "mean": -1.2775096597887938e-05,
+      "building": {
+        "clusters": 14015,
+        "se": 0.00021250345553932204,
+        "lo": -0.00042931019140106006,
+        "hi": 0.0004037599982052842
+      },
+      "area": {
+        "clusters": 172,
+        "se": 0.00020428566870806615,
+        "lo": -0.00041602151439739825,
+        "hi": 0.0003904713212016224
+      },
+      "high": -0.018241969840634184,
+      "low": -0.018229194744036295,
+      "natural": -0.01822708226423183,
+      "plugin": 1.5953116028511358e-05,
+      "weighted": -0.0001192843831362238,
+      "two_checks": {
+        "mean": -1.2775096597887938e-05,
+        "building": {
+          "clusters": 14015,
+          "se": 0.00021250345553932204,
+          "lo": -0.000489132111509534,
+          "hi": 0.0004635819183137581
+        },
+        "area": {
+          "clusters": 172,
+          "se": 0.00020428566870806615,
+          "lo": -0.0004747284979609843,
+          "hi": 0.00044917830476520846
+        }
+      }
+    },
+    "net": {
+      "mean": 0.022657594852960698,
+      "building": {
+        "clusters": 14015,
+        "se": 0.0002463734554806066,
+        "lo": 0.022174670044161012,
+        "hi": 0.023140519661760384
+      },
+      "area": {
+        "clusters": 172,
+        "se": 0.0004008803456159054,
+        "lo": 0.021866283527216875,
+        "hi": 0.023448906178704522
+      },
+      "high": -0.0002487651394763402,
+      "low": -0.022906359992437036,
+      "natural": -0.011480769917245308,
+      "plugin": 0.02280186254781463,
+      "weighted": 0.022536868048400903
+    },
+    "pass_through": {
+      "mean": 0.7964102804115797,
+      "building": {
+        "clusters": 14015,
+        "se": 0.0066173252793407375,
+        "lo": 0.7834394409229786,
+        "hi": 0.8093811199001808
+      },
+      "area": {
+        "clusters": 172,
+        "se": 0.008175893103134046,
+        "lo": 0.780271607410186,
+        "hi": 0.8125489534129734
+      }
+    },
+    "bias_for_zero": {
+      "mean": 0.06899743056372423,
+      "building": {
+        "clusters": 14015,
+        "se": 0.000742707461833968,
+        "lo": 0.06754162495227718,
+        "hi": 0.07045323617517128
+      },
+      "area": {
+        "clusters": 172,
+        "se": 0.0012068658809988562,
+        "lo": 0.06661515702317203,
+        "hi": 0.07137970410427644
+      }
+    },
+    "bias_for_full": {
+      "mean": -0.01763810423633737,
+      "building": {
+        "clusters": 14015,
+        "se": 0.0005986539032831929,
+        "lo": -0.018811545673915367,
+        "hi": -0.016464662798759376
+      },
+      "area": {
+        "clusters": 172,
+        "se": 0.0007397859185276457,
+        "lo": -0.019098392779686446,
+        "hi": -0.016177815692988297
+      }
+    },
+    "sensitivity": [
+      {
+        "bias": -0.02,
+        "net": {
+          "mean": 0.02922525821892756,
+          "building": {
+            "clusters": 14015,
+            "se": 0.00024783629198877976,
+            "lo": 0.028739466055608547,
+            "hi": 0.029711050382246574
+          },
+          "area": {
+            "clusters": 172,
+            "se": 0.0004027369446661529,
+            "lo": 0.028430282089279297,
+            "hi": 0.030020234348575824
+          }
+        },
+        "ratio": {
+          "mean": 1.0272624364715175,
+          "building": {
+            "clusters": 14015,
+            "se": 0.006973938359664243,
+            "lo": 1.0135925878169543,
+            "hi": 1.0409322851260807
+          },
+          "area": {
+            "clusters": 172,
+            "se": 0.008655709880528287,
+            "lo": 1.0101766368414768,
+            "hi": 1.0443482361015581
+          }
+        }
+      },
+      {
+        "bias": 0.0,
+        "net": {
+          "mean": 0.022657594852960698,
+          "building": {
+            "clusters": 14015,
+            "se": 0.0002463734554806066,
+            "lo": 0.022174670044161012,
+            "hi": 0.023140519661760384
+          },
+          "area": {
+            "clusters": 172,
+            "se": 0.0004008803456159054,
+            "lo": 0.021866283527216875,
+            "hi": 0.023448906178704522
+          }
+        },
+        "ratio": {
+          "mean": 0.7964102804115797,
+          "building": {
+            "clusters": 14015,
+            "se": 0.0066173252793407375,
+            "lo": 0.7834394409229786,
+            "hi": 0.8093811199001808
+          },
+          "area": {
+            "clusters": 172,
+            "se": 0.008175893103134046,
+            "lo": 0.780271607410186,
+            "hi": 0.8125489534129734
+          }
+        }
+      },
+      {
+        "bias": 0.02,
+        "net": {
+          "mean": 0.016089931486993836,
+          "building": {
+            "clusters": 14015,
+            "se": 0.0002452415252340102,
+            "lo": 0.015609225412338402,
+            "hi": 0.016570637561649268
+          },
+          "area": {
+            "clusters": 172,
+            "se": 0.00039926109907905197,
+            "lo": 0.015301816446969171,
+            "hi": 0.016878046527018502
+          }
+        },
+        "ratio": {
+          "mean": 0.5655581243516419,
+          "building": {
+            "clusters": 14015,
+            "se": 0.00670748688341746,
+            "lo": 0.5524105561025301,
+            "hi": 0.5787056926007537
+          },
+          "area": {
+            "clusters": 172,
+            "se": 0.008886617474610432,
+            "lo": 0.5480165283813824,
+            "hi": 0.5830997203219014
+          }
+        }
+      },
+      {
+        "bias": 0.05,
+        "net": {
+          "mean": 0.006238436438043543,
+          "building": {
+            "clusters": 14015,
+            "se": 0.0002441737783118707,
+            "lo": 0.005759823289662228,
+            "hi": 0.0067170495864248584
+          },
+          "area": {
+            "clusters": 172,
+            "se": 0.0003972834975275042,
+            "lo": 0.005454225052869165,
+            "hi": 0.007022647823217922
+          }
+        },
+        "ratio": {
+          "mean": 0.21927989026173506,
+          "building": {
+            "clusters": 14015,
+            "se": 0.007624490245659594,
+            "lo": 0.20433487320664057,
+            "hi": 0.23422490731682954
+          },
+          "area": {
+            "clusters": 172,
+            "se": 0.011620773858252638,
+            "lo": 0.19634125016997642,
+            "hi": 0.2422185303534937
+          }
+        }
+      },
+      {
+        "bias": 0.1,
+        "net": {
+          "mean": -0.010180721976873613,
+          "building": {
+            "clusters": 14015,
+            "se": 0.00024409476066299566,
+            "lo": -0.010659180240131853,
+            "hi": -0.009702263713615374
+          },
+          "area": {
+            "clusters": 172,
+            "se": 0.0003952095754538341,
+            "lo": -0.01096083957684861,
+            "hi": -0.009400604376898616
+          }
+        },
+        "ratio": {
+          "mean": -0.35785049988810963,
+          "building": {
+            "clusters": 14015,
+            "se": 0.010501333931923842,
+            "lo": -0.3784345139870439,
+            "hi": -0.33726648578917534
+          },
+          "area": {
+            "clusters": 172,
+            "se": 0.018152333586801635,
+            "lo": -0.3936820075013036,
+            "hi": -0.32201899227491565
+          }
+        }
+      }
+    ]
+  },
+  "support": {
+    "above": 0.5179799738789725,
+    "brier": 0.24584747779214583,
+    "p_quantiles": [
+      0.3194342724901881,
+      0.3963705567636094,
+      0.4763232964094029,
+      0.5169162392259135,
+      0.5582285366197615,
+      0.6473983051526075,
+      0.7604914591834017
+    ],
+    "high": {
+      "mean": 0.9997928498308253,
+      "maximum": 1.5032730876424991,
+      "effective_n": 31117.54809661777
+    },
+    "low": {
+      "mean": 0.9999461023842421,
+      "maximum": 1.6135427341891355,
+      "effective_n": 30975.074134013623
+    }
+  },
+  "covariates": [
+    "expected",
+    "beds",
+    "baths",
+    "sqft",
+    "rooms",
+    "floor",
+    "floors",
+    "lat",
+    "lon",
+    "units",
+    "built",
+    "transit",
+    "RENTAL",
+    "CONDO",
+    "CO_OP",
+    "manhattan",
+    "brooklyn",
+    "queens",
+    "gym",
+    "dish",
+    "doorman_full_time",
+    "laundry_in_unit",
+    "furnish",
+    "luxury",
+    "regulated",
+    "sublet",
+    "reno",
+    "described",
+    "market",
+    "momentum",
+    "season",
+    "local_shift",
+    "month",
+    "weekday",
+    "dom",
+    "area_n35",
+    "gap",
+    "previous_premium",
+    "property_n3650",
+    "property_n45",
+    "property_n365",
+    "property_disp",
+    "layout_n540",
+    "layout_disp",
+    "building_closed120",
+    "building_discount120",
+    "building_discount1095",
+    "bed_discount365",
+    "zone_discount28",
+    "hood_discount100",
+    "ask_sum",
+    "ask_sd",
+    "adj_building",
+    "adj_area",
+    "adj_sd",
+    "rent_mu",
+    "rent_scale",
+    "net_mu",
+    "net_scale",
+    "p_change",
+    "benchmark",
+    "date",
+    "ph",
+    "relative_floor",
+    "top",
+    "north",
+    "east",
+    "MIXED_USE",
+    "TWOFAMILY",
+    "THREEFAMILY",
+    "elevator",
+    "private_out",
+    "pool",
+    "outside",
+    "loft",
+    "duplex",
+    "basement",
+    "flex",
+    "dishwasher",
+    "view",
+    "walkup",
+    "penthouse",
+    "doorman_virtual",
+    "doorman_part_time",
+    "doorman_unspecified",
+    "hvac_central_ac",
+    "hvac_mini_split",
+    "hvac_ptac",
+    "hvac_room_ac",
+    "pets_not_allowed",
+    "pets_approval_required",
+    "pets_allowed_restrictions_unknown",
+    "laundry_in_building",
+    "explicit_floor",
+    "space_area",
+    "space_house",
+    "space_floor_through",
+    "space_car",
+    "space_yard",
+    "space_terrace",
+    "space_grill",
+    "space_stairs",
+    "space_entrance",
+    "space_cellar",
+    "space_parlor",
+    "space_office",
+    "space_open",
+    "space_formal",
+    "space_bedroom_small",
+    "space_king",
+    "space_queen",
+    "space_ensuite",
+    "space_shared",
+    "space_railroad",
+    "space_convert",
+    "space_classic",
+    "space_ceiling",
+    "space_glass",
+    "space_corner",
+    "space_light",
+    "space_water",
+    "space_brick",
+    "space_closet",
+    "space_appliance",
+    "space_chef",
+    "space_island",
+    "space_stone",
+    "space_spa",
+    "space_steel",
+    "space_custom",
+    "space_new",
+    "space_fixer",
+    "space_stove",
+    "space_central",
+    "space_gym",
+    "space_private_lift",
+    "space_fireplace",
+    "space_hardwood",
+    "space_vent",
+    "space_unit_wd",
+    "space_balcony",
+    "space_private_roof",
+    "space_patio",
+    "space_garden",
+    "space_deck",
+    "space_view_city",
+    "space_view_water",
+    "space_view_skyline",
+    "space_view_park",
+    "space_roof",
+    "space_parking",
+    "space_concierge",
+    "space_bike",
+    "space_super",
+    "space_package",
+    "space_play",
+    "lot_match",
+    "lot_distance",
+    "lot_numfloors",
+    "lot_unitsres",
+    "lot_numbldgs",
+    "lot_bldgfront",
+    "lot_bldgdepth",
+    "lot_lotfront",
+    "lot_lotdepth",
+    "lot_lotarea",
+    "lot_resarea",
+    "lot_bldgarea",
+    "lot_comarea",
+    "lot_retailarea",
+    "lot_yearbuilt",
+    "lot_yearalter1",
+    "lot_yearalter2",
+    "lot_builtfar",
+    "lot_historic",
+    "lot_unit_area",
+    "lot_front_area",
+    "lot_per_floor",
+    "lot_res_share",
+    "lot_area_floor",
+    "lot_units_per_structure",
+    "lot_distance12",
+    "lot_small_near12",
+    "lot_units_near12",
+    "lot_recent_near12",
+    "lot_retail_near12",
+    "lot_area_near12",
+    "lot_historic_near12",
+    "lot_distance64",
+    "lot_small_near64",
+    "lot_units_near64",
+    "lot_recent_near64",
+    "lot_retail_near64",
+    "lot_area_near64",
+    "lot_historic_near64"
+  ],
+  "folds": [
+    6880,
+    6913,
+    6867,
+    6937,
+    6858
+  ],
+  "grouping": "bid",
+  "balance": {
+    "tested": 258,
+    "mean_absolute": [
+      0.019494458251625844,
+      0.0028562082543591195
+    ],
+    "maximum_absolute": [
+      0.10097117001241263,
+      0.010925588912760789
+    ],
+    "worst": {
+      "lot_bldgfront": [
+        0.029488490443750466,
+        0.010925588912760789
+      ],
+      "space_light": [
+        0.014598169778444307,
+        0.009190175754672352
+      ],
+      "lot_retailarea": [
+        0.016781167754618447,
+        0.008750321065740573
+      ],
+      "space_cellar": [
+        0.02522761260307125,
+        0.008040246425834641
+      ],
+      "p_change": [
+        0.09244278159017338,
+        0.0079074061536861
+      ],
+      "doorman_unspecified": [
+        0.04513064104044,
+        0.007736010594114115
+      ],
+      "space_corner": [
+        0.0354842263724219,
+        0.007728915313628327
+      ],
+      "space_custom": [
+        0.029641288406748206,
+        0.007413299009758843
+      ]
+    }
+  }
+}

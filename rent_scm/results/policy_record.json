@@ -1,0 +1,8 @@
+{
+  "policy_scores.parquet": "7c57f3f8b49586394ba9cb2a4ec822f3b91a0fb8d197d6a2840fd4146811e4f3",
+  "scope": "Observed July through October 2026 openings",
+  "odds": [0.5, 2.0],
+  "baseline": "Conditional opening median, frozen before July",
+  "folds": 5,
+  "group": "bid"
+}
