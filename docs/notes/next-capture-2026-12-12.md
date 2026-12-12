@@ -42,3 +42,24 @@ any thresholds, and independently verify fields, grouping and counts.
 Report retained and dropped recoveries, new IDs, all displacements and
 any changes among surviving histories. Keep the December 11 assignments
 on the original date. Do not reuse them on December 12.
+
+### Timing sensitivity before reading individual exit timestamps
+
+Only five of 10,327 open ads from December 11 passed the strict
+next-day outcome check. The date rule rejected another 306 at the
+exit check. A page collected in the morning can change later on
+the same day. Count the additional outcomes supported by a strictly
+later timestamp, reporting these separately from the original rule.
+
+Use the earlier pipeline catalog's completed build time as a source
+cutoff. Require the first collection to precede it, a later capture
+on a later New York day, the terminal departure strictly after the
+cutoff, and every other original check. Require one uninterrupted
+active episode with its start no later than the open answer. Check
+the exit instant against the recorded New York date, reject ties,
+and reject edits dated beyond the exit. Apply this comparison to
+December 5 as well. Count differences between two follow-ups of the
+same cohort including any retracted outcomes. Do not infer the time
+a forecast was generated from the build time, or availability at an
+unobserved instant from the status sequence. Keep these diagnostic
+labels out of the strict outcome tables and all model inputs.
