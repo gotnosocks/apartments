@@ -75,3 +75,27 @@ successful fit. No site changes.
   at least 10% in either direction. Always separate the evidence by
   availability for a claim about prediction at listing time. A change
   in score alone cannot justify deleting earlier ads from production.
+
+### Verification before the second fit
+
+The [optional builder](../../frontier/src/rentfrontier/b0availability.py)
+prints an audit when called with just the source directory. With an unused
+destination, it writes a new research dataset. It checks a nonempty
+carried test mask and rejects duplicate listings, missing keys, and
+training postings that are not strictly before the test posting. It
+does not inspect any price to select exclusions. The first posting day
+of each test history is the cutoff. Its 1,514 removals agree with the
+independent query. Output rows SHA-256 is
+`2d2eb47afcfa22e018da2af202d908569cc0211667b5cfa998ee9fece641db32`.
+
+The [preflight](ask-chronology-2026-12-12/measure.py) found 2,491,370
+remaining training ads, identical retained fields in identical order,
+no same-unit late evidence, and every test row intact. The source
+manifest's top-level row and flag counts were inherited from an
+earlier build. Use the hashed observation file and actual masks for
+sample sizes. The builder refreshes those counts, as does the corrected
+protection script for subsequent builds. No existing fit inputs were
+edited. A [separate replay](ask-chronology-2026-12-12/peers.py)
+of the source price chooser on reduced training pools found no change
+of gross ask or route for 5,029 remaining training and 352 held-out ads
+eligible for the large discrepancy or digit checks.

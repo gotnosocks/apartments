@@ -99,6 +99,19 @@ def protected(source, out, registered, digest):
             review_sha256=sha256(MASK),
             mask_sha256=hashlib.sha256(mask.tobytes()).hexdigest(),
         )
+        manifest["rows"] = len(after)
+        for flag in manifest["flags"]:
+            manifest["flags"][flag] = pc.sum(
+                pq.read_table(updated, columns=[flag])[flag]
+            ).as_py()
+        freq = pc.value_counts(
+            pq.read_table(updated, columns=["latest_day_how"])["latest_day_how"]
+        )
+        manifest["latest_day_how"] = {
+            v["values"]: v["counts"]
+            for v in freq.to_pylist()
+            if v["values"] is not None
+        }
         manifest["rows_sha256"] = sha256(updated)
         shutil.copyfile(source / "inputs.json", dest / "inputs.json")
         (dest / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
