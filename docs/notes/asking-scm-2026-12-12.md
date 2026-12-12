@@ -1138,3 +1138,20 @@ outcomes released by April 30. Expect this check to overestimate staying
 unchanged relative to the longer window by at least half a point, since
 short histories give fewer opportunities to change. Report this check
 separately. It will not determine which model to use.
+
+## Stay probability selection before later dates
+
+30,365 released March–April ads and 14,063 May validation ads. The
+predicted rate went from 64.74% to 67.24% with an intercept change,
+67.58% with the two log odds, then 67.58% after adding the signed
+and absolute opening surprise. The May rate was 70.08%. Brier scores
+fell from 0.16506 to 0.16286, 0.16082 and 0.16060. Mean log score rose
+from −0.50560 to −0.49980, −0.49430 and −0.49356. Each addition passed.
+The two-log-odds model survived, with an additional small improvement
+from surprise. Removing the later releases left 19,606 training ads,
+also selected surprise and predicted 69.10% in May, 1.52 points more
+as expected. Keep both sets of coefficients in stay_fit.json. Use the
+longer window as specified. Expect the shorter window to overpredict
+by over one point in July–October. Test them on all the later openings
+specified above. Score unchanged vs changed, regardless of intervening
+movements, including active ads at the archive date.
