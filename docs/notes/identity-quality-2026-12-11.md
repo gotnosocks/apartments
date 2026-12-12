@@ -68,3 +68,33 @@ The continuous work window starts at 23:58:25 UTC on December 11 and ends
 at 11:58:25 UTC December 12. The $40 Modal allowance includes $5.90 spent
 on the preceding work. Count each outstanding reservation and every settled
 charge once. Do not use a failed convergence gate as a reason to resample.
+
+## Onefit test of bedroom-specific histories
+
+Use the unchanged fractional-bedroom control above. The [builder](../../frontier/src/rentfrontier/b0history.py)
+subdivides a model history by the bedroom count on that row, so A → B → A
+retains the earlier A. No model formula or source value changes. The
+[full preflight](identity-quality-2026-12-11/verify.py) checked all 2,719,218
+rows, every original column and the original holdout assignment. Unit
+groups increase from 1,447,257 to 1,461,360. Trial rows SHA-256 is
+`e6b082718f0c25af6b2faf2309527a6208cfc08eae5c001f7ec287626a62bd59`.
+
+Before launch, the primary group is 1,409 confirmation holdouts where the
+latest strictly earlier training row in the control history differs by
+one bedroom and the current ad supplies previously missing area. Count
+the other 1,459 in discovery separately. Also report all holdouts with
+a different bedroom count anywhere in their earlier training history
+(2,749 confirmation and 2,863 discovery). No prediction changes have
+been viewed. The holdout hash and training population stay fixed.
+
+I expect losing the earlier signal to hurt when a broker simply markets
+a room differently. I predict a negative primary log score change of
+about 100 nats, a 5% increase in median absolute log error, and wider
+intervals with at least a one point increase in central 80% coverage.
+I expect fewer than ten changes to the top 100 open Deals. Score all
+predictions even if the sign is wrong. Require the primary thresholds
+above, overall score no worse than minus two clustered standard errors,
+overall median absolute error increase below 0.5% relative and coverage
+no further from nominal by more than 0.2 percentage points. Check both
+tails. Use four chains, 150 warmup, 1,500 draws, keep every 12th, seed 1
+and the control's exact model settings. No publication.
