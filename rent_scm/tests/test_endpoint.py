@@ -77,3 +77,30 @@ def test_fair_crps_matches_explicit_sum_including_ties():
     np.testing.assert_allclose(crps(paths, actual), expected)
     with pytest.raises(ValueError):
         crps(paths[:, :1], actual)
+
+
+def test_rank_replay_at_exact_reversal_across_a_tree_split():
+    """Opposite moves can differ by one ulp after separate rank interpolation."""
+
+    class SignKernel(SmallKernel):
+        def prob(self, step, h):
+            if step == "size":
+                power = 1 + h.up.to_numpy()
+                p = np.arange(1, len(BINS))[None, :] ** power[:, None]
+                return p / p.sum(axis=1, keepdims=True)
+            if step == "exit":
+                p = np.where(h.cumulative.to_numpy() > 0, 0.95, 0.05)
+                return np.column_stack([1 - p, p])
+            return super().prob(step, h)
+
+    model = SignKernel()
+    f = cohort().iloc[np.zeros(300, dtype=int)].reset_index(drop=True)
+    f["p7"] = 2700 + np.arange(len(f))
+    for k in (14, 21, 28):
+        f[f"p{k}"] = f.p0
+        f[f"exit{k}"] = True if k >= 21 else False
+    u = np.random.default_rng(3289).random((len(f), 4, 3))
+    model.run(f, u, abduct=True)
+    path, left = model.run(initial(f, 1), u)
+    np.testing.assert_array_equal(left, f[["exit7", "exit14", "exit21", "exit28"]])
+    np.testing.assert_allclose(path, f[["p7", "p14", "p21", "p28"]])

@@ -264,11 +264,14 @@ class Kernel:
             mass = self.prob("size", at)
             values = noise[active, 2] if fact is None else np.abs(y[active])
             z = magnitude(mass, self.curves, up, values, inverse=fact is not None)
-            if fact is None:
-                delta[active] = sign[active] * z
-            else:
+            if fact is not None:
                 noise[active, 2] = z
-        return (delta, leave) if fact is None else fact
+                # Carry exactly the value the forward pass will reconstruct.
+                # Inverse interpolation may round a reversal to either side of
+                # zero. A later tree can split exactly there.
+                z = magnitude(mass, self.curves, up, z)
+            delta[active] = sign[active] * z
+        return delta, leave
 
     def run(
         self,

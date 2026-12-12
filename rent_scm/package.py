@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 
 def examples(work: Path) -> list:
     """Pick one ad at the median predicted net price, blind to its actual price and error."""
-    model = work / "state"
+    model = work / "blend"
     cal = load(model / "calibration.json")
     joint = load(model / "joint.json")
     d = pd.read_parquet(model / "predictions.parquet")
@@ -76,6 +76,86 @@ def examples(work: Path) -> list:
     ]
 
 
+def evidence() -> dict:
+    """Expose only summary series to the interactive charts."""
+    timings = load(HERE / "results" / "timing.json")
+    rollout = load(HERE / "results" / "behavior_test.json")["rollout"]
+    source = load(HERE / "results" / "opportunity.json")
+    alternate = load(HERE / "results" / "balanced.json")
+    final = load(HERE / "results" / "endpoint_test.json")
+    returns = {}
+    for exposure in ("explicit", "broad"):
+        for year in (2024, 2025, 2026):
+            name = f"{exposure}_{year}"
+            entry = source[name]
+            for method, data in (
+                ("adjusted", entry["augmented"]),
+                ("balanced", alternate[name]),
+                ("supported", alternate[name + "_supported"]),
+            ):
+                summary = {
+                    "n": data.get("n", entry["baseline"]),
+                    "seen": data.get("returned", entry["returned"]),
+                }
+                for key in (
+                    "return",
+                    "below_5pct",
+                    "at_least_5pct",
+                    "clipped",
+                    "share_high_among_returns",
+                ):
+                    p = data[key]
+                    summary[key] = [
+                        round(v, 9)
+                        for v in (
+                            p["control"],
+                            p["exposed"],
+                            p["gap"],
+                            p["area"]["lo"],
+                            p["area"]["hi"],
+                        )
+                    ]
+                if method == "adjusted":
+                    summary.update(
+                        extrapolated=data["all_return"]["gap"], **data["selection"]
+                    )
+                returns[name + "_" + method] = summary
+    daily = {}
+    for key, study in timings.items():
+        path = study["path"]
+        daily[key] = []
+        for offset in range(-28, 15):
+            v = path[str(offset)]
+            day = v["delta1"]
+            daily[key].append(
+                [
+                    *[round(day[k], 8) for k in ("beta", "lo", "hi")],
+                    v["used"],
+                    v["exposed25"],
+                ]
+            )
+    return dict(
+        daily=daily,
+        returns=returns,
+        last=dict(
+            baseline=final["supported_baseline"],
+            changes={
+                key: {k: v["mean"] for k, v in row.items() if k != "components"}
+                for key, row in final["interventions"].items()
+            },
+        ),
+        weekly={
+            k: rollout[k]
+            for k in (
+                "supported",
+                "baseline_supported",
+                "effect",
+                "start_gross_supported",
+            )
+        },
+    )
+
+
 def report(work: Path) -> None:
     path = HERE / "report.html"
     raw = path.read_text()
@@ -88,7 +168,7 @@ def report(work: Path) -> None:
         r = Response.load(HERE / "results", name)
         effects[name] = [r.opening, r.net, *r.interval]
     data = json.dumps(
-        dict(examples=examples(work), effects=effects),
+        dict(examples=examples(work), effects=effects, **evidence()),
         ensure_ascii=False,
         allow_nan=False,
         separators=(",", ":"),
@@ -99,38 +179,59 @@ def report(work: Path) -> None:
 
 
 def bundle(work: Path) -> Path:
-    model = work / "state"
-    hashes = load(HERE / "results" / "validation.json")["state"]["hashes"]
-    if hashes != fingerprint(model):
-        raise ValueError("Frozen files do not match the selected model")
+    from .behavior import weights
+    from .endpoint import frozen
+
+    hashes = load(HERE / "results" / "blend_fit.json")["hashes"]
+    for key, expected in hashes.items():
+        if expected != fingerprint(work / key):
+            raise ValueError(f"Price weights changed in {key}")
+    hashes["trajectory"] = load(HERE / "results" / "trajectory_frozen.json")
+    if hashes["trajectory"] != weights(work / "trajectory"):
+        raise ValueError("Trajectory weights changed")
+    hashes["endpoint"] = load(HERE / "results" / "endpoint_frozen.json")
+    if hashes["endpoint"] != frozen(work / "endpoint"):
+        raise ValueError("Final offer weights changed")
+    if load(work / "endpoint" / "endpoint_dev.json") != load(
+        HERE / "results" / "endpoint_dev.json"
+    ):
+        raise ValueError("Final offer selection changed")
     dest = work / "nyc-rent-scm.zip"
     manifest = {}
     with zipfile.ZipFile(
-        dest, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
+        dest.with_suffix(".partial"),
+        "w",
+        compression=zipfile.ZIP_DEFLATED,
+        compresslevel=6,
     ) as z:
+
+        def add(p: Path, key: Path):
+            z.write(p, str(key))
+            manifest[str(key)] = hashlib.sha256(p.read_bytes()).hexdigest()
+
         files = [
             *HERE.glob("*.py"),
             *HERE.glob("*.md"),
             HERE / "report.html",
             HERE / "requirements.txt",
+            HERE / "run",
             *HERE.glob("results/*.json"),
             *HERE.glob("tests/*.py"),
         ]
-        for p in sorted(
-            files + [model / name for name in [*hashes, "predictions.parquet"]]
-        ):
-            key = (
-                str(Path("rent_scm") / p.relative_to(HERE))
-                if p in files
-                else str(Path("data/model/scm/state") / p.name)
-            )
-            z.write(p, key)
-            manifest[key] = hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in sorted(files):
+            add(p, Path("rent_scm") / p.relative_to(HERE))
+        for key, model in hashes.items():
+            for member in [*model, "predictions.parquet"]:
+                add(work / key / member, Path("data/model/scm") / key / member)
+        add(
+            work / "endpoint" / "endpoint_dev.json",
+            Path("data/model/scm/endpoint/endpoint_dev.json"),
+        )
         note = Path("docs/notes/asking-scm-2026-12-12.md")
         if note.is_file():
-            z.write(note, str(note))
-            manifest[str(note)] = hashlib.sha256(note.read_bytes()).hexdigest()
+            add(note, note)
         z.writestr("SHA256SUMS", "".join(f"{v}  {k}\n" for k, v in manifest.items()))
+    dest.with_suffix(".partial").replace(dest)
     return dest
 
 

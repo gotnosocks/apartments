@@ -1,0 +1,17 @@
+{
+  "day": "2026-12-12",
+  "first_complete_after_utc": "2026-12-13T09:00:00Z",
+  "before_utc": "2026-12-14T00:00:00Z",
+  "snapshot": "e6deb79ae55ebdd2",
+  "history_sha256": {
+    "panel.parquet": "be3109c6a4d3f2edb71e869c5a491781f1f4eb3bcf8f57474b6d9f060a72824f",
+    "interior.parquet": "ca77a476b36f9cf1b119fc2340190881121132cb7df649ddbe72fa26fee5be23",
+    "parcel.parquet": "1a9843fc82b4b9656c897428ea48367741aa6e04e72a993a9675844b9e7af3db"
+  },
+  "weights_sha256": "dc90d3c03c00ee4572a9abd3b1a21ba62d6d10b84056e3ca160856021641b8f3",
+  "calibration_sha256": "502e5bef1dd263af49aa6c6e0c1543f4780b922053a95033e6e97eb2b406f213",
+  "primary": "blend unadjusted opening",
+  "optional": "precision width only",
+  "expected_mdape": [0.03, 0.05],
+  "expected_cover80": [0.72, 0.87]
+}

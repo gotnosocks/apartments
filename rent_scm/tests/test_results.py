@@ -43,3 +43,47 @@ def test_report_uses_fitted_effects_and_well_ordered_intervals():
         assert example[7] <= example[8] <= example[9]
         assert example[11] <= example[12] <= example[13]
         assert 0 <= example[15] <= 100
+
+
+def test_report_tracks_measured_returns_and_same_dynamic_paths():
+    from rent_scm.package import evidence
+
+    raw = (HERE / "report.html").read_text()
+    data = json.loads(raw.split("const DATA=")[1].split(";\n/* end data */")[0])
+    for key, table in evidence().items():
+        assert data[key] == table
+    assert len(data["returns"]) == 2 * 3 * 3
+    for entry in data["returns"].values():
+        assert 0 < entry["seen"] <= entry["n"]
+        for k in range(3):
+            assert (
+                abs(
+                    entry["return"][k]
+                    - entry["below_5pct"][k]
+                    - entry["at_least_5pct"][k]
+                )
+                < 2.0e-9
+            )
+        for k in range(2):
+            assert np.isclose(
+                entry["share_high_among_returns"][k] * entry["return"][k],
+                entry["at_least_5pct"][k],
+            )
+    last = data["last"]
+    weekly = data["weekly"]
+    assert set(weekly["effect"]) == {"lower", "raise", "half_lower", "half_raise"}
+    assert set(weekly["effect"]) == set(last["changes"])
+    assert np.isclose(
+        weekly["baseline_supported"]["gross"][-1], last["baseline"]["stopped"]
+    )
+    result = json.loads((RESULTS / "endpoint_test.json").read_text())
+    assert result["supported"] == weekly["supported"]
+    for key, outcome in last["changes"].items():
+        assert np.isclose(weekly["effect"][key]["exit"][-1]["mean"], outcome["exit"])
+        assert np.isclose(
+            weekly["effect"][key]["log_gross"][-1]["mean"], outcome["log_stopped"]
+        )
+        parts = result["interventions"][key]["components"]
+        assert np.isclose(sum(x["mean"] for x in parts.values()), outcome["log_net"])
+    assert result["abduction"]["n"] == result["rows"]
+    assert result["abduction"]["max_weekly_dollar_error"] < 1e-6

@@ -740,3 +740,71 @@ A median percentage error of zero is uninformative when over half the
 offers stay at their first-night amount. Replaying inferred innovations
 matched the capped final adjustments to within 1e−14 on all 13,620 paths.
 Freeze the selected weights in rent_scm/results/endpoint_frozen.json.
+
+## What the last recorded offer added
+
+On the later 3,000-ad sample the fair log-price CRPS fell from 0.02710 for
+no movement and 0.02161 for four weeks of movement to 0.01688 including
+last gross revisions and reported discounts. The improvement over four weeks
+was 21.9% (difference 0.00473, building interval 0.00353 to 0.00593).
+The fair Brier score for unchanged net fell from 0.2212 to 0.1755. Mean
+absolute error of the median was $132, $126 and $106 respectively. Simulated
+concessions were too common (13.73% vs 11.17%) and unchanged prices too
+rare (59.93% vs 63.17%). These are conditional on the first night. The
+months have been seen before, including in the original price replay.
+
+On 2,638 ads with initial overlap, raising the first-night price 5% with
+full response raised the geometric mean stopped gross 4.56%, last gross
+4.39% and effective ask 4.16%. The simulated mean dollar difference was
+$192 with changing discounts, $202 with the original discount fraction,
+and $230 with no behavioral response. These are alternative structural
+assumptions. Reverse-time evidence precludes a causal elasticity claim.
+
+The first inverse check encountered 15 path discrepancies. Reversing an
+edit can leave its cumulative change on either side of zero at machine
+precision. Passing the exact value recovered by the forward interpolation
+to the *next* decision in the inverse calculation resolved the branch
+mismatch without changing the fitted models or forward scoring. On 68,753
+ads the revised check reconstructed all exits, all weekly capped prices to
+within $1.1e−11 and both capped endpoint adjustments to within 1e−14.
+
+## Measurement and prospective safeguards
+
+Of 194,408 ads from 2022, 184,989 had substantial descriptions. Of 206,839
+from 2023, 194,650 did. None had an archived capture before June 2025.
+Earliest captures range from October 15 to November 30, 2026 for both
+years. Classifying buildings by the year of the old ad does not rule out
+retrospective text edits. The fee comparison remains a proxy design.
+
+Rehearsing the next-export procedure on December 11 found 384 opening IDs
+previously absent. All 145 nonprice measurements matched the full panel
+and both side tables, with the same prior ID for all 217 known apartments.
+Unseen units get new codes above the old maximum. Save the exact history
+and prediction-spec digests in rent_scm/results/arrival_plan.json now.
+
+## Narrow calendar check with one fixed risk set
+
+The earlier rolling chart revealed jumps on June 10 and 11. Those dates
+were chosen **after** seeing that chart. To test whether contemporaneous
+entry and exit drive that pattern, start on the preceding Wednesday (June
+4, midnight). Follow all eligible ads including those gone by June 10.
+Compare the last positive gross price before June 10 with the one before
+June 12, freezing at first exit. Use the original six-way neighborhood ×
+bedroom overlap across years, comparing the 2025 gap with the average of
+the same weekdays 52 weeks earlier and later. Include the uncapped price
+ratio, an exit measure and the two one-day contributions. Try the same
+calculation every week for 22 weeks on either side. Use one set of random
+signs per neighborhood across all 45 dates to check the simultaneous band.
+This is a descriptive check. It cannot account for searching for a time
+window, for reverse edits to historical text or for shocks shared by the
+whole city.
+
+Expect the capped two-day explicit contrast to exceed 0.5 log points,
+to be the largest absolute value over those 45 dates, and to exceed the
+broader definition. Expect increases between 4% and 20% to account for
+over half its size. Count the narrower 7–10% increases separately. Show
+the broad contrast even if the calendar pattern disappears. Use log
+contributions with a common denominator, retaining early exits as zeros.
+Check whether any single neighborhood or repeated high-frequency edits
+in historical ads drive the finding. Fix the latter screen at fewer than
+a quarter of the building's 2022–23 descriptions having over four prices.

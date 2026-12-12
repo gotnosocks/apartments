@@ -5,7 +5,7 @@ import pandas as pd
 
 from .terminal import Observation, design, facts
 from .trajectory import paired_interval, support
-from .transition import STATIC, Kernel
+from .transition import STATIC, Kernel, observed
 
 
 def innovations(n: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
@@ -56,9 +56,9 @@ def abduct(
     end: Observation,
     noise: tuple[np.ndarray, np.ndarray],
 ) -> None:
-    weekly.run(f, noise[0], abduct=True)
-    h, y, _ = facts(f)
-    end.generate(h, noise[1], y)
+    path, exited = weekly.run(f, noise[0], abduct=True)
+    _, y, _ = facts(f)
+    end.generate(design(f, path, exited), noise[1], y)
 
 
 def crps(draws: np.ndarray, actual: np.ndarray) -> np.ndarray:
@@ -197,7 +197,13 @@ def conditional_check(f: pd.DataFrame, weekly: Kernel, end: Observation) -> dict
     """Round-trip factual paths, including ads with observed changes and concessions."""
     noise = innovations(len(f), np.random.default_rng(992))
     abduct(f, weekly, end, noise)
-    a = forward(initial(f, 1), weekly, end, noise)
+    x = initial(f, 1)
+    path, left = weekly.run(x, noise[0])
+    changes, truth = observed(f)
+    expected = f.p0.to_numpy(dtype=float)[:, None] * np.exp(np.cumsum(changes, axis=1))
+    np.testing.assert_allclose(path, expected, atol=1e-6, rtol=1e-10)
+    np.testing.assert_array_equal(left, truth)
+    a = forward(x, weekly, end, noise)
     _, y, info = facts(f)
     errors = []
     for j, k in enumerate(("revision", "discount")):
@@ -205,4 +211,5 @@ def conditional_check(f: pd.DataFrame, weekly: Kernel, end: Observation) -> dict
         np.testing.assert_allclose(a[k], y[:, j], atol=1.0e-7, rtol=0.0)
     np.testing.assert_array_equal(a["last_exit"], f.exit28)
     info["max_inverse_error"] = errors
+    info["max_weekly_dollar_error"] = float(np.max(np.abs(path - expected)))
     return info

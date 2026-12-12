@@ -4,17 +4,35 @@ Open [the illustrated report](report.html) for the findings and an interactive s
 This package is independent of the serving code. It uses no prior rent model, prediction table,
 feature matrix, tuned prior or saved split. It leaves the site's estimates and deal scores alone.
 
+There are three different clocks. The listing model predicts the first gross ask and the
+latest recorded net ask. The weekly model starts **after the first day** and follows
+gross prices up to the first exit. The seasonal model starts with an advertised apartment
+and asks whether we will see the apartment again and at what price. Their conditioning
+sets differ. Do not chain the three marginal forecasts as independent observations.
+
+The default for individual prices is the [frozen combination](results/blend_fit.json).
+On 81,050 July–November ads its median absolute percentage error was 3.92% on net asks
+and 3.54% on openings. This is a reanalysis of the original test period. On 4,862
+December openings reserved until selection was complete it was 3.58% with 80.44%
+coverage of the nominal 80% interval. See the [paired test](results/blend_test.json)
+and [separate building removal test](results/challenge_peers_test.json).
+
 ## Running the model
 
 From the repository root, use Python 3.12. Install in a dedicated environment.
+The same commands work at the root of the extracted bundle. The runner uses
+`.venv/bin/python` or `SCM_PYTHON`. On thelio it checks available memory and
+swap, takes one lock and runs in `ops/job light -m 3G`. Keep jobs sequential.
+Use the Modal commands there for full fits and replays. A powerful independent
+machine can use the local alternatives.
 
 ```bash
 uv venv .venv --python 3.12
 uv pip install -r rent_scm/requirements.txt
-.venv/bin/python -m pytest rent_scm/tests -q
-.venv/bin/python -m rent_scm --scenario fee_explicit --base 3500
-.venv/bin/python -m rent_scm --scenario laundry --base 3500 --bias .01
-.venv/bin/python -m rent_scm --scenario station_trend --base 3500 --dose .5
+bash rent_scm/run -m pytest rent_scm/tests -q
+bash rent_scm/run -m rent_scm --scenario fee_explicit --base 3500
+bash rent_scm/run -m rent_scm --scenario laundry --base 3500 --bias .01
+bash rent_scm/run -m rent_scm --scenario station_trend --base 3500 --dose .5
 ```
 
 These examples run without a cloud account. The checked-in results suffice for those group contrasts. A dose of one is a full comparison
@@ -23,16 +41,16 @@ an assumed *log* difference between groups from other causes, per full dose. The
 it from both price coefficients. The reported confidence intervals capture sampling variation
 conditional on those assumptions.
 
-For an individual ad, use the fitted model directory at `data/model/scm/state` or pass
+For an individual ad, use the fitted model directory at `data/model/scm/blend` or pass
 `--model DIR`. The downloadable bundle contains the fitted weights, calibration and the
 July–December replay in that layout. Use any listing ID from the replay. This example
 takes the first row without choosing on price or error.
 
 ```bash
-listing=$(.venv/bin/python -c 'import pandas as pd; print(pd.read_parquet("data/model/scm/state/predictions.parquet", columns=["listing_id"]).iloc[0,0])')
-.venv/bin/python -m rent_scm --listing "$listing"
-.venv/bin/python -m rent_scm --listing "$listing" --set-opening 4000 --pass-through .5
-.venv/bin/python -m rent_scm --listing "$listing" --observed --scenario laundry_plain
+listing=$(bash rent_scm/run -c 'import pandas as pd; print(pd.read_parquet("data/model/scm/blend/predictions.parquet", columns=["listing_id"]).iloc[0,0])')
+bash rent_scm/run -m rent_scm --listing "$listing"
+bash rent_scm/run -m rent_scm --listing "$listing" --set-opening 4000 --pass-through .5
+bash rent_scm/run -m rent_scm --listing "$listing" --observed --scenario laundry_plain
 ```
 
 Default output summarizes 50,000 paired draws. `--observed` conditions on the two known
@@ -44,9 +62,29 @@ hypothetical baseline, including outside those populations, and labels the extra
 Applying a response to the same shocks is a rank-preserving assumption. It does not recover
 an individual treatment effect from observed data.
 
+## A first-night gross price intervention
+
+Use a July–October ad that was active the first midnight with a valid initial price.
+This example chooses the first eligible one. Use a shift from −0.10 to 0.10 and
+a response sensitivity from zero to one. Both are required. With `--observed`
+the model first reconstructs the latent ranks consistent with the four observed
+weekly outcomes. Omit it to draw possible paths using only first-night information.
+
+```bash
+first=$(bash rent_scm/run -c 'import pandas as pd; print(pd.read_parquet("data/model/scm/trajectory/predictions.parquet",columns=["listing_id"]).iloc[0,0])')
+bash rent_scm/run -m rent_scm.trajectory --listing "$first" --shift .05 --sensitivity 1
+bash rent_scm/run -m rent_scm.trajectory --listing "$first" --shift .05 --sensitivity 0 --observed
+```
+
+The posted amount always changes by the full intervention. At zero sensitivity the
+revision and exit paths stay fixed. At one, the model reacts to the entire difference
+as though changes in the price signal were exogenous. Intermediate values act on the
+log price signal. The initial support check is the middle 95% of pre-test gaps by
+borough, bedroom group and repeat history. It cannot establish overlap at later dates.
+
 ## Forecast a new batch
 
-With the prepared panel and trained state model, run the following command to price
+With the prepared panel and fitted weights, run the following command to price
 one new day of ads. The date must be after the calibration and validation periods.
 The script discards the archive from that date onward and withholds unclosed net prices.
 The output includes both sets of predictive quantiles and the probability of no price
@@ -56,12 +94,20 @@ closing dates and capture dates. Preserve the original integer bid and uid for a
 known building or apartment. Assign unused positive IDs to new ones. Prefer a recent
 archive as the history filter cannot observe intervening conditions.
 
+The combination also needs the matching `interior.parquet` and `parcel.parquet` beside
+the archive. Use `space_*` fields extracted by `interior.py` from the incoming ad,
+and `lot_*` fields from `parcel.py` for new buildings if available. Omitted description
+features are missing, even if the ID happens to match an archived ad. An existing
+building can reuse its static lot details. For the simpler forecast with neither
+table, pass `--model data/model/scm/state`. No full training archive is in the zip.
+
 ```bash
-.venv/bin/python -m rent_scm.forecast --ads new_ads.parquet --out predictions.parquet
+bash rent_scm/run -m rent_scm.forecast --modal --ads new_ads.parquet --out predictions.parquet
 ```
 
-Omitting `--ads` runs the blind July 1 check against the saved replay. The [stored check](results/verification.json) matched all 839 rows exactly. On Modal,
-`python -m rent_scm.remote --variant masked` runs that same check. The command
+Omitting `--ads` runs the blind July 1 check against the saved replay. Omit
+`--modal` for local processing on a machine with at least 32 GiB. The
+[original check](results/verification.json) matched all 839 rows exactly. The command
 withdraws all first-day targets, all later rows and all earlier unavailable net
 outcomes. An identical result tests the event clock, not the historical availability
 of later-edited listing attributes.
@@ -88,10 +134,10 @@ are a record, separate from new runs.
 
 ```bash
 export OPENBLAS_NUM_THREADS=1
-.venv/bin/python -m rent_scm.prepare
-.venv/bin/python -m rent_scm.effects
-.venv/bin/python -m rent_scm.transit
-.venv/bin/python -m rent_scm.replicate
+bash rent_scm/run -m rent_scm.prepare
+bash rent_scm/run -m rent_scm.effects
+bash rent_scm/run -m rent_scm.transit
+bash rent_scm/run -m rent_scm.replicate
 ```
 
 For a full local rebuild, use a machine with at least 32 GiB of memory. The following
@@ -99,7 +145,7 @@ recipe reads only the development prefix for learning. Use an empty work directo
 new fits. The portable bundle does not include the raw training panel.
 
 ```bash
-.venv/bin/python - <<'PY'
+bash rent_scm/run - <<'PY'
 import duckdb
 from rent_scm.prepare import WORK
 from rent_scm.train import TEST_START, fit_model
@@ -110,16 +156,16 @@ db.sql("select * from panel where day < ?", params=[TEST_START]).write_parquet(s
 for name in ('minimal','full','state'):
     fit_model(dev,WORK/name,name)
 PY
-.venv/bin/python -m rent_scm.evaluate freeze
-.venv/bin/python - <<'PY'
+bash rent_scm/run -m rent_scm.evaluate freeze
+bash rent_scm/run - <<'PY'
 from rent_scm.prepare import WORK
 from rent_scm.train import TEST_START, replay
 for name in ('minimal','full','state'):
     folder = WORK/name
     replay(WORK/'panel.parquet',folder,TEST_START).to_parquet(folder/'predictions.parquet',index=False)
 PY
-.venv/bin/python -m rent_scm.evaluate test
-.venv/bin/python -m rent_scm.replicate --heldout
+bash rent_scm/run -m rent_scm.evaluate test
+bash rent_scm/run -m rent_scm.replicate --heldout
 ```
 
 For the Modal path used here, substitute these steps after preparing the input and estimating
@@ -131,15 +177,96 @@ checked with `modal billing report --for today -r h`. Cloud reruns incur new cos
 ```bash
 uv pip install modal==1.5.5
 for mode in minimal full state; do
-  .venv/bin/python -m rent_scm.remote --variant "$mode"
+  bash rent_scm/run -m rent_scm.remote --variant "$mode"
 done
-.venv/bin/python -m rent_scm.evaluate freeze
+bash rent_scm/run -m rent_scm.evaluate freeze
 for mode in minimal full state; do
-  .venv/bin/python -m rent_scm.remote --variant "$mode" --score
+  bash rent_scm/run -m rent_scm.remote --variant "$mode" --score
 done
-.venv/bin/python -m rent_scm.evaluate test
-.venv/bin/python -m rent_scm.replicate --heldout
+bash rent_scm/run -m rent_scm.evaluate test
+bash rent_scm/run -m rent_scm.replicate --heldout
 ```
+
+### Reproduce the additional experiments
+
+These commands follow the original three fits and the matched comparison.
+Use the pinned PLUTO file or supply its path to both `parcel` and `vintage`.
+The expanded fit uses name-matched parcels within 110 m plus neighborhood
+summaries from nearby residential lots. It uses physical dimensions and building
+age, never assessments or sale prices. Other signals come from a fixed vocabulary
+of space, amenity and layout markers in the earliest response. Monthly neighbor
+search uses the preceding 730 days. Matches from the subject building get zero
+weight, and prior net offers must be released before the start of the month.
+
+```bash
+bash rent_scm/run -m rent_scm.parcel
+bash rent_scm/run -m rent_scm.interior
+for arm in state parcel interior peers; do
+  bash rent_scm/run -m rent_scm.challenge fit "$arm" --modal
+  bash rent_scm/run -m rent_scm.compare fit "$arm"
+done
+for arm in parcel interior; do
+  bash rent_scm/run -m rent_scm.cold "$arm"
+done
+bash rent_scm/run -m rent_scm.cold peers --freeze
+bash rent_scm/run -m rent_scm.challenge fit peers --complete --modal
+bash rent_scm/run -m rent_scm.compare fit peers --complete
+bash rent_scm/run -m rent_scm.cold peers --complete --freeze
+bash rent_scm/run -m rent_scm.blend
+for arm in state peers; do
+  bash rent_scm/run -m rent_scm.challenge test "$arm" --modal
+  bash rent_scm/run -m rent_scm.compare test "$arm"
+done
+bash rent_scm/run -m rent_scm.challenge december peers --complete --modal
+bash rent_scm/run -m rent_scm.compare test peers --complete
+bash rent_scm/run -m rent_scm.compare december peers --complete
+bash rent_scm/run -m rent_scm.blend --test
+bash rent_scm/run -m rent_scm.misses
+bash rent_scm/run -m rent_scm.forecast --modal
+bash rent_scm/run -m rent_scm.vintage
+bash rent_scm/run -m rent_scm.edition --modal
+bash rent_scm/run -m rent_scm.edition --audit
+```
+
+The removal challenge first removes two tenths of buildings from the entire
+archive, including the early hedonic reference. One tenth supplies May–June
+development examples, the other July–November test examples. Each contributes
+only the first observed day in its window. Residual offsets and widths for
+no-history buildings use a five-fold check by building. With full history,
+the special calibration is trained on natural gaps. For a familiar building
+the combination averages the two log locations, averages the change probability
+and adds the variance of the two locations to the mean squared scale before
+taking a square root. It recalibrates those residuals on April observations.
+
+The earlier-export check verifies each source digest and takes historical
+information from December 5. For each day December 6–11 it appends only that
+day’s openings as they appear in the following morning’s archive. It checks
+the first source digest before reusing any cached attributes, assigns static
+building metadata as of the first contributing export and keeps the earliest
+cohort assignment. The cached digest check is invalidated by changes in file
+identity or metadata. Remove the local vintage/verified.json to force a reread.
+The audit compares forecasts on common IDs using the earlier label for both.
+This tests historical revisions on a short window. It cannot undo price-based
+eligibility or recreate an exact intraday feed.
+
+```bash
+bash rent_scm/run -m rent_scm.events
+bash rent_scm/run -m rent_scm.incumbent
+bash rent_scm/run -m rent_scm.timing
+bash rent_scm/run -m rent_scm.paths
+bash rent_scm/run -m rent_scm.behavior --modal
+bash rent_scm/run -m rent_scm.paths --test
+bash rent_scm/run -m rent_scm.behavior --modal --test
+bash rent_scm/run -m rent_scm.placebo --modal
+bash rent_scm/run -m rent_scm.opportunity --modal
+```
+
+Save outputs before rebuilding in a new work directory. The portable archive
+is assembled by `bash rent_scm/run -m rent_scm.package` after all fits have
+been checked against the recorded hashes. It includes the report, code, tests,
+diagnostics, selected model weights and test replays. It excludes raw listing
+text, private training inputs and cloud credentials. Verify the extracted
+files with `sha256sum -c SHA256SUMS`.
 
 ## What is structural here
 
