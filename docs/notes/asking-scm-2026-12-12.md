@@ -298,3 +298,42 @@ released before July. Check both directions in the tails. Expect coverage to
 improve at least one point and median error to be within 0.2 points. Retain
 the correction on the challenge if it improves log score and coverage and
 does not worsen median error by more than 0.2 points in that check.
+
+## Freeze the removed-building test
+
+At 1,230 settled development rows the peer fit gained 0.0035 nats over the
+interior fit, slightly below the 0.005 forecast. Its 7.98% raw median error and
+74.23% coverage became 7.91% and 78.54% under five-fold out-of-building
+recalibration. The corrected opening median error was 7.62%, coverage 79.04%.
+It has the best cross-fitted log score for both targets. Freeze this fit with
+its separate calibration for no building history. Compare to the masked state
+baseline once on the reserved buildings' first July–November day. My prediction
+is a gain of at least 0.02 nats per net ask with 76–83% coverage. Also fit the
+peer specification on the full history. I expect a smaller net gain there and
+an improvement in opening errors on the incomplete December window. A full
+refit uses the same calibration rule but only natural cold cases. The code
+uses the same signal and the same row ordering after the move to batched
+attachment. Check the feature values against the original development file.
+
+## Dynamic development findings and next falsification
+
+On 15,991 May ads followed for four weeks, the weekly log score for exit and
+direction improved by 0.0114 (0.0091–0.0136) when including the initial premium,
+passing the planned threshold. In 3,000 simulated ads, 85.3% left within four weeks
+against 86.2% observed. At least one weekly decline was forecast on 14.2% compared
+with 12.1% observed. A 5% increase at full response gave a 3.47 point reduction in
+exit, 4.16 points more cuts and 0.0452 higher final log offers on the supported
+subset. These simulations condition on the first night, so they need not agree
+with a hypothetical shift in both unconditional price margins. Freeze the current
+model before scoring July–October paths.
+
+Separately challenge the interpretation of the price signal. For apartments in
+consecutive stable-layout pairs at least 180 days apart, compare how a higher
+opening premium predicts the *change* in four-week exit and cut incidence.
+Control for location and both listing months. Check whether the later premium
+also predicts *past* marketing outcomes conditional on the earlier premium.
+I expect a negative exit and positive cut association for a 5% higher premium,
+and a smaller but nonzero reverse-time relationship. Prior outcomes can
+influence current strategy. A nonzero reverse association is a warning
+against equating the forecast response with a causal elasticity, not a way
+of adjusting it away.

@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 
 import duckdb
 
+from .attach import enrich
 from .prepare import WORK
 from .train import DEV_START, TEST_END, TEST_START, fit_model, replay
 
@@ -44,22 +45,16 @@ def stream(work: Path, out: Path, arm: str, stage: str, complete: bool = False) 
               select * from ids where fold<8
               union all select * from ids where fold={fold} and day>='{start}'
               qualify day=min(day) over(partition by bid)""")
-    columns = ["q.* exclude (no_fee,fee,washer,class)"]
-    joins = []
-    for pos, key, col in [(1, "parcel", "bid"), (2, "interior", "listing_id")]:
-        if ARMS.index(arm) >= pos:
-            db.read_parquet(str(work / f"{key}.parquet")).create_view(key)
-            columns.append(f"{key}.* exclude({col})")
-            joins.append(f"left join {key} using({col})")
+    slim = out if arm == "state" else out.with_suffix(".slim")
     db.execute(
-        f"""copy (
-            select {",".join(columns)}
-            from (select * from p semi join keep using(listing_id)) q
-            {" ".join(joins)}
+        """copy (
+            select * exclude(no_fee,fee,washer,class)
+            from p semi join keep using(listing_id)
+            order by day,listing_id
          ) to ? (format parquet,compression zstd)""",
-        [str(out)],
+        [str(slim)],
     )
-    db.read_parquet(str(out)).create_view("actual")
+    db.read_parquet(str(slim)).create_view("actual")
     rows, unique = db.sql(
         "select count(*), count(distinct listing_id) from actual"
     ).fetchone()
@@ -67,6 +62,9 @@ def stream(work: Path, out: Path, arm: str, stage: str, complete: bool = False) 
     if rows != unique or rows != expected:
         raise ValueError("Input key mismatch")
     db.close()
+    if arm != "state":
+        enrich(work, slim, out, arm)
+        slim.unlink()
     return dict(stage=stage, arm=arm, complete=complete, rows=rows)
 
 

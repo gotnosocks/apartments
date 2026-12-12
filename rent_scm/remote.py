@@ -48,7 +48,15 @@ def compute(panel: bytes, variant: str, models: bytes | None) -> tuple[bytes, fl
         input_file.write_bytes(panel)
         out = base / "results"
         out.mkdir()
-        if models is None:
+        if variant == "behavior":
+            from rent_scm.behavior import fit_behavior, replay_behavior
+
+            if models is None:
+                fit_behavior(input_file, out)
+            else:
+                unpack(models, base / "model")
+                replay_behavior(input_file, base / "model", out)
+        elif models is None:
             fit_model(input_file, out, variant)
         else:
             unpack(models, base / "model")
@@ -70,13 +78,25 @@ def pack(folder: Path, weights: bool = False) -> bytes:
     with zipfile.ZipFile(
         buf, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=3
     ) as z:
-        for p in sorted(folder.iterdir()):
+        for p in sorted(folder.rglob("*")):
+            if p.parent != folder and p.parent not in (
+                folder / "restricted",
+                folder / "response",
+            ):
+                continue
             if p.is_file() and (
                 not weights
                 or p.suffix == ".txt"
-                or p.name in {"fit.json", "calibration.json", "joint.json"}
+                or p.name
+                in {
+                    "fit.json",
+                    "calibration.json",
+                    "joint.json",
+                    "transitions.json",
+                    "support.json",
+                }
             ):
-                z.write(p, p.name)
+                z.write(p, str(p.relative_to(folder)))
     return buf.getvalue()
 
 
@@ -84,8 +104,14 @@ def unpack(blob: bytes, folder: Path) -> None:
     folder.mkdir(exist_ok=True)
     with zipfile.ZipFile(io.BytesIO(blob)) as z:
         for key in z.namelist():
-            if Path(key).name != key:
+            path = Path(key)
+            if (
+                path.parent not in (Path("."), Path("restricted"), Path("response"))
+                or path.name in ("", ".", "..")
+                or str(path) != key
+            ):
                 raise ValueError("Unexpected archive member")
+            (folder / path).parent.mkdir(exist_ok=True)
             (folder / key).write_bytes(z.read(key))
 
 

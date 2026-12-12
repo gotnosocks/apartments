@@ -130,9 +130,14 @@ def compare(work: Path, arm: str, stage: str, complete: bool = False) -> dict:
     base = work / ("state" if complete else "challenge_state")
     folder = work / (prefix + arm)
     if stage == "fit":
+        if (folder / "ordinary.json").exists():
+            raise ValueError("This model is already frozen")
         calibrate(folder)
     else:
         expected = load(work / f"{prefix}{arm}_fit.json")["hashes"]
+        correction = work / f"{prefix}{arm}_frozen.json"
+        if correction.is_file():
+            expected = load(correction)
         if fingerprint(folder) != expected:
             raise ValueError("Weights changed after development")
     name = "development.parquet" if stage == "fit" else "predictions.parquet"
@@ -143,6 +148,13 @@ def compare(work: Path, arm: str, stage: str, complete: bool = False) -> dict:
     )
     reference = labelled(base / name, stage, not complete)
     result = scores(frame, reference, folder, base, stage, not complete)
+    if (folder / "ordinary.json").exists():
+        held = frame[frame.property_n3650 == 0]
+        if len(held):
+            ordinary = load(folder / "ordinary.json")
+            result["cold_without_correction"] = {
+                k: metrics(apply(held, k, ordinary[k])) for k in TARGETS if k in result
+            }
     dump(work / f"{prefix}{arm}_{stage}.json", result)
     return result
 

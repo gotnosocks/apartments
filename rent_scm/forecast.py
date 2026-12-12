@@ -76,8 +76,8 @@ def forecast(masked: Path, model: Path, date: str) -> pd.DataFrame:
         json.loads((model / (file + ".json")).read_text())
         for file in ("calibration", "joint")
     ]
-    labels = group(records)
     for target in ("net", "rent"):
+        labels = group(records, cal[target])
         for p in (10, 50, 90):
             q = {
                 k: float(quantile(np.array(v["q"]), p / 100))

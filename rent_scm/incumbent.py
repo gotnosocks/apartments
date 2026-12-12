@@ -59,6 +59,25 @@ def risk_set(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
         select listing_id,bid,area,beds,day,no_share=0 as exposed,marked,yr,shift_day,t0
         from p join groups0 using(bid) join cut on day between t0-60 and t0-1
     """)
+    f = active_prices(db, HORIZONS)
+    for k in HORIZONS:
+        ratio = np.log(f[f"p{k}"] / f.p0)
+        f[f"delta{k}"] = ratio.clip(-CAP, CAP)
+        f[f"up{k}"] = ratio > 0
+        f[f"down{k}"] = ratio < 0
+    f["unbounded"] = np.log(f.p7 / f.p0)
+    f["including_ties"] = np.log(f.tie / f.p0).clip(-CAP, CAP)
+    f["level"] = np.log(f.p0)
+    f["pre"] = np.log(f.p0 / f.prev).clip(-CAP, CAP)
+    return f
+
+
+def active_prices(
+    db: duckdb.DuckDBPyConnection, horizons: tuple[int, ...]
+) -> pd.DataFrame:
+    """Follow the same risk-set definition on any ad-specific index dates in table b."""
+    if not horizons or any(not isinstance(k, int) or k <= 0 for k in horizons):
+        raise ValueError("Expected positive integer day horizons")
     db.sql("""
         create temp table logs0 as
         select listing_id,statuses,prices from logs semi join b using(listing_id)
@@ -90,7 +109,7 @@ def risk_set(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
         group by all having before='ACTIVE'
     """)
     endpoints = []
-    for k in HORIZONS:
+    for k in horizons:
         endpoints.extend(
             [
                 f"arg_max(amount,(stamp,pos)) filter (stamp<t0+{k} and (exit_at is null or stamp<exit_at)) as p{k}",
@@ -109,15 +128,6 @@ def risk_set(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """).df()
     if f.duplicated(["listing_id", "t0"]).any():
         raise ValueError("Duplicate cohort entry")
-    for k in HORIZONS:
-        ratio = np.log(f[f"p{k}"] / f.p0)
-        f[f"delta{k}"] = ratio.clip(-CAP, CAP)
-        f[f"up{k}"] = ratio > 0
-        f[f"down{k}"] = ratio < 0
-    f["unbounded"] = np.log(f.p7 / f.p0)
-    f["including_ties"] = np.log(f.tie / f.p0).clip(-CAP, CAP)
-    f["level"] = np.log(f.p0)
-    f["pre"] = np.log(f.p0 / f.prev).clip(-CAP, CAP)
     return f
 
 

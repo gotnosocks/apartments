@@ -22,7 +22,7 @@ GRID = np.r_[TAIL, P, 1 - TAIL[::-1]]
 
 def bounds(f: pd.DataFrame, cal: dict, target: str) -> np.ndarray:
     """Quantile knots on the log-dollar scale. Resolve tails to one part in ten million."""
-    labels = group(f)
+    labels = group(f, cal[target])
     knots = np.empty((len(f), len(GRID)))
     for key in set(labels):
         knots[labels == key] = quantile(np.array(cal[target][key]["q"]), GRID)

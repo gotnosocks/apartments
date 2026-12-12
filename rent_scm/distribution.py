@@ -66,10 +66,11 @@ def logpdf(q: np.ndarray, z: np.ndarray) -> np.ndarray:
     )
 
 
-def group(d: pd.DataFrame) -> np.ndarray:
-    return (
-        d.boro.astype(str) + "_" + np.where(d.gap.isna(), "new", "repeat")
-    ).to_numpy()
+def group(d: pd.DataFrame, cal: dict | None = None) -> np.ndarray:
+    suffix = np.where(d.gap.isna(), "new", "repeat")
+    if cal is not None and "manhattan_cold" in cal:
+        suffix = np.where(d.property_n3650 == 0, "cold", suffix)
+    return (d.boro.astype(str) + "_" + suffix).to_numpy()
 
 
 def calibration(frame: pd.DataFrame, target: str) -> dict:
@@ -95,7 +96,7 @@ def calibration(frame: pd.DataFrame, target: str) -> dict:
 
 
 def apply(d: pd.DataFrame, target: str, cal: dict) -> pd.DataFrame:
-    labels = group(d)
+    labels = group(d, cal)
     out = pd.DataFrame(index=d.index)
     mu = d[target + "_mu"]
     scale = d[target + "_scale"]
