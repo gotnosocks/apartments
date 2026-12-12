@@ -152,3 +152,40 @@ research pairs in both directions by later ID, earlier ID and rule, with
 zero differences. The 159 possible separations represent just 65 distinct
 unordered label pairs in 50 buildings. The 2,523 possible reconnections
 span 1,589 buildings. Repeated pairs within a building are dependent.
+
+### Confirmation
+
+The [independent confirmation votes](identity-quality-2026-12-11/confirmation.csv)
+cover 280 pairs. OpenAI and Google read packet one, OpenAI and Anthropic
+read packet two, and Google and Anthropic read packet three. One of the
+560 ad slots had no text. All vote keys and codes passed validation. The
+local reason strings for 46 votes exceeded the requested word count.
+These votes remain in the denominator. The final Anthropic reader
+reported rechecking eight cases, including three changes of verdict, before
+returning the file. No reviewer had the price or sampling key.
+
+| Group | Read | Both same | Both different | Both unsure | One unsure | Opposed |
+|---|---:|---:|---:|---:|---:|---:|
+| Proposed separation | 80 | 0 | 78 | 0 | 2 | 0 |
+| Proposed reconnection | 100 | 87 | 0 | 4 | 9 | 0 |
+| Less shared evidence | 25 | 17 | 0 | 1 | 7 | 0 |
+| Missing area exception | 50 | 34 | 0 | 5 | 10 | 1 |
+| Same bedroom control | 25 | 21 | 0 | 1 | 3 | 0 |
+
+**Reject automatic reconnection.** Support was 87%, including unanimous
+support on every sampled pair in 74 of 86 buildings. Counting buildings
+equally gives 86.6%. Even five common photos can be a template.
+
+**Investigate separations individually.** The 97.5% pair support clears
+the screening threshold. All sampled pairs had support in 25 of 26
+buildings. Weighting buildings equally gives 98.5%. The two uncertain
+pairs both concern the same 2A and 4A pages, with little unit-specific
+copy. Each positive relied primarily on the unit or floor. Those fields
+can share a single source. Physical identity is less certain than the raw
+agreement suggests. A limited follow-up checks every ad in histories
+with exactly two page labels using a [stronger rubric](identity-quality-2026-12-11/families.md).
+
+The same candidate rule applied separately to the December 5 snapshot
+touches 465 model rows in 56 histories. Just 23 are holdouts, six in
+confirmation, none open. That sample cannot credibly support a dedicated
+refit. This is distinct from the broad statistical sharing test above.
