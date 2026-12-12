@@ -99,3 +99,38 @@ excluding **all buildings** sampled in the first 200 cases. Use these
 same fresh buildings for the 95% coded amount check and as the primary
 model evaluation population. All first-round buildings remain out of
 the primary analysis. If the rule fails, leave it for a later snapshot.
+
+## Refinement result
+
+**Do not fit either version or change rents.** In buildings absent from
+the first review, both readers accepted 144 of 150 positives in the
+[second sample](concession-quality-2026-12-12/refined.csv). Giving the
+125 buildings equal weight gives 96.4%. However, both readers accepted
+43/50 of the vetoed cases too. The new veto often drops legitimate
+wording alongside a date. It leaves 2,590 missing-field candidates in
+fresh reserved buildings. Both rounds use the same rubric.
+
+The independent structured check failed. Only **107/132** coded offers
+in those buildings agree on free months, 106 agree on a 12-month term
+and just 82 agree on both. One building accounts for 14 of the 25
+conflicts, all in 2021 and all advertising one free month versus three
+in the coded field. Even setting the building aside, 107/118 is below
+95%. All 25 model-row targets reflect the coded discount. This comparison
+does not determine which source was accurate at the time. Never take
+another discount from the exported net amount. The refined proposal
+would affect 105 fresh confirmation holdouts and no open ads directly.
+There is no evidence of better predicted rents from these proposals.
+
+### Reproduce locally
+
+After the [identity caches](identity-quality-2026-12-11/snapshot.py),
+use the repo Python environment with PYTHONPATH set to frontier/src.
+For each tag (archive, fit), run extract.py with the tag, then census.py
+with the tag and fold 0. Run screen.py with the tag and fold, first
+without the annual option in discovery then with `--annual` for both
+folds. Run packet.py followed by votes.py with `--merge` once readers
+have finished. Run unconditional.py and repeat the packet and vote
+commands with `--refined`. To recount committed results use votes.py
+with or without `--refined`, omitting `--merge`. Verify.py checks the
+isolated annual build against the direct source scan. Keep the two
+review keys and all private text local.
