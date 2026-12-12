@@ -83,3 +83,42 @@ The [export helper](furnishing-2026-12-12/freeze.py) selects manifest
 entries matching the old catalog, pointing at the original files and
 using separate database, cache and output paths. The pipeline rechecks
 the export digests. Keep the published fit and original build intact.
+
+### Replayed archive and safe training cohort
+
+The [full December 11 rebuild](furnishing-2026-12-12/impact-archive.csv)
+keeps identity assignments and the raw records digest unchanged.
+It removes 8,878 furnished flags, including 165 ads that still fail
+other criteria. The 8,713 eligible changes reproduce the source screen
+exactly. Of those, 8,484 reach the rows file in 433 buildings, 35
+active. At the unit-month step, 173 were superseded and 35 had layout
+conflicts. At the label-month step, 17 were superseded and four had
+layout conflicts. The [paired replay](furnishing-2026-12-12/diff.py)
+also finds one indirect addition, 109 displaced rows and 929 changed
+survivors. All survivor changes were in relist, label or split unit
+IDs. Among the surviving ads, 21 old pairs no longer share a history
+piece and 34 pairs begin to share one. The net gain is 8,376 rows.
+Among all 8,485 additions, Williamsburg accounts for 2,013, Bushwick
+1,129 and Crown Heights 623. This is a geographically concentrated
+change. A blanket rebuild would change both cases and labels.
+
+Before the December 5 replay finishes, define a narrower training
+test. Use the stricter [timing](ask-chronology-2026-12-12.md)
+dataset as the comparison. Only take ads directly returned by the
+outdoor correction. Require a building already in the model. Refuse
+additions touching an old or new unit ID involved in a change or
+loss, including label or relist aliases. Keep original ads, prices,
+held-out mask, inputs and history IDs intact. Restrict to closed
+observations in the existing date range. Require dates strictly
+before the earliest same-history test posting, also checking raw
+pages and earlier unit IDs. Forbid additions that need a building
+price comparison, and check for changes to existing price choices.
+Treat active, temporary and draft ads as ineligible. Apply the same
+B0 text, date, bedroom and unit features to the additions and verify
+unchanged control ads against the original observations. Check price
+chronology again on the completed dataset.
+
+Consider a fit only with at least 200 closed test cases in 30 or more
+buildings with a new same-unit predecessor. Specify final predictions
+and thresholds with the new mask before starting. No accuracy claims
+on the new ads themselves.
