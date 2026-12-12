@@ -235,3 +235,44 @@ report both the seven days before and seven days after on that same risk set,
 including the sum. Examine the timing of exits, whether single records or implausible
 prices drive that result, and whether patterns hold at addresses without frequent
 automatic repricing. Treat these as exploratory analyses after the first result.
+
+## Timing results and a new dynamic experiment before fitting
+
+On independently drawn daily risk sets, the largest explicit one-day difference was
+June 11, 1.08 log points. June 10 gave 0.81 and June 12 gave 0.41. In the June 4
+cohort the prior week showed 0.59, and the next week 0.70 including earlier exits,
+as anticipated. The two-week total of 1.29 (0.70 to 1.88) shrank to 0.96 (−0.02 to
+1.93) uncapped. The excess fraction leaving in the first week was 11.0 percentage
+points. That matters for interpreting the original midnight June 11 sample.
+The broader exposure gives only 0.20 log points on the fixed two-week comparison.
+Do not add estimates from different risk sets or equate the contrasts with citywide
+effects. The historical marker may pick out very different landlord practices.
+
+The price model needed a user-supplied response of latest net to setting an opening
+ask. Estimate a related response more directly from dated **gross** asks. Start at
+midnight following the opening day among ads still active with a usable posted price.
+Stop on first exit from ACTIVE. Within each of four weeks jointly generate exit,
+whether the posted price changed before exit, its direction and absolute log size.
+Carry the last advertising price after exit. Cap a weekly movement at ±log(1.25).
+The order of draws within a week is a factorization, not a claim about event order.
+These are offers and ad withdrawals. No inference about a signed lease.
+
+Use a fresh reference for measuring pressure, learned on openings before 2023.
+Build subsequent features on the same event clocks. Estimate transitions on 2023
+through November 2025, calibrate using January–April 2026 and check May–June.
+Use only outcomes matured by each information cutoff. Lock choices before
+checking July–October 2026 openings on their four-week paths. The earlier benchmark
+already examined their opening and latest asks, not their paths. The event studies
+above also examined subsets of dated outcomes.
+
+My prediction is that the opening premium relative to a price-blind forecast
+improves the held-out joint log probability of exit and price direction by at least
+0.003 nats per ad-week over an identical model without that signal. Check marginal
+withdrawal and change calibration and four-week rollouts. Given a 5% increase I
+expect more cuts, fewer exits and a positive final price shift smaller than 5%
+under the full conditional response. Reuse exactly the same shocks in both worlds.
+Vary how much of the hypothetical shift acts on the fitted response from none to
+all. These mechanisms agree observationally. Neither the independence of residual
+pricing from hidden quality and urgency nor a causal price elasticity follows
+from forecast accuracy. Check overlap, restrict the simulation to modest changes,
+and keep this intervention distinct from the policy price shift.

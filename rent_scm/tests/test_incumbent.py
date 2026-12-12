@@ -1,0 +1,98 @@
+"""Policy comparisons do not require that an ad survives, moves or returns."""
+
+import duckdb
+import numpy as np
+import pandas as pd
+import pytest
+
+from rent_scm.incumbent import cohorts, contrast, entries, risk_set
+from rent_scm.timing import annotate
+
+
+def risk():
+    db = duckdb.connect(config={"threads": 1})
+    db.sql("""
+        create view p as
+        select i+10*j as listing_id,j as bid,'area' as area,1 as beds,
+           date '2022-01-01'+i::int as day,true as described,j=2 as no_fee,j=1 as fee
+        from range(4) q(i) cross join range(1,3) r(j)
+        union all
+        select i,1,'area',1,date '2025-05-21',true,false,false from range(1,5) t(i)
+    """)
+    # One early withdrawal, one withdrawal shortly after the cutoff with
+    # a later relaunch, one price change at the boundary and one at exit.
+    data = []
+    for i in range(1, 5):
+        s = [("2025-05-21T14:00:00", "ACTIVE")]
+        px = [("2025-05-21T11:00:00", 2000)]
+        if i == 1:
+            s.append(("2025-06-10T23:59:59", "DELISTED"))
+        elif i == 2:
+            s += [
+                ("2025-06-11T00:05:00", "IN_CONTRACT"),
+                ("2025-06-11T01:00:00", "ACTIVE"),
+            ]
+            px += [("2025-06-11T00:03:00", 2200), ("2025-06-11T09:00:00", 3000)]
+        elif i == 3:
+            px += [
+                ("2025-06-10T23:59:59", 2400),
+                ("2025-06-10T23:59:59", 2500),
+                ("2025-06-11T00:00:00", 2600),
+                ("2025-06-18T00:00:00", 1500),
+            ]
+        else:
+            s.append(("2025-06-11T13:00:00", "RENTED"))
+            px.append(("2025-06-11T13:00:00", 10000))
+        data.append(
+            dict(
+                listing_id=i,
+                statuses=[dict(changedAt=d + ".000-04:00", status=z) for d, z in s],
+                prices=[dict(changedAt=d + ".000-04:00", price=z) for d, z in px],
+            )
+        )
+    db.register("logs", pd.DataFrame(data))
+    cohorts(db, (0,))
+    return db
+
+
+def test_midnight_membership_ties_exit_and_relaunch():
+    db = risk()
+    h = annotate(risk_set(db)).set_index("listing_id")
+    assert list(h.index) == [2, 3, 4]
+    assert h.loc[2, "exit1"] and h.loc[2, "p28"] == 2200
+    assert h.loc[3, "p0"] == 2500 and h.loc[3, "p1"] == 2600
+    assert h.loc[3, "p7"] == 2600 and h.loc[3, "p14"] == 1500
+    assert h.loc[4, "p7"] == 2000 and h.loc[4, "tie"] == 10000
+    assert h.loc[4, "exit1"]
+    np.testing.assert_allclose(h.seven_before + h.seven_after, h.delta14)
+
+
+def test_nonlisting_buildings_retained():
+    groups = entries(risk())
+    assert len(groups) == 6
+    assert groups.change.notna().all()
+    assert groups.loc[groups.bid == 2, "change"].eq(0).all()
+    assert groups.change.sum() == -4
+
+
+def test_six_way_support_and_adjusted_gap():
+    frame = pd.DataFrame(
+        [
+            dict(
+                area=i,
+                bid=i * 100 + j,
+                yr=y,
+                exposed=j,
+                value=(10 * i + 2 * y + j * 4 + j * (y == 2025) * 0.3),
+            )
+            for i in range(3)
+            for y in (2024, 2025, 2026)
+            for j in (0, 1)
+            if not (i == 2 and j and y == 2026)
+        ]
+    )
+    result = contrast(frame, ["value"], ["area"])
+    assert result["used"] == 12
+    assert result["outcomes"]["value"]["excess"]["beta"] == pytest.approx(0.3)
+    with pytest.raises(ValueError):
+        contrast(frame[frame.yr != 2024], ["value"], ["area"])
