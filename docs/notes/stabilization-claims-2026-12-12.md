@@ -68,3 +68,23 @@ Two unescaped commas in the raw CSVs (r133 and r220) were restored
 to their quote fields after checking the rejoined strings verbatim
 against the ad text. No votes changed. The [validator](stabilization-claims-2026-12-12/reviews.py)
 checks ID order, safe lengths and literal evidence before scoring.
+
+### Conditional score
+
+With the strict posterior held fixed, [adding the unit claims](stabilization-claims-2026-12-12/unit.csv)
+gained 2.57 ± 2.20 nats across 160 closed cases, 1.05 ± 1.98 on
+the 88 current ads and 1.52 ± .81 on the 72 history-only cases.
+Median absolute error fell 6.91% overall and coverage rose from
+69.38% to 71.25%. Both halves gained, but neither the primary nor
+the direct comparison met the two-SE criterion. Only one affected
+open ad was available.
+
+[Removing the building mentions](stabilization-claims-2026-12-12/building.csv)
+lost 25.49 ± 5.86 nats across 1,196 closed cases, with losses in
+both building halves. Almost all of the loss came from the 598
+current ads (−25.04 ± 5.29). Median absolute error rose 2.50%
+overall and coverage moved from 83.03% to 82.69%. On 38 open ads
+the change was +.27 ± .64. Keep the model input unchanged. This
+flag captures useful advertising language even when the wording
+applies to the building. Do not represent it as a confirmed unit
+classification. Neither proposed change justifies a fit.
