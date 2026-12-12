@@ -8,12 +8,12 @@ contain is the later net-effective asking rent for an eligible closure.
 """
 
 import argparse
-from collections import Counter
-from datetime import date, datetime, timedelta
 import json
 import math
-from pathlib import Path
 import tempfile
+from collections import Counter
+from datetime import date, datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import duckdb

@@ -1,7 +1,7 @@
 """A later outcome is never an earlier input, even for an ad seen repeatedly."""
 
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -16,7 +16,7 @@ LATER = DAY + timedelta(days=6)
 
 
 def stamp(day):
-    return datetime(day.year, day.month, day.day, 15, tzinfo=timezone.utc)
+    return datetime(day.year, day.month, day.day, 15, tzinfo=UTC)
 
 
 def event(day, status):
