@@ -1455,3 +1455,58 @@ final version gained 0.05190 on openings. Its average rule weight was
 1.44%. Median net error fell from 2.966% to 2.911% and 80% coverage
 rose from 84.60% to 84.83%. Both predictions held. Lock the building
 specification and the digest of one_year.json in rule_fit.json.
+
+## One-year price rule test and a competing explanation
+
+Among 7,782 July–November annual repeats, log probability in one-dollar
+bins rose by 0.0667 for openings (0.0502 to 0.0832 clustered by building),
+0.0600 for net (0.0450 to 0.0750). Net MdAPE was 3.162% vs 3.111%,
+coverage 82.55% vs 82.83%. Unchanged-price Brier edged up 0.00006.
+The net score gain was 0.0342 in July–August and −0.0050 in September.
+In October–November it rose 0.2111 versus no rule and 0.2303 versus
+a persistent 3% rule. Both stated predictions held. The very large
+fall gain includes price persistence which a continuous baseline can
+barely represent. It is not a measure of an effect of the freeze.
+
+## A measurement model for the actual dollar amount
+
+The observed asking price is an integer in this export. In 2026 59%
+of openings were multiples of $50. A log-dollar density by itself
+cannot put the corresponding probability on an exact value. Test a
+recording stage on the frozen joint model. Use the same nearest-dollar
+probability for all benchmarks. Each listing draws a price grid, possibly
+offset below a round number, and rounds both desired prices to that grid.
+Allow exact dollars, multiples of 5, 10, 20, 25, 50, 100, 250, 500 and
+1,000, and endings near round numbers. Use a proper normalized law,
+including the low-price boundary. If nominal rounding changes the
+unchanged-price share, measure the drift. No price from the ad may
+enter its own grid prediction.
+
+Fit weights by maximizing a regularized sum of log probabilities of
+observed one-dollar bins for openings and released net offers. Use
+March and April 2026, with releases by the end of May 26. These are
+also calibration months for parts of the original model. Try global
+weights and then allow grouping by the previous unit price grid and
+borough. For this and the persistence measure, require the most recent
+prior opening to have a stable layout, same building, within four years,
+closed plus seven days before the subject. Separately mix in the option
+to copy that prior nominal gross price at both times, learned from the
+same training months. Condition persistence probabilities on time since
+that ad and the distance of that price from the predicted opening median.
+Use this ordinary persistence mechanism as a stronger benchmark for the
+formula rule. Do not retrain the rule itself. Check the same rate on all
+dates as a counterfactual test of the time change.
+
+Choose sequentially in May and June, using only net releases before July.
+Retain an extension only if its mean one-dollar log probabilities improve
+for both endpoints and neither marginal MdAPE worsens by >0.10 percentage
+points. Keep the best passing net score. Record central coverage, widths
+and mean absolute errors as well. Expect the grid alone to improve both
+scores by >1 nat per ad. Expect the copy component to improve both again
+by at least 0.005. The schedule will still improve the net score over the
+new market mechanism on the one-year screen. Freeze before testing
+July–November, a reused interval. Expect a much smaller October–November
+increment for the zero schedule than 0.2111 and a larger benefit for
+older prices off the five-dollar grid. Keep the original primary and
+secondary forecasts in the next-morning test. A fully frozen discrete
+alternative may be scored separately if it passes validation.
