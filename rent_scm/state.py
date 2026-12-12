@@ -108,10 +108,13 @@ def state_features(f: pd.DataFrame, x: dict[str, np.ndarray]) -> dict[str, np.nd
     Their relevance for pricing is fitted nonparametrically on subsequent held-out innovations.
     """
     day = dates(f, "day")
-    grid = np.floor((number(f, "lat") - 40) * 500).astype(np.int64) * 10000 + np.floor(
-        (number(f, "lon") + 75) * 400
-    ).astype(np.int64)
     bid = f.bid.to_numpy(dtype=np.int64)
+    lat, lon = number(f, "lat"), number(f, "lon")
+    # A missing point cannot make unrelated buildings neighbors.
+    cells = np.floor((lat - 40) * 500).astype(np.float64) * 10000 + np.floor(
+        (lon + 75) * 400
+    )
+    grid = np.where(np.isfinite(cells), cells, -1 - bid).astype(np.int64)
     uid = f.uid.to_numpy()
     line = pd.factorize(f.line)[0]
     stack = np.where(

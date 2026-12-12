@@ -149,7 +149,11 @@ def build(
             order by bbl
         """).df()
         lots["street"] = lots.street.astype("string[python]")
-        out = link(group, lots)
+        geocoded = group.lat.notna() & group.lon.notna()
+        out = link(group[geocoded].reset_index(drop=True), lots)
+        if not geocoded.all():
+            out = group[["bid"]].merge(out, how="left", on="bid", validate="1:1")
+            out["lot_match"] = out.lot_match.fillna(0)
         info["groups"][name] = {
             "buildings": len(group),
             "linked": int(out.lot_match.sum()),

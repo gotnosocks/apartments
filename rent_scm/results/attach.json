@@ -1,0 +1,10 @@
+{
+  "stage": "fit",
+  "arm": "peers",
+  "complete": false,
+  "rows": 2104736,
+  "columns": 151,
+  "same_records": true,
+  "hash_sum": "19413402112259005360230951",
+  "hash_xor": "3102502151872043567"
+}

@@ -354,3 +354,25 @@ report the selection differences. I expect the six-day performance to be within
 achieve 75–85% coverage. This is a retrospective test of data vintages. The
 records are already public when an offer is replayed. There was no sealed
 real-time deployment. Keep watching for changes in ad attributes and unit keys.
+
+## Full-history development result and model-combination check
+
+On settled May–June net outcomes the full peer model changed median error from
+3.768% to 3.769% and log score from 1.27932 to 1.27812. Opening score increased
+by only 0.00168. The data refute my forecast of an overall net improvement at
+this stage. The natural cold adjustment under five-fold building splitting did
+improve coverage from 76.0% to 78.6% for net and 73.8% to 78.4% for opening asks,
+with tiny improvements in both scores and errors. Freeze the full peer fit with
+those adjustments. Evaluate it as planned regardless of the next check.
+
+Test whether the models make complementary errors on buildings with history.
+For those rows average both log locations, use the mean squared scales plus
+the between-location variance as the new squared scale, and average change
+probabilities. For buildings with no ad in 3,650 days take the peer fit. Fit
+its own residual and joint calibration using April, preserving the frozen peer
+cold calibration. Compare to using the original fit everywhere that history
+exists and the peer fit elsewhere. I expect the combination to gain at least
+0.003 nats in mean log score and to maintain 78–82% net coverage. Choose using
+settled May–June log score at buildings with history. The December price labels
+are still sealed. The archive-vintage experiment remains a check of the peer
+model alone, specified before this experiment.

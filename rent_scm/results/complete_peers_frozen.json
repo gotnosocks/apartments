@@ -1,0 +1,11 @@
+{
+  "calibration.json": "abce2ed4d44214230cf52132a69b507084bd861483d0dc1384fa41f044a96794",
+  "change.txt": "bc1274a1174e82bbac4a71ddbb38845a567fc3a46d2d87d7c273f14aab96e800",
+  "fit.json": "86a189041d433888eaea6b3c2bd27bc2ec084e4fbcaabc6153de3944f7b2a4f4",
+  "net.txt": "eed1ce9f11b4c85bd78459d0401e076c5077e2add829b45201a0e8442165bc30",
+  "net_scale.txt": "4cdcbd6a1ef8ab0ba4b2b79d2dd13e12bace66b83acc297b4b84016d59ce865a",
+  "reference.txt": "39c497c28723b624cafe38f0eb1a31fe63622ad600c915425a6f5ecd220df436",
+  "rent.txt": "7a18fbef1d3bc89ec222b10c31bac679de7d3e90f82e5415e2d7af0392c0bde9",
+  "rent_scale.txt": "261222c915e010afa168e7268798eeeb7d08eedab5695c1a6706478413f7ccb4",
+  "joint.json": "30d485adc79b6f3e695a2db8614b9bfc0f588d3f381f6a2703f98deac26ae134"
+}
