@@ -89,3 +89,21 @@ final minute, simultaneous and post-exit events. Compare the two
 net asks to gross changes and complete discount field loss. Check
 whether any new gross was observed on an active page before exit.
 Withhold ambiguous evidence. Do not modify any price or label.
+
+### Reappearances and selection
+
+The first pass found 375 IDs with a subsequent ACTIVE capture.
+Verify these independently in capture order. Count how many appear
+in the final eligible archive and the current five-borough sample.
+Compare the final history's number of ACTIVE spans with the observed
+returns, separating closed and still open records. A disagreement
+does not prove a bad price. Retain a private review file with
+the response references, never ad text or amounts. Separately check
+why some earlier outcomes lost eligibility without a new response.
+Use the final export's selection fields and count each affected
+listing once across the overlapping cohorts.
+
+Check the same frozen forecasts against the additional December 12
+evidence. Keep both dates' scores and separate new outcomes from
+survivors. Require the original target scores and CDFs to reproduce.
+No change to the model or its acceptance rules.
