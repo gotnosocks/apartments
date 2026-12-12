@@ -1754,3 +1754,33 @@ discount on the factual discount branch. At one endpoint keep gross
 fixed, at the other adjust gross to preserve net subject to rounding.
 Provide analogous historical accounting on all recorded discounts
 including rare fractions and summarize the induced range.
+
+### Joint calibration constraint and one change to the coupling
+
+The two intercepts matched training gross equality (73.6% and 78.5%).
+The change correlation hit its upper boundary, 0.999. With discounts,
+the model predicted 0.0274 of mean absolute log gross movement at that
+boundary vs 0.0134 targeted. The same number was 0.0165 vs 0.0163 for
+full-price offers. Initial May–June validation undershot gross and
+net equality by 4.55 and 5.26 points and overstated gross movement
+by 0.00387, with the faster closures selected by the cutoff. Keep
+the original parameters for comparison.
+
+Changing correlation among movers alone cannot resolve what happens
+when gross offers given a discount are systematically higher than
+independently drawn openings. Allow dependence between package choice
+and opening rank. At a grid of log gross values z, let B_k(z) be the
+conditional CDF of the gross under package k and M(z) its mixture over
+packages. Define the conditional opening rank CDF at M(z) to be
+(1−a)M(z) + a B_k(z), interpolated linearly. Averaged over the package,
+this is exactly uniform. Use the same a for all ads. Select it on [0,1]
+by the probability of the discount indicator given the opening, using
+the calibration ads. Recover conditional probabilities with exact
+rounding bins including the special branches. Re-solve the same moment
+conditions on the same sample. Predict a above 0.5, higher validation
+log score for a discount given the first ask, and a reduction in the
+training mismatch in absolute movement on discount ads. Keep if both
+the score and the absolute mismatch improve and the May–June gross
+movement error does not worsen by over 0.001. Compare both calibrations
+on July–November only after locking the choice. No score on an observed
+opening is a pre-opening discount forecast.
