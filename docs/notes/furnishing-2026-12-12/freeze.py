@@ -8,6 +8,22 @@ import shutil
 from census import DATA, FILES
 
 
+def pin_city(directory, source):
+    archive = Path(source["city"]["archive"])
+    contents = source["city"]["files"]
+    lines = [
+        line
+        for line in (archive / "manifest.ndjson").read_text().splitlines()
+        if json.loads(line)["path"] in contents
+    ]
+    assert {r["path"]: r["sha256"] for r in map(json.loads, lines)} == contents
+    city = directory / "city"
+    city.mkdir()
+    for parent in {Path(k).parts[0] for k in contents}:
+        (city / parent).symlink_to(archive / parent, target_is_directory=True)
+    (city / "manifest.ndjson").write_text("\n".join(lines) + "\n")
+
+
 def pin(directory, tag):
     catalog = [
         json.loads(line) for line in (DATA / "catalog.ndjson").read_text().splitlines()
@@ -29,6 +45,7 @@ def pin(directory, tag):
     ]
     assert {r["path"]: r["sha256"] for r in map(json.loads, lines)} == selected
     directory.mkdir(parents=True, exist_ok=False)
+    pin_city(directory, source)
     frozen = directory / "export"
     frozen.mkdir()
     for table in ("ads", "buildings"):

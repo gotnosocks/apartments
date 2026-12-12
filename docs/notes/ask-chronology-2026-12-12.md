@@ -133,3 +133,31 @@ versus 12.6%. Concurrent advertising is more common, 87.5% versus 15.2%,
 as expected given the selection. Missing keys give no positive evidence.
 A late price update by itself is a poor reason to merge or discard an
 offer as a duplicate.
+
+### Control results
+
+The control at commit `70a1658e` cost $3.55 and passed with maximum
+split R-hat 1.005925 and minimum bulk ESS 1,151. On 216,339 closed ads
+the [scores](ask-chronology-2026-12-12/control.csv) give mean log density
+1.2955, median absolute log error .03836 and central 80% coverage 80.18%.
+Affected ads have .02933 median error but only 74.73% coverage. The four
+control forecasts were in range. The companion fit started after this
+fit passed diagnostics and before control scoring finished.
+
+The [masked read](ask-chronology-2026-12-12/base-traits.csv) covered 20
+in each tail and 20 central controls, shuffled together. The reader read
+them in sequence, with 23 stored images on four ads. Heat included
+occurred on 2, 7 and 1 low, control and high ads, high ceilings on 7,
+2 and 3, and prewar on 4, 0 and 0. Thin evidence and disagreements
+between copy and coded address or level remain. The sample alone
+establishes no reliable predictor.
+
+A [separate screen](ask-chronology-2026-12-12/base-followup.csv) of
+96,312 qualifying closed observations in 26,655 opposite-half buildings
+finds 7,769 with heat included in the text. Their signed log errors
+average .00713 lower (building SE .00091), with .00254 lower absolute
+errors. A five-fold building split gives just .062% of signed error
+variance explained. Loft copy has .01216 higher absolute error but
+almost no predictive value for its direction. These are unadjusted
+exploratory comparisons. Neither shows what any service costs. The
+same nine phrases are fixed for the companion fit.
