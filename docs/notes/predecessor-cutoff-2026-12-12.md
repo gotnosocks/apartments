@@ -79,3 +79,44 @@ Require closed ELPD at least −2 SE versus strict, relative closed
 error growth under .5% and overall closed coverage at most .2 points
 farther from nominal. Report both tails, eras, active ads and blind
 misses. No deployment or inference about future performance.
+
+### Results
+
+The fit `c31adb44` passed with maximum split R-hat 1.00920 and
+minimum bulk ESS 1,240. It cost $3.44 on Modal. The
+[comparison](predecessor-cutoff-2026-12-12/evaluate.py) checked
+the same 226,320 ordered predictions, target values, dates, buildings,
+sampler settings and fixed design groups in all four arms.
+
+On the 1,500 affected closed ads, the last eligible ask gained
+[474.22 ± 36.08 nats over withholding](predecessor-cutoff-2026-12-12/against-strict.csv)
+and [223.00 ± 24.75 over the opening ask](predecessor-cutoff-2026-12-12/against-opening.csv).
+Both beat the forecasts. Median absolute log error fell from .05060
+under withholding and .04213 under opening to .03538. Median signed
+log error improved from −.01812 under opening to −.00789. Against
+withholding, 1,062 cases improved and both building halves gained
+(240 and 234 nats). Gains were 283, 108 and 84 through 2019, in
+2020–22 and from 2023 respectively. The comparison with
+[later prices](predecessor-cutoff-2026-12-12/against-later.csv)
+still shows a shortfall of 182.76 ± 44.60 nats.
+
+Almost the entire advantage over opening comes from the 587 cases
+with cuts (+227.98 ± 21.77), while the 94 increases lost 4.64 ±
+8.54 and the remaining 819 cases were flat. There is no justification
+for selecting changes by their direction. Coverage on the 1,500
+rose from opening's 70.93% to 74.20%, below the 75–80% forecast
+and **below the withholding control's 76.87%**. There were 26 low and
+18 high extremes, compared with 19 and 20 under withholding.
+
+Coverage dropped especially far (77.45% to 64.09%) on the 337
+whose predecessor ask date fell between their posting and own final
+ask. This distinction uses the test ad's eventual price date and
+cannot be used at posting to choose a history rule. The other 1,163
+gained 469.25 ± 30.18 nats with coverage up from 76.70% to 77.13%.
+
+All closed ads gained 486.69 ± 43.96 nats against withholding,
+median error fell .27%, and coverage moved from 80.18% to 80.15%.
+The 9,981 open ads gained 1.03 ± 5.00. The overall requirements
+passed. The affected coverage requirement failed. Keep strict
+withholding as the comparison for other experiments. Do not adopt
+the price-prefix fit or change the published rankings.
