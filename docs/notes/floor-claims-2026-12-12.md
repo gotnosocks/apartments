@@ -110,3 +110,17 @@ does not increase, and central 80% coverage moves no more than one
 point further from 80% on the 958. Keep the same coefficient set,
 chain settings and split. This rule controls further spend. It does
 not confer independent replication on a subsequent fit.
+
+### Fixed-posterior decision
+
+[Scoring](floor-claims-2026-12-12/fixed.py) reproduced the baseline
+density and CDF to absolute tolerance 1e−10. The [paired measurements](floor-claims-2026-12-12/fixed.csv)
+give +0.63 ± 3.39 nats across the 958 closed ads, with 478 improving.
+Median absolute log error rose .38%, from .04123 to .04139. Central
+coverage moved from 83.82% to 83.72%. Both forecasts for the aggregate
+were in range. The 164 elevator cases gained 0.68 ± 3.22 nats and
+the 794 others lost 0.05 ± 1.08. The elevator cases account for most
+of the uncertainty. The reserved half gained 0.75 ± 2.00 nats and
+the discovery half lost 0.12 ± 2.74. On 44 open ads the change was
+−0.60 ± 0.46. The density and median error requirements both failed.
+Leave the parser optional and skip the full fit.

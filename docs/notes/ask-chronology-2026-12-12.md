@@ -161,3 +161,29 @@ variance explained. Loft copy has .01216 higher absolute error but
 almost no predictive value for its direction. These are unadjusted
 exploratory comparisons. Neither shows what any service costs. The
 same nine phrases are fixed for the companion fit.
+
+### Paired results
+
+The stricter fit at commit `5bf51bd4` cost $3.42. Maximum split R-hat
+was 1.005238 and minimum bulk ESS 1,386. After checking target, mask
+and source integrity, the [paired comparison](ask-chronology-2026-12-12/paired.csv)
+found −657 ± 39 building-clustered SE in total log predictive density
+on 1,500 affected closed ads. This loss was over twice the forecast.
+Median absolute log error rose 72.5%, from .02933 to .05060. Central
+80% coverage rose from 74.73% to 76.87%. There were 39 extreme misses
+against 44 previously. The two building halves lost 328.6 and 328.4
+nats. Median error almost doubled for the 788 losing all history
+(+98%), against +50% for those retaining another prior.
+
+For the 214,839 other closed ads, −32 ± 23 nats and +.075% in median
+error both met the stability forecasts. All closed ads lost 689 ± 49
+nats with virtually unchanged coverage at 80.18%. The 9,981 open ads
+gained 2 ± 5 nats. Across all closed listings the median error rose
+.39%. This average conceals the local change.
+
+Timing is material under both criteria. Use the stricter fit as the
+reference for subsequent tests. Suppressing history also removes valid
+evidence about the apartment. A separate comparison can recover each
+ad's dated opening ask without using the later change. The stricter fit
+still has retrospective descriptions and market information, so none of
+these numbers measures a fully historical forecast.
