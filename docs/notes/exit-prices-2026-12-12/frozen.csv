@@ -1,0 +1,14 @@
+day,movement,timing,ads,gross_raises,on_last_active,still_original,seen_before_exit,active_after,revision_by_last_capture,stated,equals_revised,equals_original,median_change
+2026-11-23,cut,earlier_same_day,30,0,1,22,1,0,1,,,,-103.0
+2026-11-23,cut,prior_day,196,5,82,114,82,0,82,,,,-150.0
+2026-11-23,raise,at_exit,1,1,0,1,0,0,0,,,,300.0
+2026-11-23,raise,earlier_same_day,147,147,1,141,2,0,1,,,,300.0
+2026-11-23,raise,prior_day,56,34,28,28,28,0,28,,,,37.5
+2026-11-30,cut,earlier_same_day,5,0,0,5,0,0,0,,,,-100.0
+2026-11-30,cut,prior_day,24,0,20,4,20,0,20,,,,-100.0
+2026-11-30,raise,earlier_same_day,55,55,0,55,0,0,0,,,,376.0
+2026-11-30,raise,prior_day,11,9,7,4,7,0,7,,,,74.0
+2026-12-05,cut,earlier_same_day,15,1,2,10,3,0,2,,,,-50.0
+2026-12-05,cut,prior_day,31,0,28,2,28,0,28,,,,-100.0
+2026-12-05,raise,earlier_same_day,123,120,0,118,0,0,0,,,,300.0
+2026-12-05,raise,prior_day,21,21,18,3,18,0,18,,,,142.0
