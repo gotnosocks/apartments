@@ -55,7 +55,7 @@ def compare(db, base, prefix, later):
     total = db.sql("""select frozen,reconstructed,count(*) ads,
         countif(ask) ask_changes,
         countif(layout and frozen!='absent' and reconstructed!='aside_or_absent') layout_or_building_changes,
-        countif(lag_days>1) ended_before_previous_day
+        countif(lag_days>1) proxy_older_than_day_before
         from changes group by all order by 1,2""")
     records = [dict(day=day, **row) for row in total.to_arrow_table().to_pylist()]
     assert sum(x["ads"] for x in records if x["frozen"] == "open") == m["open"]
@@ -65,7 +65,7 @@ def compare(db, base, prefix, later):
     )
     q = db.sql("""select frozen,reconstructed,old_status,coalesce(new_status,l.status) follow_status,
         count(*) ads,countif(f.ask) ask_changes,
-        countif(lag_days>1) ended_before_previous_day
+        countif(lag_days>1) proxy_older_than_day_before
         from focus f left join later l using(listing_id)
         group by all order by 1,2,3,4""")
     statuses = [dict(day=day, **row) for row in q.to_arrow_table().to_pylist()]

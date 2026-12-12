@@ -79,3 +79,51 @@ an offer with two ad IDs. Strip exit dates as well as amounts from
 every rejection. The ads export uses timestamp instants and the model
 uses the net ask in the rows file. A capture outside the two allowed
 New York dates is reported as `outside_capture_window`.
+
+### Calendar reconstruction
+
+We ran the unchanged calendar command on the original December 11
+build for each scoring day. The [full sets](frozen-market-2026-12-12/membership.csv)
+include both train and open rows. Each row of the table below is
+one original open cohort divided into three disjoint destinations.
+
+| Scoring day | Open then | Open in replay | Train in replay | Aside or absent |
+| --- | ---: | ---: | ---: | ---: |
+| Nov 9 | 6,774 | 3,651 | 948 | 2,175 |
+| Nov 18 | 6,565 | 2,883 | 776 | 2,906 |
+| Nov 20 | 6,502 | 2,637 | 750 | 3,115 |
+| Nov 23 | 6,199 | 2,279 | 685 | 3,235 |
+| Nov 30 | 10,159 | 2,423 | 2,000 | 5,736 |
+| Dec 5 | 10,511 | 1,730 | 757 | 8,024 |
+
+The replay can also add ads to the test. Of its 2,081 December 5
+test listings, 333 were in the actual training set and 18 were
+absent. Of the 1,730 shared test listings, 327 changed ask, and
+four changed a layout field or building. Using a later target is the
+point of this test. Using later features for it is avoidable when
+a real snapshot exists.
+
+The [status breakdown](frozen-market-2026-12-12/status.csv) and
+[capture dates](frozen-market-2026-12-12/timing.csv) show why 757
+moved into training. Of 515 recently captured ACTIVE listings,
+436 later showed IN_CONTRACT and one was in review. All 437 lacked
+a dated exit. The calendar code uses the last ask date in that
+case. Of the remaining 78, the later end date was the capture
+day for 70, before it for eight. The other 242 of 757 were
+already paused, which the frozen market counts as open. Fourteen
+of the 757 had changed asks. The proxy date is the later of
+the exit and last ask date, using the ask alone where the exit is
+missing. A proxy before the scoring day does not prove an exit.
+
+November 30 has an additional problem. Of 2,000 reclassifications,
+1,533 had earlier records at least two days old. Of 964 such
+ACTIVE listings later showing a terminal status, 829 have a proxy
+date *after* the old capture. There is no basis to call those cases
+incorrect closures. Keep calendar tests labeled as retrospective,
+and evaluate new data changes with frozen forecasts where available.
+
+The [comparison](frozen-market-2026-12-12/compare.py) and
+[date check](frozen-market-2026-12-12/disagreements.py) take a
+directory with the unaltered December 11 NYC sample passed through
+`rentfrontier.market` as `market/` and the six same-source
+`--as-of` builds named for the dates in ISO format.
