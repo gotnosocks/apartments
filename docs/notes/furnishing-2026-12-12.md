@@ -122,3 +122,71 @@ Consider a fit only with at least 200 closed test cases in 30 or more
 buildings with a new same-unit predecessor. Specify final predictions
 and thresholds with the new mask before starting. No accuracy claims
 on the new ads themselves.
+
+### Fit-date recovery
+
+The isolated [December 5 replay](furnishing-2026-12-12/impact-fit.csv)
+used the exact original source files and reproduced the records hash
+`70586b3678ef518d` (prefix). Of 8,710 eligible changes, 8,481 reach
+the new rows file. Displacements and other row changes match the
+December 11 totals. The new pipeline dataset includes 2,873,227 rows.
+Neither pipeline replay touched the shared database or snapshots.
+
+The [model projection](furnishing-2026-12-12/project.py) limits the
+source files to 8,426 direct additions in existing model buildings
+and up to five unchanged closed ads per building. Keep all their
+captures, the full pipeline state and the normal B0 pricing, market,
+bedroom, text and fractional-bedroom steps. All 1,994 incumbent
+controls reproduce every model field. Of the direct additions, 36
+are unavailable for closed training, 839 share a page or identity
+with a changed or displaced row, and 246 fail the same-history date
+test. Every remaining addition passes the price-range checks. The
+[peer replay](furnishing-2026-12-12/peers_recovery.py) changes no
+price or route for 5,029 existing training and 352 test price checks.
+
+The [training cohort](furnishing-2026-12-12/cohort.csv) comprises
+7,305 additions across 399 buildings. [Append](furnishing-2026-12-12/restore.py)
+them in listing order to the existing observations, pipeline rows
+and unit features, in a separate dataset. The original listing
+codes and amenities cover all additions. Each incumbent stays in
+its original position, unchanged. Laundry and dishwasher, the two
+fields read from unit features by this design, also agree on
+recomputation for 67,805 incumbent rows. The model computes size
+fills and building attributes anew from the training split in both
+arms. The archive is still retrospective. Any change in later
+inferences from these earlier ads is part of the test.
+
+The [preflight](furnishing-2026-12-12/measure.py) verifies the input
+paths, digests, original observations, chronology and carried mask.
+The new observations hash is
+`789427d4bf1d093797a1924f50a3ce6019b45d0d4ac15e4a4cf627a368eddbd6`.
+There are 311 closed test cases gaining a same-unit predecessor,
+across 99 buildings. These [cases](furnishing-2026-12-12/exposed.csv)
+split 152 and 159 between the building halves. All had some history
+already. Exactly 122 had only one prior and 85 gain multiple priors.
+There are 4,959 more closed test ads in exposed buildings. Of 254
+open ads in exposed buildings, 15 gain a predecessor and five of
+those now have a first prior.
+
+### Predictions before the controlled fit
+
+Fit the restored data against the stricter timing control at
+`5bf51bd4`, with all 226,320 held-out cases frozen. Use the same
+443 mean columns, fixed scales, four chains, seed 1, 150 warmup and
+2,160 draws with stride 12. Use neither the heat term nor the
+opening-ask treatment. Require maximum split R-hat at most 1.01
+and minimum bulk ESS over 400. No scoring on gate failure.
+
+Predict +20 nats in total log density on the 311 primary ads,
+5% lower median absolute log error, a larger gain per case on the
+122 with one prior, positive changes on both halves and +30 nats
+on all 5,270 exposed closed ads. Report extreme tails, the other
+buildings and both open groups. For further use require a primary
+gain over two building-clustered SE, both halves positive, lower
+primary median error and primary 80% coverage no more than two
+percentage points farther from nominal. Require exposed closed and
+overall closed ELPD changes of at least −2 SE, overall relative
+median error growth under .5% and overall coverage no more than .2
+percentage points farther from nominal. Review blind misses. Judge
+the training use of these additions separately from the evidence
+that an ad's furniture mention describes an amenity.
