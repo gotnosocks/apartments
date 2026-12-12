@@ -64,7 +64,7 @@ def audit(db, ads, queue=None):
             writer.writerows(rows.fetchall())
     result = db.sql("""select status,in_rows,consecutive,
             case when gap_days<=1 then '0-1' when gap_days<=7 then '2-7' else '8+' end elapsed_days,
-            count(*) ads,countif(supported) stable_offers,countif(supported and lost) lost_offers
+            count(*) ads,count(*) filter(supported) stable_offers,count(*) filter(supported and lost) lost_offers
             from pairs group by all order by 1,2,3,4""")
     return dict(
         ads_sha256=entry["ads_file"]["sha256"],

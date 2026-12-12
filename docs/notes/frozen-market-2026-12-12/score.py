@@ -68,7 +68,7 @@ def align(src, fit, z, path):
     )
 
 
-def check(base, prefix, code):
+def check(base, prefix, code, subgroups=None):
     (s,) = RUNS.glob(f"*onefit-{code}*/pred_scores.npz")
     run = s.parent
     r = json.loads((run / "result.json").read_text())
@@ -81,6 +81,7 @@ def check(base, prefix, code):
     assert sha256(fit / "rows.parquet") == r["dataset_observations_sha256"]
     with np.load(s) as z:
         sel, y, total, day = align(earlier(prefix), fit, z, base / f"y-{prefix}")
+        ids = z["listing"][sel]
         old = z["y"][sel]
         median = z["pred"][sel]
         old_cdf, old_elpd = z["cdf"][sel], z["elpd"][sel]
@@ -112,6 +113,7 @@ def check(base, prefix, code):
     for group, mask in [
         ("observed", np.ones(len(old), bool)),
         ("changed", np.abs(delta) > 1e-8),
+        *((k, np.isin(ids, list(v))) for k, v in (subgroups or {}).items()),
     ]:
         if not mask.any():
             continue
