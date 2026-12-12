@@ -82,3 +82,13 @@ to agree on compatibility for 98% and no explicit conflicts from
 either reader before considering any automated use of earlier text.
 Failing this, keep the version trail for review only. Never replace
 the current description or infer continuing terms from it.
+
+### Review decision
+
+Of the 120, both readers found 107 compatible and five in conflict.
+One called eight unclear and the other two. The conflicts were the
+same five cases, including a different apartment number, a studio
+listed as one bedroom and an optional conversion counted as a bedroom.
+Stable structured metadata can accompany incorrect prose. Leave the
+source alone. The version check can recover pointers to earlier
+captures for manual review only.

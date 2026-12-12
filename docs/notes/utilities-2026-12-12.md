@@ -126,3 +126,16 @@ closed ads the gain of 13.0 ± 9.7 was smaller than forecast, with
 unchanged. The term met the predeclared criteria for further study.
 The losses elsewhere and on current marked listings argue for a
 separate time comparison before any use for Deals. Leave it opt-in.
+
+The [blind read](utilities-2026-12-12/trial-traits.csv) used 60 ads,
+including 22 archived images on four. Renovation appeared on 7 low,
+9 control and 3 high cases, and in-unit laundry on 3, 4 and 7.
+One space offered for retail, restaurant or office use had escaped
+the earlier product screen. In [other buildings](utilities-2026-12-12/trial-followup.csv)
+the broad commercial language check found 108 hits among 96,312
+ordinary ads. Only one was in the high tail. These phrases include
+homes near shops. Inspect the [uses](alternative-uses-2026-12-12.md)
+across the archive before staging any exclusions. Short non-null
+copy appeared in 11.4% of high cases versus 3.3% of central cases.
+The more complete [availability check](description-availability-2026-12-12.md)
+includes nulls and comparisons within buildings.
