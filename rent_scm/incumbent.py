@@ -46,7 +46,9 @@ def cohorts(db: duckdb.DuckDBPyConnection, shifts: tuple[int, ...] = SHIFTS) -> 
     """)
 
 
-def risk_set(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+def risk_set(
+    db: duckdb.DuckDBPyConnection, horizons: tuple[int, ...] = HORIZONS
+) -> pd.DataFrame:
     """One opening per candidate ad. Log times are local wall times with list-order ties.
 
     Eligibility uses the last status and price strictly before midnight. Price follow-up
@@ -56,6 +58,8 @@ def risk_set(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """
     # Overlapping placebo windows can multiply the same nested logs dozens of
     # times. Work through small sets of cutoffs under the local memory limit.
+    if 7 not in horizons:
+        raise ValueError("Include the seven-day horizon for the reference comparison")
     shifts = [
         r[0] for r in db.sql("select distinct shift_day from cut order by 1").fetchall()
     ]
@@ -71,7 +75,7 @@ def risk_set(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
         """,
             [current[0], current[-1]],
         )
-        parts.append(active_prices(db, HORIZONS))
+        parts.append(active_prices(db, horizons))
         if 0 in current:
             db.sql("""create temp table policy_entry as
                 select b.yr,b.listing_id,arg_max(s.state,(stamp,pos)) filter (stamp<t0) as before
@@ -83,7 +87,7 @@ def risk_set(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
         ["t0", "listing_id"], ignore_index=True
     )
     del parts
-    for k in HORIZONS:
+    for k in horizons:
         ratio = np.log(f[f"p{k}"] / f.p0)
         f[f"delta{k}"] = ratio.clip(-CAP, CAP)
         f[f"up{k}"] = ratio > 0
@@ -180,7 +184,13 @@ def interval(x: np.ndarray, weights: np.ndarray, area: np.ndarray) -> dict:
     )
 
 
-def contrast(f: pd.DataFrame, targets: list[str], by: list[str]) -> dict:
+def contrast(
+    f: pd.DataFrame,
+    targets: list[str],
+    by: list[str],
+    *,
+    scores: dict[str, pd.Series] | None = None,
+) -> dict:
     """Harmonic overlap across (control, exposed) × (2024, 2025, 2026)."""
     df = f.copy()
     df["group"] = (df.yr - 2024) * 2 + df.exposed.astype(int)
@@ -222,12 +232,17 @@ def contrast(f: pd.DataFrame, targets: list[str], by: list[str]) -> dict:
         if not np.isfinite(x).all():
             raise ValueError(f"Missing outcome {target}")
         gaps = x[:, 1::2] - x[:, ::2]
+        excess = gaps[:, 1] - 0.5 * (gaps[:, 0] + gaps[:, 2])
+        if scores is not None:
+            # Sum before sampling. A neighborhood gets the same sign on each
+            # date, even when the number of supported cells changes over time.
+            residual = weight * (excess - weight @ excess)
+            sums = pd.Series(residual).groupby(area).sum()
+            scores[target] = sums * np.sqrt(len(sums) / (len(sums) - 1))
         result["outcomes"][target] = {
             "means": (weight @ x).tolist(),
             "gaps": [interval(g, weight, area) for g in gaps.T],
-            "excess": interval(
-                gaps[:, 1] - 0.5 * (gaps[:, 0] + gaps[:, 2]), weight, area
-            ),
+            "excess": interval(excess, weight, area),
             "vs_previous": interval(gaps[:, 1] - gaps[:, 0], weight, area),
         }
     return result

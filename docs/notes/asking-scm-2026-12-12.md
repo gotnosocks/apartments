@@ -808,3 +808,47 @@ contributions with a common denominator, retaining early exits as zeros.
 Check whether any single neighborhood or repeated high-frequency edits
 in historical ads drive the finding. Fix the latter screen at fewer than
 a quarter of the building's 2022–23 descriptions having over four prices.
+
+## The two-day change and its competing exits
+
+All four predictions held. Of 2,510 ads in 33 matched neighborhoods across
+three years, 2025 contributed 229 explicit and 626 frequent-no-fee ads.
+Capped June 10–11 gross growth differed by 1.106 log points (1.11%).
+The neighborhood interval was [0.702, 1.511] log points. Using 9,999
+random sign draws shared across dates gave a simultaneous interval
+[0.558, 1.655] for the 45 weekly contrasts. The next largest absolute
+estimate was 0.384. The broad definition (12,474 matched ads) also ranked
+first of 45, at 0.528 log points [0.163, 0.893] simultaneously. No date
+randomization is assumed. The earlier rolling chart prompted the choice
+of the two-day window. These bands do not account for that choice.
+
+Untrimmed, the explicit result was 1.144 log points, split 0.396 Tuesday
+and 0.748 Wednesday. The capped comparison with 2024 alone was 0.921.
+Deleting one neighborhood at a time left 0.995 to 1.177. Lower frequency
+buildings alone gave 1.181. Increases of 4–20% contributed 0.824 log
+points (74.5%). Such raises were 9.90 percentage points more frequent
+after differencing both years and groups. Raises of 7–10% alone were
+5.85 points more frequent. The differential exit rate during the two days
+was +20.46 points (12.14 to 28.79).
+
+## Before disaggregating exits
+
+The interpretation of that last number depends on the exit status. Keep
+the June 4 groups, support and weights. Check the first exit on Tuesday
+or Wednesday. Separate a contract or rented label, a removal or unavailable
+label, a temporary withdrawal or review, and residual status. Expect over
+half the extra exits to be removals, temporary withdrawals or review.
+Do not infer a lease from any status. Measure a subsequent active status
+on the **same ad** by the end of Wednesday and by seven and 28 more days.
+Check whether the excess ever exiting exceeds the excess absent at those
+horizons. Expect at least a 5 percentage point reduction at seven days.
+
+At each horizon price live ads at the last active observation, allowing a
+return. Use a fixed denominator. Compare the probability of being active
+with a gross price 4–20% above the start of Tuesday, as well as the
+remaining levels. Keep exits before Tuesday out of the running via a
+separate state that preserves their weight. Check the same stable apartment
+and layout for an active replacement ad when the original is gone. Expect
+a positive difference for moderate increases still visible Wednesday night
+and at one week. Do not infer the rent of a missing offer. Show whether
+the assumptions about the two comparison years matter.

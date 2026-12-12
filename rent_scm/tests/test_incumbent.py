@@ -96,3 +96,36 @@ def test_six_way_support_and_adjusted_gap():
     assert result["outcomes"]["value"]["excess"]["beta"] == pytest.approx(0.3)
     with pytest.raises(ValueError):
         contrast(frame[frame.yr != 2024], ["value"], ["area"])
+
+
+def test_calendar_followup_retains_early_withdrawals_and_keeps_moderate_contributions():
+    from rent_scm.calendar_check import measure
+
+    db = risk()
+    db.sql("update cut set shift_day=-7, t0=t0-7")
+    d = measure(risk_set(db, (6, 7, 8))).set_index("listing_id")
+    assert len(d) == 4 and d.week.eq(0).all()
+    assert d.loc[1, "departed"] and d.loc[1, "capped"] == 0
+    assert d.loc[2, "moderate"] and d.loc[2, "narrow"]
+    assert d.loc[2, "contribution"] == pytest.approx(np.log(1.10))
+    assert d.loc[3, "extreme"] and not d.loc[3, "moderate"]
+    assert d.loc[3, "capped"] == pytest.approx(np.log(1.25))
+    assert d.loc[3, "tue"] == pytest.approx(np.log(1.25))
+    assert d.loc[3, "wed"] == pytest.approx(np.log(1.04))
+    assert d.loc[4, "capped"] == 0
+    np.testing.assert_allclose(d.capped, d.contribution + d.remainder)
+
+
+def test_cluster_signs_are_shared_across_calendar_dates():
+    from rent_scm.calendar_check import simultaneous
+
+    x = pd.Series([-1, 0, 1], index=["a", "b", "c"])
+    y = -2 * x.iloc[::-1]
+    week0 = dict(capped=dict(beta=2.0, se=np.sqrt(2)))
+    week1 = dict(capped=dict(beta=1.0, se=2 * np.sqrt(2)))
+    a = simultaneous({0: week0}, {0: x}, 200)
+    b = simultaneous({0: week0, 1: week1}, {0: x, 1: y}, 200)
+    assert b["absolute_rank"] == 1 and b["max_other"] == 1
+    assert b["critical95"] == pytest.approx(a["critical95"])
+    assert week0["simultaneous"] == pytest.approx([0, 4])
+    assert week1["simultaneous"] == pytest.approx([-3, 5])
