@@ -1851,3 +1851,42 @@ reduced training gross movement for discount offers from 0.02181 to
 0.02032, still above 0.01336. The change correlation continues to bind.
 Keep this visible as a model limitation. Freeze the shared menu and
 adjusted scale with alignment_fit.json before the later replay.
+
+### Copy and variance later replay
+
+The last two steps gained 0.00915 (0.00623 to 0.01206) in net log
+score in July–November. For ads with matching prior amount the gain was
+0.203 and for ads with a discount 0.072. Median net error 3.94%, MAE
+$276.70, inclusive coverage 82.13%. Discount score given opening was
+−0.20341 vs −0.20781 before. On the 3,000 simulations 70.1% held gross
+vs 71.6% observed, 61.1% stayed at opening after concessions vs 61.8%.
+Mean absolute gross movement is still 0.01936 vs 0.01658.
+
+## Calibrate the gross margin directly
+
+The minimum attainable absolute gross movement is constrained by the
+difference of the two marginal distributions. We have been reconstructing
+gross from effective at each package. Test one additional scalar moving
+the whole implied gross distribution toward the opening distribution.
+Retain all package differences and sorting. Shrink the package-weighted
+mean of calibrated log gross medians toward the opening log median
+and the gross scale toward the opening scale with one common coefficient.
+Use a finite grid of zero through 0.8 by 0.1. For each try the exact
+probability of the nominal gross in its own dollar bin, integrating over
+all possible packages. Choose by gross log score subject to not losing
+over 0.002 net nats vs the preceding law. Use March–April released before
+July for this choice. Refit only the two-price association. Expect a
+coefficient between 0.1 and 0.5, less excess gross movement, and a
+correlation that no longer binds. Keep only if validation gross score
+improves, net loses at most 0.002, the net median error worsens by at most
+0.001, and absolute movement error on the May–June sample falls. Otherwise
+keep the preceding law.
+
+Independently check conditioning on an observed opening using posterior
+probabilities over pricing rules, packages, styles and opening ranks
+consistent with the exact price. Use the 3,000 May–June and 3,000
+July–October cases previously scored by mixture.py with its original
+seeds, and 192 draws for this new model. Report fair log CRPS, coverage,
+MAE and Brier. Expect larger loss than the calibrated sequential model
+given the first ask, owing to the strong rank correlation. Keep this
+diagnostic distinct from any forced-price experiment.
