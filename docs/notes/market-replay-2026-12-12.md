@@ -62,3 +62,22 @@ too. Age had the same dependence on attrs. Each requested step now
 runs independently in its original chain order and propagates a
 failure. The [resume tests](../../tests/test_deals_refresh.py)
 reproduced all three skipped steps before the fix.
+
+### Cache independence
+
+I ran both text steps again in the same data root, first using
+the populated cache, then forcing the parsers to read the source
+without any cache. For each step, both the output Parquet file
+and the feature-input JSON matched the original cold build byte
+for byte. These comparisons cover 2,801,367 rows in each file.
+
+| Step | Warm cache | Cache disabled | Rows SHA-256 prefix |
+| --- | ---: | ---: | --- |
+| Bedroom text | 44.55 s | 914.90 s | `7c27fcb7252cd7c3` |
+| Text flags | 34.92 s | 1,230.82 s | `ed9e002bcb0b63e5` |
+
+Elapsed time includes other local activity. This is an equality
+check, not a controlled performance comparison. To repeat, run
+`rentfrontier.b0bedtext` on the market folder, then
+`rentfrontier.b0textflags` on the original bedroom folder. Use new
+destinations and set `FRONTIER_TEXT_CACHE_DIR=off` for direct reads.
