@@ -62,3 +62,61 @@ assigned tokens for the two amounts, mask contacts and other prices,
 and use independent readers to classify the role of each token.
 Avoid attributing a building-wide example or fee to this unit.
 Silence is uninformative. This check cannot identify a signed rent.
+
+### Findings from the time and text checks
+
+All 2,867,342 rows are accounted for, including nonterminal and
+reopened histories. For a comparable single-spell revision the final
+kept event must explain the latest gross. Match by ordinal after
+removing zero events and before dropping placeholders. Conflicting
+status timestamps and ties at the final price are separate groups.
+In this [comparison](exit-prices-2026-12-12/seconds.csv), 68,754
+of 93,469 exit-day increases at or before closure fell in the last
+minute, including ties. So did 9,770 of 35,804 cuts. These counts
+use the same New York calendar day. For increases in the minute
+strictly before exit, the median gap was five seconds and the median
+increase was $300. Among 690 tied or last-minute increases with an
+ACTIVE capture before exit, six last active pages carried the revised
+price and 644 carried the preceding amount. Only a small, recent
+subset of the archive has such captures. The source field for a
+rented amount is too sparse for validation.
+
+[Verified active text](exit-prices-2026-12-12/proof.py) covered 669
+last-minute cases and 113 earlier controls whose last active page
+carried the preceding price before the edit. A search for the exact
+numbers, allowing commas and ordinary decimals, found matches on
+24 and four ads respectively. It can miss abbreviated, rounded and
+unusually punctuated amounts. Both readers assessed these 28 and
+30 random nonmatches using the [same rubric](exit-prices-2026-12-12/rubric.md).
+The [role comparison](exit-prices-2026-12-12/roles.csv) includes
+one ad explicitly offering different prices for different durations.
+Both readers marked both figures unclear on 14 shorthand ads. In
+all 14, applying the intervening fraction as free months to the
+later price [reproduces the preceding price](exit-prices-2026-12-12/arithmetic.csv)
+within $1. Twelve used the same two-on-fourteen pattern. This
+suggests an alternative explanation for some raises. No extrapolation
+to ads without quoted numbers is warranted.
+
+### Why separate the outcomes
+
+[Rescoring the same predictions](exit-prices-2026-12-12/seconds.py)
+on the [three dates](exit-prices-2026-12-12/scores.csv) showed a
+large effect even though total differences were small on December 5.
+Among 109 final-minute revisions with changed gross and no observed
+revised price on an active page during follow-up, 106 net asks rose.
+The later targets scored 52.92 nats higher. Across the remaining
+1,274 outcomes the later targets lost 53.61 nats. The corresponding
+pairs of changes for November 23 and 30 were +45.45 and −90.98, then
++60.96 and −31.09. Selection on price movement means these are
+sensitivity checks. The better score cannot establish that a given
+amount was available. Keep the two observations distinct.
+
+### Check on existing model comparisons, specified before scoring
+
+Apply the same monitor to the **December 5** original pipeline,
+pinning the event tables from that day. Check how much of the
+fractional-bedroom results in both comparisons comes from closed
+test listings with a last-minute revision. Keep every training
+history, model and prediction unchanged. Report affected and
+remaining groups separately, including the primary sample, without
+altering any prior decision or its criteria. No additional fits.

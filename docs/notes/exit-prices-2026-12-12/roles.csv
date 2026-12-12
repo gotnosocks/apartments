@@ -1,0 +1,12 @@
+cohort,revision,previous_claude,previous_google,final_claude,final_google,shorthand,ads
+earlier,cut,absent,absent,absent,absent,False,5
+earlier,cut,gross,ask,absent,absent,False,2
+earlier,raise,absent,absent,absent,absent,False,2
+earlier,raise,ask,ask,absent,absent,False,1
+earlier,raise,gross,ask,absent,absent,False,1
+minute,cut,ask,ask,absent,absent,False,1
+minute,raise,absent,absent,absent,absent,False,23
+minute,raise,ask,ask,absent,absent,False,7
+minute,raise,ask,ask,ask,ask,False,1
+minute,raise,unclear,ask,absent,absent,False,1
+minute,raise,unclear,unclear,unclear,unclear,True,14

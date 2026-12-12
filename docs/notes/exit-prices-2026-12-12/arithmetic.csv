@@ -1,0 +1,4 @@
+free,term,previous_first,previous_equals_discounted_final,final_equals_discounted_previous,ads
+1,12,False,True,False,1
+1,13,False,True,False,1
+2,14,False,True,False,12
