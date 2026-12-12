@@ -6,7 +6,7 @@ from pathlib import Path
 import duckdb
 
 OUT = Path("output/utilities")
-DB = dict(threads=2, memory_limit="850MB", preserve_insertion_order=False)
+DB = dict(threads=1, memory_limit="1800MB", preserve_insertion_order=False)
 TAGS = dict(archive="909cb2223723d2e6", fit="46c28a792e87f72e")
 DATA = Path("/data1/apartments/pipeline/datasets")
 POSSIBLE = (
@@ -20,7 +20,7 @@ def build(c, tag):
         year(r.price_at) as yr,r.bedrooms
         from 'output/identity/{tag}.parquet' t join '{DATA}/rows-{TAGS[tag]}.parquet' r using(listing_id)
         where regexp_matches(t.txt,'{POSSIBLE}') and regexp_matches(t.txt,'{BILL}'))
-        to '{OUT}/{tag}.parquet' (format parquet,compression zstd)""")
+        to '{OUT}/{tag}.parquet' (format parquet,compression zstd,row_group_size 12288)""")
     print(
         tag,
         c.sql(f"""select count(*),count(distinct listing_id),count(distinct building)
