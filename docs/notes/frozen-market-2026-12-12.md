@@ -51,3 +51,23 @@ nonpositive prices. The outcome is the later market's net-effective
 latest ask. Keep all earlier open rows in a separate evaluation
 file and make the outcome missing on every rejection. These are
 eligibility rules for evaluating later evidence, not training rules.
+
+### Frozen prediction check
+
+Three archived one-fit samples from before December 11 with saved
+scores and passing diagnostics cover November 23 (five boroughs),
+November 30 and December 5 (three boroughs). Exclude the November 30
+five-borough run because it failed convergence. For November 23
+use the actual fit's original collection b157a29 instead of the
+6187fa6 rebuild used in the calendar check. Identify the cohort from
+the full parent and prove its open fields agree with the fitted
+subset. Require the held mask, listing order, dates, log asks, stored
+posterior targets and re-evaluated log densities to agree.
+
+On eligible ads compare the same predictions at the old and later
+net asks. Count cuts and raises, median absolute log error, central
+80% coverage and log score change. Expect moves down to outnumber
+moves up and the later targets to differ most over the longest
+horizon. The same ads can recur across dates, coverage changed and
+closure selects a particular group. Do not pool results, tune the
+model or infer the effect of switching models from this comparison.
