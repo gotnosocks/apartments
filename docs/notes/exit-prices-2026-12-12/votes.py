@@ -1,6 +1,7 @@
 """Validate quote evidence, unmask only roles, and check shorthand independently."""
 
 from collections import Counter
+from datetime import datetime
 import csv
 import json
 import re
@@ -94,7 +95,12 @@ def main():
                 for k in ("active", "last")
             ]
             prices = json.loads(d["last_raw"])["pricing"]["priceChanges"]
-            assert final == max(prices, key=lambda p: p["changedAt"])["price"]
+            assert (
+                final
+                == max(prices, key=lambda p: datetime.fromisoformat(p["changedAt"]))[
+                    "price"
+                ]
+            )
             results[
                 (
                     free,

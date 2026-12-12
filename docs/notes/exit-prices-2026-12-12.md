@@ -120,3 +120,35 @@ test listings with a last-minute revision. Keep every training
 history, model and prediction unchanged. Report affected and
 remaining groups separately, including the primary sample, without
 altering any prior decision or its criteria. No additional fits.
+
+### Reusable review queue and existing scores
+
+Run [exit_revisions.py](../../ops/pipeline/exit_revisions.py) with
+`STATE.duckdb rows-HASH.parquet --queue NEW.csv` in the pipeline
+environment. It checks the rows and ads exports and resolves the event
+tables from their catalog. The private CSV has IDs, status, timing,
+direction and seconds to exit. It omits rents and text. It drops
+ambiguous prior prices, invalid amounts and exits later than the
+capture, and counts across midnight. This gives 78,513 review cases
+on [December 11](exit-prices-2026-12-12/monitor.json), including
+two across midnight, versus 78,524 with the same-day study definition.
+The command changes neither the source nor any training input.
+
+The independent [December 5 queue](exit-prices-2026-12-12/fit.json)
+identified 78,375 cases. [Checking the stored paired predictions](exit-prices-2026-12-12/sensitivity.py)
+found one among the 185 primary fractional-bedroom ads in the
+original test and three among 178 in the replication.
+[The remaining ads](exit-prices-2026-12-12/sensitivity.csv)
+contributed +21.42 ± 5.57 and +8.66 ± 4.46 nats respectively.
+The first primary group includes open listings under the original
+protocol. Both edited-closed groups remain positive when these
+revisions are set aside. The first result still clears the original
+threshold and the second still misses. This check only isolates the
+test outcomes. It leaves training exposure unchanged.
+
+Use the same [data root](frozen-market-2026-12-12.md) for
+`frozen.py` and `seconds.py`. The [raw capture check](exit-prices-2026-12-12/proof.py)
+uses the [last-active pairs](last-active-2026-12-12.md), and
+[votes.py](exit-prices-2026-12-12/votes.py) uses the two masked
+reader files in the local study directory. No body copy or reader
+quotes are in these results.

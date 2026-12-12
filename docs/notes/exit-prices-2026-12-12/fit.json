@@ -1,0 +1,256 @@
+{
+  "built": "2026-12-06T12:15:53+00:00",
+  "code": {
+    "clean": true,
+    "commit": "be5b89e2393f8d1042007a79e13335c75e3a4e85"
+  },
+  "label_rule": "unit-labels-v17",
+  "stale_days": 7,
+  "rows": {
+    "path": "rows-46c28a792e87f72e.parquet",
+    "rows": 2864854,
+    "sha256": "46c28a792e87f72e0151e12442e9865b044f4feec31b97a43e27a8197c668d82"
+  },
+  "ads_file": {
+    "path": "ads-096b2a43d57b2fac.parquet",
+    "rows": 3220834,
+    "sha256": "096b2a43d57b2facd81f9ec601f9e7f632617d487959086f8f0db73a608badb7"
+  },
+  "groups": [
+    {
+      "timing": "at_exit",
+      "revision": "cut",
+      "ads": 1015,
+      "queued": 1010
+    },
+    {
+      "timing": "at_exit",
+      "revision": "first",
+      "ads": 4,
+      "queued": 0
+    },
+    {
+      "timing": "at_exit",
+      "revision": "raise",
+      "ads": 5957,
+      "queued": 5951
+    },
+    {
+      "timing": "at_exit",
+      "revision": "same",
+      "ads": 10,
+      "queued": 0
+    },
+    {
+      "timing": "earlier_same_day",
+      "revision": "cut",
+      "ads": 34750,
+      "queued": 8744
+    },
+    {
+      "timing": "earlier_same_day",
+      "revision": "first",
+      "ads": 47058,
+      "queued": 0
+    },
+    {
+      "timing": "earlier_same_day",
+      "revision": "raise",
+      "ads": 87345,
+      "queued": 62668
+    },
+    {
+      "timing": "earlier_same_day",
+      "revision": "same",
+      "ads": 63,
+      "queued": 0
+    },
+    {
+      "timing": "later_day",
+      "revision": "cut",
+      "ads": 3586,
+      "queued": 0
+    },
+    {
+      "timing": "later_day",
+      "revision": "first",
+      "ads": 7,
+      "queued": 0
+    },
+    {
+      "timing": "later_day",
+      "revision": "raise",
+      "ads": 2866,
+      "queued": 0
+    },
+    {
+      "timing": "later_day",
+      "revision": "same",
+      "ads": 86,
+      "queued": 0
+    },
+    {
+      "timing": "later_same_day",
+      "revision": "cut",
+      "ads": 890,
+      "queued": 0
+    },
+    {
+      "timing": "later_same_day",
+      "revision": "first",
+      "ads": 9,
+      "queued": 0
+    },
+    {
+      "timing": "later_same_day",
+      "revision": "raise",
+      "ads": 851,
+      "queued": 0
+    },
+    {
+      "timing": "later_same_day",
+      "revision": "same",
+      "ads": 28,
+      "queued": 0
+    },
+    {
+      "timing": "missing_price",
+      "revision": "first",
+      "ads": 47,
+      "queued": 0
+    },
+    {
+      "timing": "other_gross",
+      "revision": "cut",
+      "ads": 136,
+      "queued": 0
+    },
+    {
+      "timing": "other_gross",
+      "revision": "first",
+      "ads": 944,
+      "queued": 0
+    },
+    {
+      "timing": "other_gross",
+      "revision": "raise",
+      "ads": 159,
+      "queued": 0
+    },
+    {
+      "timing": "other_gross",
+      "revision": "same",
+      "ads": 11,
+      "queued": 0
+    },
+    {
+      "timing": "other_span",
+      "revision": "cut",
+      "ads": 116935,
+      "queued": 0
+    },
+    {
+      "timing": "other_span",
+      "revision": "first",
+      "ads": 97491,
+      "queued": 0
+    },
+    {
+      "timing": "other_span",
+      "revision": "raise",
+      "ads": 46557,
+      "queued": 0
+    },
+    {
+      "timing": "other_span",
+      "revision": "same",
+      "ads": 304,
+      "queued": 0
+    },
+    {
+      "timing": "other_status",
+      "revision": "cut",
+      "ads": 3221,
+      "queued": 0
+    },
+    {
+      "timing": "other_status",
+      "revision": "first",
+      "ads": 9116,
+      "queued": 0
+    },
+    {
+      "timing": "other_status",
+      "revision": "raise",
+      "ads": 996,
+      "queued": 0
+    },
+    {
+      "timing": "other_status",
+      "revision": "same",
+      "ads": 5,
+      "queued": 0
+    },
+    {
+      "timing": "price_tie",
+      "revision": "cut",
+      "ads": 2368,
+      "queued": 0
+    },
+    {
+      "timing": "price_tie",
+      "revision": "raise",
+      "ads": 545,
+      "queued": 0
+    },
+    {
+      "timing": "prior_day",
+      "revision": "cut",
+      "ads": 512733,
+      "queued": 1
+    },
+    {
+      "timing": "prior_day",
+      "revision": "first",
+      "ads": 1753609,
+      "queued": 0
+    },
+    {
+      "timing": "prior_day",
+      "revision": "raise",
+      "ads": 129970,
+      "queued": 1
+    },
+    {
+      "timing": "prior_day",
+      "revision": "same",
+      "ads": 835,
+      "queued": 0
+    },
+    {
+      "timing": "status_tie",
+      "revision": "cut",
+      "ads": 614,
+      "queued": 0
+    },
+    {
+      "timing": "status_tie",
+      "revision": "first",
+      "ads": 3334,
+      "queued": 0
+    },
+    {
+      "timing": "status_tie",
+      "revision": "raise",
+      "ads": 359,
+      "queued": 0
+    },
+    {
+      "timing": "status_tie",
+      "revision": "same",
+      "ads": 40,
+      "queued": 0
+    }
+  ],
+  "queued": 78375
+}

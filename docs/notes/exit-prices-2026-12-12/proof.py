@@ -3,6 +3,7 @@
 import csv
 from datetime import datetime
 from decimal import Decimal
+from pathlib import Path
 import json
 import random
 import re
@@ -11,7 +12,7 @@ import tempfile
 import duckdb
 import pyarrow.parquet as pq
 
-from timing import extract, PIPE, source, Path
+from timing import extract, PIPE, source
 
 OUT = Path("output/exit-prices")
 CONTACT = re.compile(
