@@ -211,3 +211,27 @@ net log score with an error and 80% coverage check. Report opening results,
 uncertainty by building and the calibration of the no-change probability. More
 experiments require a separate note before fitting. The blind December sample
 remains sealed through development.
+
+## The within-ad test and timing checks before extending it
+
+Linking the last fetch gave a price and status history on every panel ad. The primary
+overlap comprised 2,299 ads in 30 neighborhoods, including 177 exposed and 560 control
+ads in 2025. The one-week excess was 1.217 log points (0.488 to 1.946), as predicted.
+The difference in the frequency of upward revisions was 12.75 percentage points.
+The day-one price difference was 1.08 log points, compared with a range of −0.45 to
+0.27 for the sixteen seven-day date placebos. The broad proxy had a 0.41 point change.
+New entries fell by a relative 0.054 per exposed building on four-week windows,
+but with substantial uncertainty. The study provides little evidence for displacement.
+
+Three warnings qualify the contrast. Removing the cap gives 0.88 points with an
+interval spanning zero. Matching on age in addition gives 0.94 with an interval
+spanning zero. The previous week among ads old enough to measure it shows an excess
+of 1.65 points. Those are survivors of that week, so measure the previous week again
+on a risk set actually drawn before it. Check daily windows from four weeks before
+through two weeks after June 11. I expect a positive difference starting in the
+final week before June 11 with the largest daily gap on the 11th itself. Also take
+the entire ad set at the start of June 4, carry exits through to June 17, and
+report both the seven days before and seven days after on that same risk set,
+including the sum. Examine the timing of exits, whether single records or implausible
+prices drive that result, and whether patterns hold at addresses without frequent
+automatic repricing. Treat these as exploratory analyses after the first result.
