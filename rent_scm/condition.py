@@ -6,21 +6,11 @@ import numpy as np
 import pandas as pd
 
 from .contract import Contract
-from .nominal import Coupling, categorical
+from .nominal import Coupling, Prices, categorical
 from .rank import Rank
 from .sorting import boundaries
 from .sticker import STYLES, round_price
 from .terms import COUNT, effective
-
-
-@dataclass
-class Prices:
-    opening: np.ndarray
-    gross: np.ndarray
-    net: np.ndarray
-    term: np.ndarray
-    copied: np.ndarray
-    formula: np.ndarray
 
 
 @dataclass

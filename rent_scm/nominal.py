@@ -206,7 +206,17 @@ def market_prices(
     return first, final
 
 
-def simulate(
+@dataclass
+class Prices:
+    opening: np.ndarray
+    gross: np.ndarray
+    net: np.ndarray
+    term: np.ndarray
+    copied: np.ndarray
+    formula: np.ndarray
+
+
+def natural(
     f: pd.DataFrame,
     cal: dict,
     c: Contract,
@@ -239,4 +249,11 @@ def simulate(
     first = np.where(special, atom, first)
     gross = np.where(special, atom, gross)
     k = np.where(choice >= boundary + int(c.waive_copy), 0, k)
-    return first, gross, effective(gross, k), k
+    return Prices(
+        first, gross, effective(gross, k), k, choice == boundary, choice > boundary
+    )
+
+
+def simulate(f, cal, c, params, draws, rng):
+    p = natural(f, cal, c, params, draws, rng)
+    return p.opening, p.gross, p.net, p.term

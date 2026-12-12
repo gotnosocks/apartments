@@ -175,11 +175,13 @@ class Contract:
     def full_atom(self):
         return self.law.atom.sum(axis=1) - self.eligible_copy * (1 - self.prob[:, 0])
 
-    def net_atoms(self):
+    def net_atoms(self, whole_dollars=True):
         if not self.waive_copy:
             return self.law.points, self.law.atom
         paid = effective(self.law.points[:, 0, None], np.arange(COUNT))
-        points = np.column_stack([self.law.points[:, 1:], np.floor(paid + 0.5)])
+        points = np.column_stack(
+            [self.law.points[:, 1:], np.floor(paid + 0.5) if whole_dollars else paid]
+        )
         mass = np.column_stack(
             [self.law.atom[:, 1:], self.prob * self.eligible_copy[:, None]]
         )

@@ -1908,3 +1908,44 @@ same deterministic fit restricting this comparison only to the original
 log CRPS was 0.01420 vs 0.01377 on the sequential model and MAE $79.06
 vs $78.75. Keep the sequential variant for that factual forecast. Use
 the nominal model to reason about the pricing mechanism and packages.
+
+### Later gross calibration result
+
+On July–November the nominal log score improved by 0.0145 vs the
+previous version. Net score improved from −4.4974 to −4.4864, MdAPE
+to 3.907%, and MAE to $274.92. Inclusive coverage was 81.56% at
+$640 median width. Observed vs simulated gross persistence was
+71.60% vs 70.40% and net persistence 61.80% vs 61.50%.
+Movement averaged 0.01658 vs 0.01782 gross and 0.02865 vs 0.02823
+net. The frequency of upward adjustments was too high (gross 13.21%
+vs 9.83%). After an opening the nominal law had log CRPS 0.01771
+vs the dynamic 0.01766, MAE $116.55 vs $113.58. Treat the nominal
+law as the main joint pricing model and the weekly model as the
+after-opening reference. The subgroups and observations include
+unfinished ads and come from one retrospective vintage.
+
+## What happens when a discount actually changes?
+
+The snapshot has 49,053 rental listing IDs with more than one archived
+response. Use successive captures of the same eligible ad that were
+ACTIVE at both endpoints, with a positive gap of at most eight days.
+Avoid double-counting responses seen unchanged many times. Exclude
+chronologically ambiguous overlaps and preserve all intermediate answers
+when finding the previous interval. Define d as minus log paid share
+from reported months and term. At the first introduction of a discount,
+compare the log change in gross ask x with the change in d. Effective
+growth ignoring cent rounding is x minus the change in d. Also report
+the first removal, and any first strengthening and weakening. Inspect
+whether the terms and the displayed effective price agree within $1
+and compare results with and without that screen.
+
+Expect a mixture of unchanged gross (over 35% of additions) and
+remarketing at nearly the same effective price (over 10% within $1.10).
+The ratio of average gross change to average change in d should lie
+between 0.1 and 0.8 for additions. Compare to ads captured over the
+same two dates and borough without a change in initial discount
+status or amount, controlling for common price trends. Cluster by
+building. Inspect earlier changes as a placebo. These directly observed
+changes condition on remaining advertised. Pricing and discount timing
+are joint decisions. Do not use the ratio as an identified response to
+forcing a waiver. Keep every outcome here out of the pricing fit.
