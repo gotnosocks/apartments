@@ -1,0 +1,110 @@
+{
+  "source": [
+    {
+      "region": "bronx",
+      "n": 67466
+    },
+    {
+      "region": "brooklyn",
+      "n": 1048965
+    },
+    {
+      "region": "manhattan",
+      "n": 1281349
+    },
+    {
+      "region": "nj",
+      "n": 73744
+    },
+    {
+      "region": "queens",
+      "n": 391896
+    },
+    {
+      "region": "staten",
+      "n": 4353
+    }
+  ],
+  "panel": [
+    {
+      "boro": "brooklyn",
+      "n": 1048965,
+      "apartments": 626318,
+      "buildings": 75949,
+      "areas": 64,
+      "first_date": "2012-11-27",
+      "last_date": "2026-12-12",
+      "with_size": 243312,
+      "geocoded": 1048965,
+      "with_record": 1048965,
+      "missing_laundry": 399149
+    },
+    {
+      "boro": "manhattan",
+      "n": 1281349,
+      "apartments": 572328,
+      "buildings": 28114,
+      "areas": 53,
+      "first_date": "2010-07-28",
+      "last_date": "2026-12-12",
+      "with_size": 367150,
+      "geocoded": 1281349,
+      "with_record": 1281349,
+      "missing_laundry": 419754
+    },
+    {
+      "boro": "queens",
+      "n": 391896,
+      "apartments": 249756,
+      "buildings": 39087,
+      "areas": 74,
+      "first_date": "2013-12-03",
+      "last_date": "2026-12-12",
+      "with_size": 149546,
+      "geocoded": 391896,
+      "with_record": 391896,
+      "missing_laundry": 174938
+    }
+  ],
+  "tags": [
+    {
+      "regions": [
+        "manhattan-59th-110th",
+        "queens-west"
+      ],
+      "neighbourhood": "Upper West Side",
+      "n": 1
+    },
+    {
+      "regions": [
+        "manhattan-below-59th",
+        "manhattan-page-crawl-areas"
+      ],
+      "neighbourhood": "Noho",
+      "n": 36
+    }
+  ],
+  "built": "2026-12-12T10:54:30+00:00",
+  "code": {
+    "clean": true,
+    "commit": "d43f2a3b7b9e434a6cc408b2ed6066627dc555ce"
+  },
+  "rows": {
+    "path": "rows-e6deb79ae55ebdd2.parquet",
+    "rows": 2867773,
+    "sha256": "e6deb79ae55ebdd2eab811a3d378678d1d2dc959401fd9d20938ed1518f320ba"
+  },
+  "records": {
+    "path": "records-1b8bab22e813c4a6.parquet",
+    "read": 14653,
+    "reused": false,
+    "rows": 3487510,
+    "sha256": "1b8bab22e813c4a6b16e6ffeb05db61d7d06556adcfe6d812594fb58fddbb695"
+  },
+  "ads_file": {
+    "path": "ads-06d8226c85ba9323.parquet",
+    "rows": 3224034,
+    "sha256": "06d8226c85ba9323d7d2cb7df29901f12bcb5e127c5b61e794a1bc22c1874a39"
+  },
+  "buildings_version": "3349df718c007ee6e82dca2c89682f669b57411c5e652835cb5192fa02391677"
+}

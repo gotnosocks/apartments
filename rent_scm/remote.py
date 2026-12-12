@@ -1,6 +1,7 @@
 """Run a single bounded fit on Modal. Transfer a narrow panel, no ads or raw JSON."""
 
 import argparse
+import fcntl
 import io
 import json
 import time
@@ -55,13 +56,15 @@ def compute(panel: bytes, variant: str, models: bytes | None) -> tuple[bytes, fl
         return pack(out), time.monotonic() - start
 
 
-def pack(folder: Path) -> bytes:
+def pack(folder: Path, weights: bool = False) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(
         buf, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=3
     ) as z:
         for p in sorted(folder.iterdir()):
-            if p.is_file():
+            if p.is_file() and (
+                not weights or p.suffix == ".txt" or p.name == "fit.json"
+            ):
                 z.write(p, p.name)
     return buf.getvalue()
 
@@ -93,28 +96,27 @@ def launch(work: Path, variant: str, score: bool) -> None:
     output = work / variant
     if not score and output.exists():
         raise FileExistsError(output)
-    models = pack(output) if score else None
-    panel = subset(work, not score)
+    models = pack(output, weights=True) if score else None
     ledger = work / "modal.jsonl"
-    # Reserve a full timeout plus headroom for startup, image builds and transfers.
+    # Reserve more than a full timeout at list rates plus headroom for startup,
+    # image builds and transfers. Failed and interrupted runs retain their reservation.
     reserve = 3.0
-    used = (
-        sum(json.loads(s).get("reserve", 0.0) for s in ledger.read_text().splitlines())
-        if ledger.exists()
-        else 0.0
-    )
-    if used + reserve > 95:
-        raise RuntimeError("Modal budget exhausted")
-    started = time.time()
-    with ledger.open("a") as fp:
+    with ledger.open("a+") as fp:
+        fcntl.flock(fp, fcntl.LOCK_EX)
+        fp.seek(0)
+        if sum(json.loads(line).get("reserve", 0.0) for line in fp) + reserve > 95:
+            raise RuntimeError("Modal budget exhausted")
+        panel = subset(work, not score).read_bytes()
+        started = time.time()
         print(
             json.dumps(
                 dict(variant=variant, score=score, start=started, reserve=reserve)
             ),
             file=fp,
+            flush=True,
         )
     with modal.enable_output(), app.run():
-        blob, seconds = compute.remote(panel.read_bytes(), variant, models)
+        blob, seconds = compute.remote(panel, variant, models)
     unpack(blob, output)
     cost = seconds * (CORES * 0.0000131 + MEM / 1024 * 0.00000222)
     with ledger.open("a") as fp:

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import minimize_scalar
+from scipy.optimize import brentq, minimize_scalar
 from scipy.special import expit, logit, ndtr, ndtri
 
 from .distribution import P, group, quantile
@@ -52,9 +52,38 @@ def common(f: pd.DataFrame, cal: dict, intercept: float) -> tuple:
     return edges, first, net, shared, stay, desired
 
 
-def conditional_rank(y: np.ndarray, edges: np.ndarray, mass: np.ndarray) -> np.ndarray:
-    cdf = np.c_[np.zeros(len(edges)), mass.cumsum(axis=1) / mass.sum(axis=1)[:, None]]
-    return np.array([np.interp(z, e, c) for z, e, c in zip(y, edges, cdf, strict=True)])
+def movement(f: pd.DataFrame, cal: dict, offset: float) -> tuple[float, float]:
+    """Simulated method of moments on calibration ads, using fixed random numbers.
+
+    Solve for the copula correlation that reproduces mean absolute log revisions.
+    Only changes contribute to this moment. Integrate out the no-change decision.
+    """
+    observed = float(np.abs(np.log(f.net / f.rent)).mean())
+    edges, a, b, h, stay, _ = common(f, cal, offset)
+    change = 1 - stay
+
+    def cdf(mass):
+        return np.c_[np.zeros(len(edges)), (mass - h).cumsum(axis=1) / change[:, None]]
+
+    def draw(u, probs):
+        return np.array(
+            [np.interp(r, c, e) for r, c, e in zip(u, probs, edges, strict=True)]
+        )
+
+    rng = np.random.default_rng(886)
+    z, r = rng.normal(size=(2, len(f), 32))
+    first = draw(ndtr(z), cdf(a))
+    residual = cdf(b)
+
+    def gap(rho):
+        net = draw(ndtr(rho * z + np.sqrt(1 - rho * rho) * r), residual)
+        return np.average(np.abs(first - net) * change[:, None]) - observed
+
+    if gap(0.0) <= 0:
+        return 0.0, observed
+    if gap(0.999) >= 0:
+        return 0.999, observed
+    return float(brentq(gap, 0.0, 0.999, xtol=0.0001)), observed
 
 
 def fit_joint(d: pd.DataFrame, cal: dict) -> dict:
@@ -72,16 +101,14 @@ def fit_joint(d: pd.DataFrame, cal: dict) -> dict:
         return (np.logaddexp(0, raw + delta) - stable * (raw + delta)).sum()
 
     offset = float(minimize_scalar(loss, bounds=(-3.0, 3.0), method="bounded").x)
-    changed = f[~stable]
-    edges, a, b, h, _, _ = common(changed, cal, offset)
-    z0 = ndtri(conditional_rank(np.log(changed.rent), edges, a - h).clip(0.001, 0.999))
-    zn = ndtri(conditional_rank(np.log(changed.net), edges, b - h).clip(0.001, 0.999))
+    rho, amount = movement(f, cal, offset)
     return dict(
         offset=offset,
-        rho=float(np.corrcoef(z0, zn)[0, 1]),
+        rho=rho,
+        mean_abs_log_change=amount,
         n=len(f),
         rate=float(stable.mean()),
-        changed=len(changed),
+        changed=int((~stable).sum()),
     )
 
 

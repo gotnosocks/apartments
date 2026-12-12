@@ -105,3 +105,17 @@ log-point estimate. Use aggregate building resampling for pricing metrics.
 The late prices of July–November ads are evaluated as observed by December
 12, including ads still listed. The separate maturity cut is July–September.
 Check high and low misses by traits coded without consulting the price.
+
+## Freeze for the chronological test
+
+Select the state model at 1,800 trees for both outcomes. On 23,813 settled
+validation ads its net error was 3.77% and its mean log density 1.279.
+At 750 rounds, the gain over the detailed model was 0.016 nats (met).
+On 525 ads with no building history in ten years, median error went up to
+7.97% (missed). Keep this result as a separate slice. The change classifier
+beat the constant Brier score, 0.157 to 0.204. Residual rank correlation
+overpredicted mean absolute log revisions in simulation (0.030 vs 0.020).
+Fit the dependence parameter by matching the April movement moment instead.
+This yields 0.023 on the same validation sample. The movement simulation
+remains approximate. Freeze the hashes in rent_scm/results/validation.json.
+Score all models once in the July–November replay, including still-open ads.
