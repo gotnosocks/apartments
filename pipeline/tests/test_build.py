@@ -39,9 +39,12 @@ def build(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("shared", ["state", "out"])
-def test_sensitivity_build_requires_isolated_paths(tmp_path, monkeypatch, shared):
+@pytest.mark.parametrize(
+    "flag", ["PIPELINE_OUTDOOR_FURNITURE", "PIPELINE_WITHHOLD_STALE_CONCESSIONS"]
+)
+def test_sensitivity_build_requires_isolated_paths(tmp_path, monkeypatch, shared, flag):
     module = load("build", BUILD)
-    monkeypatch.setenv("PIPELINE_WITHHOLD_STALE_CONCESSIONS", "1")
+    monkeypatch.setenv(flag, "1")
     monkeypatch.setattr(module, "DEFAULT_STATE", tmp_path / "state")
     monkeypatch.setattr(module, "DEFAULT_OUT", tmp_path / "out")
     state = module.DEFAULT_STATE if shared == "state" else tmp_path / "scratch"
@@ -157,7 +160,7 @@ def back_on_market(record, listing_id, day, price):
     return json.dumps(record, sort_keys=True)
 
 
-def test_outdoor_furniture_across_topups(tmp_path, build):
+def test_outdoor_furniture_across_topups(tmp_path, build, monkeypatch):
     """Stripped copy cannot erase furniture evidence or turn a roof into a furnished home."""
     export = copy_export(tmp_path)
     state, out = tmp_path / "state", tmp_path / "out"
@@ -189,7 +192,14 @@ def test_outdoor_furniture_across_topups(tmp_path, build):
         capture(5900043, roof),
     ]
     append_answers(export, helpers.answers("listing_id", initial, 7001, "2026-10-20"))
+    monkeypatch.delenv("PIPELINE_OUTDOOR_FURNITURE", raising=False)
+    ordinary = build(export, state, out)
+    assert not ordinary["outdoor_furniture"]
+    assert excluded(ordinary) == {"5900041", "5900042", "5900043"}
+    # Same state and source. A rule change must invalidate the cached projection.
+    monkeypatch.setenv("PIPELINE_OUTDOOR_FURNITURE", "1")
     first = build(export, state, out)
+    assert first["outdoor_furniture"] and not first["top_up"]
     assert excluded(first) == {"5900042"}
 
     later = [

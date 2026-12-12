@@ -193,6 +193,11 @@ that an ad's furniture mention describes an amenity.
 
 ### Incremental safety
 
+For the pipeline trial, run `ops/pipeline/build.py` with
+`PIPELINE_OUTDOOR_FURNITURE=1` and separate `--state` and `--out` paths.
+The scheduled pipeline retains its original rule. Switching the trial on
+in scratch state invalidates the prior attribute readings.
+
 A [pipeline regression](../../pipeline/tests/test_build.py) now takes
 three active offers through a full build, another capture and a top-up.
 Removing the text on the second capture keeps the roof-only offer

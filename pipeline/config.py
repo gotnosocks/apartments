@@ -28,6 +28,9 @@ from the previous build. `ops/pipeline/build.py` sets it when the previous build
 its price changes count as stale, 7 unless set, as in latest-ask-v9. -1 drops every change from
 the off-market day on, as latest-ask-v10 does. The build records the value in its catalog line.
 
+`PIPELINE_OUTDOOR_FURNITURE=1` enables the amenity-only furniture correction in
+an isolated build. It can change unit histories and unit-month selection.
+
 `PIPELINE_WITHHOLD_STALE_CONCESSIONS=1` is for an isolated sensitivity build.
 It leaves a historical ask gross when only a discarded late price supports
 the latest record's net rent. Do not use this build for publication.
@@ -269,6 +272,7 @@ config = Config(
         # The Parquet files of each city table. A path holds the SHA-256 of the code and of
         # the manifest line, so a new file or new code gives the city views new fingerprints.
         **{f"city_{table}": paths for table, paths in city_tables.items()},
+        "outdoor_furniture": os.environ.get("PIPELINE_OUTDOOR_FURNITURE") == "1",
         "attributes_code": {
             name: file_sha256(path)
             for name, path in zip(ATTRIBUTES_MODULES, ATTRIBUTES_CODE)

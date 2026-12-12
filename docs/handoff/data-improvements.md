@@ -14,6 +14,12 @@ fit used that exact membership. Do not reuse the roles on a later
 capture. Future evaluation should keep active offers separate from
 terminal asks and record changes to previously accepted outcomes.
 
+Scheduled builds preserve the original furnishing rule. The isolated
+trial needs `PIPELINE_OUTDOOR_FURNITURE=1` and separate state and output
+directories. The [local concession test](../notes/concession-local-2026-12-12/README.md)
+found lower error using earlier verified net offers on affected comparables.
+The full model still uses the original targets.
+
 The private file index is in `output/quality-candidate/README.md`.
 Nothing was published or added to the shared ledger. The sprint
 spent $35.39 of $40 with no outstanding reservation. The $4.61

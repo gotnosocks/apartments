@@ -158,6 +158,7 @@ def pick_build(catalog: Path, rows: Path | None, ads: Path | None) -> dict:
             for e in lines
             if e.get("code", {}).get("clean") is True
             and not e.get("withhold_stale_concessions", False)
+            and not e.get("outdoor_furniture", False)
         ]
         if not lines:
             raise SystemExit(f"{path} lists no build from a clean checkout")
@@ -186,6 +187,7 @@ def pick_build(catalog: Path, rows: Path | None, ads: Path | None) -> dict:
         "code": line.get("code"),
         "ledger": line.get("ledger", {}).get("files"),
         "stale_days": line.get("stale_days"),
+        "outdoor_furniture": line.get("outdoor_furniture", False),
         "withhold_stale_concessions": line.get("withhold_stale_concessions", False),
         "label_rule": line.get("label_rule"),
     }

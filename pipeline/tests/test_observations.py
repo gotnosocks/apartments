@@ -128,9 +128,10 @@ def test_observations_load_as_the_chains(tmp_path, build, converter):
         "rows": {**line["rows"], "path": rows.name, "sha256": converter.sha256(rows)},
     }
     dirty = {**line, "code": {**line["code"], "clean": False}, "rows": {"sha256": "0"}}
+    furniture = {**clean, "rows": {"sha256": "0"}, "outdoor_furniture": True}
     sensitivity = {**clean, "rows": line["rows"], "withhold_stale_concessions": True}
     (catalog / "catalog.ndjson").write_text(
-        "".join(json.dumps(e) + "\n" for e in [clean, sensitivity, dirty])
+        "".join(json.dumps(e) + "\n" for e in [clean, sensitivity, furniture, dirty])
         + json.dumps(dirty)[:20]
     )
     assert converter.pick_build(catalog, original, None)["catalog"][

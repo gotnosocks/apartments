@@ -1428,7 +1428,7 @@ def test_outdoor_furniture_preserves_structured_flags(details, pricing, expected
         pricing=pricing,
         description="Building amenities include a fully furnished rooftop.",
     )
-    _, fields = project(record)
+    _, fields = project(record, ignore_outdoor=True)
     assert fields["furnished"] == expected
 
 

@@ -41,11 +41,12 @@ additions on the [history review list](protected-archive-2026-12-12.md)
 in a sensitivity check. Keep identical test ads and price targets.
 Recompute the training cutoff for each held-out history.
 
-**Build caveat.** The branch changes the shared furnishing parser.
-An ordinary rebuild uses the new parser. It does not automatically
+**Build caveat.** Scheduled pipeline builds retain the original furnishing rule.
+To reproduce the amenity correction with `ops/pipeline/build.py`, set
+`PIPELINE_OUTDOOR_FURNITURE=1` and supply isolated `--state` and `--out`
+directories. The option changes the projection cache key. It does not
 apply the 325 private decisions or protect earlier history links.
-Keep the evaluation build isolated and review selection changes
-before adopting this branch for a shared refresh.
+The standalone historical parser recognizes outdoor furniture by default.
 
 The local handoff is in `output/quality-candidate/README.md`.
 The [protected builder](protected-archive-2026-12-12/build.py)
@@ -153,7 +154,12 @@ Of these 113, 109 would enter training in the frozen membership
 experiment. The model input equaled the page gross in 108 cases.
 Across all 109, the median gap above the earlier net was **$406
 per month**. Only five open and no closed test ads shared those
-unit histories. This question needs a separate price experiment.
+unit histories. A [local comparable-rent check](concession-local-2026-12-12/README.md)
+held 58 active asks fixed across 30 buildings. Using the earlier net
+reduced mean absolute error from $468 to $356. Omitting ambiguous
+comparables gave $432. A fixed one-month discount gave $375, so
+the specific benefit of the exact terms remains uncertain. The full
+model still needs a controlled price experiment.
 
 Keeping only a listing's latest answer drops earlier active
 comparisons. A [full sequence check](offer-sequences-2026-12-12.md)

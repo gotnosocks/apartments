@@ -49,7 +49,8 @@ elsewhere and lost 3.0 ± .95 on marked open ads. Keep it experimental.
 reviews found evidence against broad replacement rules.
 
 The shared [furnishing parser](notes/furnishing-2026-12-12.md)
-now distinguishes a furnished roof deck from a furnished apartment.
+can distinguish a furnished roof deck from a furnished apartment.
+The pipeline enables this only for isolated trials with `PIPELINE_OUTDOOR_FURNITURE=1`.
 The isolated archive gained 8,376 rows net. The
 [second product review](notes/alternative-uses-2026-12-12.md) took
 the staged offer exclusions to 328. The optional

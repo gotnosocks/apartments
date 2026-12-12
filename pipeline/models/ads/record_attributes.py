@@ -6,7 +6,7 @@ database, under `attributes/<code version>/`, and a later build parses only reco
 from those files. A top-up then parses just its new records, and a change to the projection code
 starts a new folder. `config.py` passes the SHA-256 of each module of the projection in the
 variable `attributes_code`, so a change to that code also gives the model a new fingerprint. The
-code version is a SHA-256 over that variable.
+code version hashes that variable and the outdoor furniture rule together.
 
 The venv's editable install loads `steps.attributes` and the chain from the checkout where
 `uv sync` ran, which can differ from the checkout of `config.py`. Before it parses anything, the
@@ -139,7 +139,10 @@ def execute(context: ExecutionContext, start, end, execution_time, **kwargs):
                     f"the build loaded {name} from {path}, which differs from the file "
                     "config.py hashed; run `uv sync` in the pipeline folder of the checkout to build"
                 )
-    version = hashlib.sha256(json.dumps(code, sort_keys=True).encode()).hexdigest()
+    ignore_outdoor = context.var("outdoor_furniture")
+    version = hashlib.sha256(
+        json.dumps([code, ignore_outdoor], sort_keys=True).encode()
+    ).hexdigest()
     cursor = context.engine_adapter.connection.cursor()
     folder = cache_folder(cursor, version)
     # DuckDB lets one process at a time write the database, so a `.part` file here comes from a
@@ -178,7 +181,11 @@ def execute(context: ExecutionContext, start, end, execution_time, **kwargs):
                     batch.column("record").to_pylist(),
                 )
             )
-            pending.append(pool.submit(attributes.project_batch, pairs))
+            pending.append(
+                pool.submit(
+                    attributes.project_batch, pairs, ignore_outdoor=ignore_outdoor
+                )
+            )
             # At most two batches per worker wait, to bound memory.
             while len(pending) > 2 * workers:
                 rows.extend(pending.pop(0).result())
