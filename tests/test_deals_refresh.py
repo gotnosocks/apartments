@@ -730,3 +730,36 @@ if args[2] == "texts":
     ]
     assert len(deals) == 1
     assert ("--backtest" in deals[0]["args"]) is wants_backtest
+
+
+@pytest.mark.parametrize("reuse", [False, True])
+def test_mbq_candidate_only_builds_for_explicit_bedtext(tmp_path, reuse):
+    _, data, _, run, calls = _setup_sandbox(tmp_path)
+    key = "deadbeef12345678"
+    assert run(["mbq-candidate"]).returncode != 0
+    assert run(["mbq-candidate", "../invalid"]).returncode != 0
+    assert run(["mbq-candidate", key]).returncode != 0
+    assert calls() == []
+    src = data / "frontier" / "datasets" / f"b0-{key}-alldata-dense-nyc-market-bedtext"
+    src.mkdir()
+    (src / "rows.parquet").write_bytes(b"test")
+    if reuse:
+        Path(f"{src}-textflags").mkdir()
+    result = run(["mbq-candidate", key])
+    assert result.returncode == 0, result.stderr
+    logs = calls()
+    assert [c["cmd"] for c in logs] == (
+        [] if reuse else ["rentfrontier.b0textflags"]
+    ) + ["rentfrontier.b0mbq", "rentfrontier.b0fractional"]
+    mbq = f"{src}-textflags-mbq"
+    assert logs[-2]["args"] == [
+        f"{src}-textflags",
+        mbq,
+        "--bedtext",
+        str(src),
+        "--pipeline-rows",
+        str(data / "pipeline" / "datasets" / f"rows-{key}.parquet"),
+    ]
+    assert logs[-1]["args"] == [mbq, f"{mbq}-fractional"]
+    assert run(["mbq-candidate", key]).returncode != 0
+    assert calls() == logs
