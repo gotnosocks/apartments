@@ -1,0 +1,39 @@
+# What does the ad describe as stabilized?
+
+The November flag review found all 30 sampled positive claims plausible.
+The current flag matches "rent stabiliz" or "rent-stabiliz" in copy over
+20 characters. A December 11 scan found 66,037 hits, 1,591 other
+descriptions with a stabilization stem and 29 potential negative matches.
+Among the hits, 6,551 have "rent stabilized building" as the first
+matching fragment. This audit tests scope. It cannot determine the
+regulatory status of an apartment.
+
+### Predictions before reviews or error comparisons
+
+Use the same ad's latest text only, preserving all other features. Test
+two changes independently. Add a missing claim only if the language
+names the lease, rent, unit or layout with no caveat. Separate a flag
+that modifies only the building, without a second stabilization mention,
+from one about an individual lease. Never apply a claim from one ad
+to another. Keep building-only evidence available for research. Unit
+and building claims may carry similar pricing information.
+
+Use the December 11 archive for a blind read of 120 fresh buildings
+per proposed change and 60 other mentions. One ad per building, distinct
+masked texts, all from the reserved building half. Two readers per ad.
+Require at least 118/120 exact dual confirmations in each proposed
+group independently, including valid literal evidence. A direct denial
+of the proposed unit claim disqualifies the addition rule. Uncertain
+and disputed cases count against precision.
+
+Reconstruct both changes on December 5. On the strict timing fit,
+include the resulting change in the unit mean, verified against the
+fitted history routine. Compare the existing and changed location on
+identical observations with fixed draws. Expect a small gain on added
+claims and a loss on deleting building claims. Require 100 affected
+closed ads and 30 directly affected, gains above two building SE on
+affected and directly affected cases, gains on both halves, lower
+median absolute log error and coverage no more than .5 points farther
+from 80% before considering a refit. Report both arms even if a
+review falls short. These are diagnostic tests, with no changes to
+the active model or statement about legal status.
