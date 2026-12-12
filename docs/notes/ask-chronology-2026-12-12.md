@@ -99,3 +99,17 @@ edited. A [separate replay](ask-chronology-2026-12-12/peers.py)
 of the source price chooser on reduced training pools found no change
 of gross ask or route for 5,029 remaining training and 352 held-out ads
 eligible for the large discrepancy or digit checks.
+
+### Mechanism check before scoring
+
+Describe the affected cases using the most recent earlier posting with
+a late update. Compare to other test histories with an earlier posting
+within 90 days and no late update, matched on borough, year group,
+bedroom count and coarse posting gap. Compare the same property key,
+display label, exact long text, shared photos, simultaneous time on
+the market and equality of the two net asks. Report price equality
+only as an outcome after fixing both inputs and groups. No matching on
+prices, shared media or posterior values. These patterns can distinguish
+some duplicated copy from less similar overlaps. They cannot establish
+that one ad borrowed a price from another. Also tabulate the 1,500 by
+how the matched training ad was dated.
