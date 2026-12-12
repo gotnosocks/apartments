@@ -1035,3 +1035,52 @@ mean in the recorded sample to agree with the simulation within 0.5
 points, and actual reversals to account for less than half the miss. Check
 by month, borough, opening premium and prior history. The opening is
 known here. Do not change the selected pre-opening predictor.
+
+## Exact unchanged probabilities and a separate calibration
+
+The exact unchanged probability in the simulation sample averaged 58.884%,
+versus 58.912% simulated. For all 70,937 ads the prediction was 58.88% and
+the observed rate 62.19%, a shortfall of 3.31 points (2.72 to 3.90).
+Before weekly movements the difference in the share with no change was
+0.04 points. After those movements it was 2.11 points. After remaining
+gross revisions it fell to 1.41. After concessions it rose to 2.78, with
+375 returns to the exact starting amount adding another 0.53. The total
+shortfall was 4.67 points in Brooklyn, 2.10 in Manhattan and 2.99 in
+Queens. It was positive in every opening premium fifth and every month.
+All predictions held. The unadjusted dynamic Brier score was 0.18105,
+better than both the conditional static law (0.18985) and the
+unconditional prediction (0.18295).
+
+Try an alternative probability for the unchanged event **after seeing the
+opening**. Hold the structural and unconditional models fixed. On March
+and April 2026 released observations fit a logistic stacking regression
+of the unchanged indicator on the exact dynamic log odds, the original
+pre-opening model's raw unchanged log odds (no April label calibration),
+the difference between actual opening and the combined log location
+divided by predicted scale, and its absolute value. Clip the standardized
+difference to ±5 and the log odds to ±6, with weak L2 regularization.
+Compare one change at a time with intercept-only recalibration, then
+adding prior log odds, then the signed and absolute surprise. Use only
+observations released before May 27 to estimate the recalibration. On
+May 1–26 ads released before July 1 require both improved Brier and
+improved log score over the original dynamic law for each extension.
+Choose the best passing log score. Expect the two-log-odds model to
+survive and at least a 0.002 improvement in Brier and 0.005 in log
+score over the original on July–October. Shorter release windows can
+produce overoptimistic persistence. Keep forecasts and effects clearly
+separate. Once locked, check November 1–12 openings separately. These
+are new dates for the trajectory model but were used for the earlier
+unconditional price test and may still be active.
+
+## Fixed-day serving state
+
+Build an independent index from the pre-December 12 history, without
+including even those 15 December 12 ads already in the earlier snapshot.
+Carry forward rolling summaries and the two latent state distributions
+per key. Store the previous 730-day neighbor pool with centered amounts,
+censoring net information at the start of the month. Test exact forecasts
+against the existing as-of-day replay, and again against the reserved
+incoming masked batch after its forecast seal. Predict all five core
+outputs within 2e−6, including for new apartment IDs, using the frozen
+combined model. This is a way to execute the same structural model.
+It cannot advance the market to another date without a new index.

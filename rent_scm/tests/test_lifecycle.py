@@ -86,3 +86,24 @@ def test_no_lookahead_when_only_opening_is_known():
         np.testing.assert_array_equal(a[k], b[k])
     with pytest.raises(ValueError):
         m.run(f, np.zeros(len(f)), u)
+
+
+def test_exact_opening_atom_integrates_every_weekly_exit():
+    from rent_scm.atoms import observed, stationary
+
+    m = fake()
+    f = sample()
+    exact = stationary(inputs(f, 1), f.rent.to_numpy(), m)
+    k = 35000
+    sim = m.run(
+        inputs(f, k),
+        f.rent.to_numpy().repeat(k),
+        shocks(len(f) * k, np.random.default_rng(32)),
+    )
+    freq = (
+        (np.abs(sim["net"] - sim["opening"]) < 1.0e-8).reshape(len(f), k).mean(axis=1)
+    )
+    np.testing.assert_allclose(freq, exact.net, atol=0.008)
+    f.loc[2, "gross"] = f.loc[2, "net"] = f.loc[2, "rent"]
+    a = observed(f)
+    assert a.loc[2, "reversal"] and not a.loc[2, "net"]
