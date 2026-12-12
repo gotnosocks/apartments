@@ -1535,3 +1535,47 @@ shorter spells. Anticipate overprediction on the full later cohort.
 Freeze the grid and its share for the calendar rule by the hashes in
 grid_fit.json and rule_fit.json before the July–November evaluation.
 Report gains using identical dollar bins and building-clustered intervals.
+
+### Dollar model in July–November
+
+For opening and net respectively, 81,050 reused ads gave gains of
+2.492 / 2.167 nats for price grids and another 0.0374 / 0.0216 for
+copying. The schedule added 0.00384 / 0.00307 overall. The net gain was
+0.0320 (0.0193 to 0.0446, buildings) for 7,782 one-year repeats. The
+price screen behaved as predicted. Prior amounts off the $5 grid gained
+0.218 versus 0.007 on grid. In October–November the schedule added just
+0.019 net nats over generic persistence and 0.040 versus a constant 3%.
+In September the gain was −0.001. Across all later offers net MdAPE was
+3.95% vs 3.92% on the smooth model binned at $1. Coverage rose from
+78.8% to 81.7%, median width from $630 to $650. In a sample of 3,000
+ads we simulated 66.3% equal prices against 61.8% observed and 61.7%
+on the original joint model. Need to stop counting persistence twice.
+
+## Which date matters for the annual rule?
+
+The official orders are keyed to commencement. The archive contains
+an advertised date of availability. It is a proxy that may have been
+updated later. Pause model changes to try a timing test that uses the
+same annual repeated-unit cohort and dollar tolerance. Take ads opened
+in August and September with availability between opening and 90 days
+later. Compare starts advertised from October 1 onward against starts
+before. The outcome is half the difference between a match to the
+upcoming rate and one to the old rate. Compare mean outcomes within
+opening year and week, using treated count times comparison count over
+total as weights with both availability groups required. Average the
+primary contrast over 2023–25 using these common-support weights. Run
+2026 separately because zero is also the price-copying rule. Use the
+same-year September 1 pseudo-change on July–August ads available before
+October 1. Compute price-only screens first and prior-language screens
+as corroboration, each with its own control estimate, raw counts and
+geographic clustering. Expect positive effects above 0.04 in the
+off-grid subsample and a smaller movement in the prior on-grid controls.
+Watch for limited common support. Distinguish matching a precise formula
+from changes in mean prices. Do not infer a lease date or legal status.
+
+Also test the frozen schedule weights with an alternative rule using
+the later of opening and plausible advertised availability (within 90
+days, otherwise opening). Keep the recording model fixed. Evaluate both
+marginal log scores and medians on affected ads. Anticipate improvements
+on both margins in August–September. Treat this as diagnostic, with no
+future-archive dates admitted into the prospective forecast.
