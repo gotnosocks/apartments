@@ -37,3 +37,16 @@ Verify the split with the repository implementation and independently
 check every training cutoff, the frozen IDs and both nesting relations.
 Keep private IDs out of version control. This is an assignment for
 a retrospective experiment, with no fit, prediction or publication.
+
+### Test-price check before comparing the peer pools
+
+For every test case flagged by the price screen, first require exact
+reproduction of the original gross ask and decision path with the
+original unrestricted peers. Then run the identical chooser using
+only the final incumbent training members. Check both recovery arms
+too. A recovered listing cannot be allowed to change its own
+evaluation target. Use a common target definition across all arms.
+Keep a private queue of disagreements about prices or paths and flag
+whether any involve concessions or manual edits. No amount inferred
+from other ads will overwrite a source or be used as a predictor.
+A discrepancy blocks use of the affected target until resolved.
