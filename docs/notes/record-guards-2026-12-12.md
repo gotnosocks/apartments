@@ -43,3 +43,10 @@ Next compare a separate SQLMesh build with these proposals against
 the isolated December 11 build that already has the outdoor furniture
 fix. Require exactly those removals, no other field changes except
 piece numbering, and identical sets of surviving history pairs.
+
+The same check against the isolated December 5 database produced a
+byte-identical proposal file. The 292 buildings then contained 6,634
+fit-ready rows. All 325 decisions matched there and rejected a
+perturbed digest. Again 32 IDs changed number without changing pairs.
+The list of 31 surviving ads losing history and their remaining
+history counts matched the December 11 list exactly.

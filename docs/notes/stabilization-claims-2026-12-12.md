@@ -50,3 +50,21 @@ There are 1 and 38 affected open ads. The history cross-check caught
 seven current claims without earlier training data whose empty
 history was initially counted as null. Counting actual earlier rows
 made both calculations agree to 1e−12 on every prediction.
+
+### Blind results
+
+The [paired decisions](stabilization-claims-2026-12-12/reads.csv)
+cover 300 buildings. Of 120 proposed new claims, 117 received two
+unit votes. One reader was unsure about “Renal stabilized” (r106),
+“rinse stabilized” (r192) and the phrasing of r261. The addition
+fails the 118 threshold. For the existing flag, 118/120 received two
+supported building-only votes. A masked token invalidated one excerpt
+(r101), and a line break before “Building features” affected the
+interpretation of r120. The building group narrowly passed. Among
+the 60 remaining mentions, 37 had two unit votes and two had two
+negative votes. Coverage is limited.
+
+Two unescaped commas in the raw CSVs (r133 and r220) were restored
+to their quote fields after checking the rejoined strings verbatim
+against the ad text. No votes changed. The [validator](stabilization-claims-2026-12-12/reviews.py)
+checks ID order, safe lengths and literal evidence before scoring.
