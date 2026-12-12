@@ -22,7 +22,10 @@ A line holds one JSON object with these keys:
 - `when` (optional for an exclude): the row's values the decision rests on, as `{"period":
   "2019-08", "bedrooms": 0}`, with the month as YYYY-MM and `null` for a value the row lacks.
   `latest_ask` holds the ask `analysis.latest_ask` gives the row, before the ledger. A set gives
-  the recorded value of each field it sets. A drop_lot gives only the lot it takes away, as
+  the recorded value of each field it sets. An exclude or set can also pin
+  `record_sha256` to the export hash of the reviewed ad's latest record. Any new
+  record with a different hash invalidates that decision, even for unrelated edits.
+  A drop_lot gives only the lot it takes away, as
   `{"bbl": "1016820004"}`, against the lot `buildings.lots` gives the row's building. While each
   value matches the row, the entry applies. Otherwise it goes stale, and `ledger.status` lists
   it.
@@ -152,13 +155,14 @@ WHEN = (
     "half_baths",
     "square_feet",
     "latest_ask",
+    "record_sha256",
     "bbl",
 )
 # The keys of a drop_lot's `when`, and the evidence kinds backing it.
 LOT_WHEN = ("bbl",)
 LOT_BACKING = ("city_record", "owner")
 # The `when` keys with text values.
-TEXT_WHEN = ("period", "bbl")
+TEXT_WHEN = ("period", "bbl", "record_sha256")
 INTEGERS = ("full_baths", "half_baths")
 # The fields with whole values. Bedrooms stay DOUBLE, the type of analysis.kept's column.
 WHOLE = ("bedrooms", *INTEGERS)
@@ -271,6 +275,10 @@ def check_item(item, listing_id):
 
 
 def when_value(key, value):
+    if key == "record_sha256":
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value):
+            raise LedgerError("when.record_sha256 needs 64 lowercase hex digits")
+        return value
     if key == "bbl":
         if not isinstance(value, str) or not re.fullmatch(r"[1-5][0-9]{9}", value):
             raise LedgerError(f"when.bbl takes a lot as 10 digits, not {value!r}")

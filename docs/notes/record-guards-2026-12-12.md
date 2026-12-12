@@ -1,0 +1,45 @@
+# Make reviewed record changes visible to the corrections ledger
+
+The [initial offer audit](product-integrity-2026-12-12.md) and
+[additional use review](alternative-uses-2026-12-12.md) found
+328 non-apartment offers whose quoted evidence survived both the
+December 5 and December 11 exports. A month and bedroom guard alone
+can keep excluding an ad after a change to its text, unit or use.
+
+An optional `when.record_sha256` on an exclude or set pins the export's
+64 lowercase hexadecimal digest of the **entire reviewed record**.
+[Status](../../pipeline/models/ledger/status.sql) compares it to the
+record selected by `ads.latest_record`, including its response ID
+tie break. A new answer without a record leaves the last stored
+record in place. A different stored record makes the decision stale
+until reviewed, even if the difference is unrelated to the decision.
+A later return to the exact reviewed record again satisfies the
+guard. Existing entries without a pin retain their previous behavior.
+This does not modify the requirements for backing a correction.
+
+In the pipeline environment run [pin.py](record-guards-2026-12-12/pin.py)
+with the December 11 pipeline database and a new local output path
+ending in `.ndjson`. Use the two evidence caches from the
+[identity study](identity-quality-2026-12-11/snapshot.py). The script
+checks both original quotes, uses the export digest associated with
+each reviewed capture, and only prepares decisions with identical
+digests in both exports. It checks the actual status SQL, introduces
+a deliberate digest mismatch on every decision, and replays grouping
+and history in temporary tables. The companion CSV lists surviving
+ads losing earlier observations. Keep the proposals outside the
+active ledger.
+
+Three commercial ads (4926486, 4884296, 5187203) retain the quoted
+text but have different record hashes. Leave them aside. The resulting
+325 proposals cover 285 nonresidential and 40 shared-space offers.
+All pass on December 11 and all 325 correctly go stale in the
+perturbation. Across 6,639 original rows in 292 buildings, 325 rows
+leave, none enter, and 32 split identifiers are renumbered. No pair
+of surviving ads joins or separates. 31 ads lose earlier observations.
+The SHA-256 of the generated proposal file is
+`81592f44d8bfc90a618a62cecda61a1edc31409b68f1f560b451c3c2a165d725`.
+
+Next compare a separate SQLMesh build with these proposals against
+the isolated December 11 build that already has the outdoor furniture
+fix. Require exactly those removals, no other field changes except
+piece numbering, and identical sets of surviving history pairs.

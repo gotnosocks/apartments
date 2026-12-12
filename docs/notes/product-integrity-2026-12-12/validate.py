@@ -183,27 +183,31 @@ def validate(path, extra=(), output="output/product/affected.csv"):
         c.sql("set timezone='UTC'")
         assert c.sql("select count(*) from analysis.rows").fetchone() == (2867342,)
         status(c, extra)
-        c.sql(
-            "create temp table affected as select distinct building from analysis.rows semi join accepted using(listing_id)"
-        )
-        c.sql(
-            "create temp table placed as select * from ads.placed semi join affected using(building)"
-        )
-        c.sql("""create temp table pairs as select unit_id,other_unit_id from analysis.history_pairs
-             where unit_id in (select page_unit from placed) or other_unit_id in (select page_unit from placed)""")
-        c.sql(
-            "create temp table original as select * from analysis.rows semi join affected using(building)"
-        )
-        # Only exclusions, no overlap with any ledger action. Remove them at the same point as the live filter.
-        c.sql(
-            "create temp table baseline as select * from analysis.ledger_rows semi join affected using(building)"
-        )
-        print(
-            "buildings, fit-ready",
-            c.sql("select count(distinct building),count(*) from original").fetchone(),
-        )
-        rebuild(c, False, output)
-        rebuild(c, True, output)
+        check_histories(c, output)
+
+
+def check_histories(c, output):
+    c.sql(
+        "create temp table affected as select distinct building from analysis.rows semi join accepted using(listing_id)"
+    )
+    c.sql(
+        "create temp table placed as select * from ads.placed semi join affected using(building)"
+    )
+    c.sql("""create temp table pairs as select unit_id,other_unit_id from analysis.history_pairs
+         where unit_id in (select page_unit from placed) or other_unit_id in (select page_unit from placed)""")
+    c.sql(
+        "create temp table original as select * from analysis.rows semi join affected using(building)"
+    )
+    # Only exclusions, no overlap with any ledger action. Remove them at the same point as the live filter.
+    c.sql(
+        "create temp table baseline as select * from analysis.ledger_rows semi join affected using(building)"
+    )
+    print(
+        "buildings, fit-ready",
+        c.sql("select count(distinct building),count(*) from original").fetchone(),
+    )
+    rebuild(c, False, output)
+    rebuild(c, True, output)
 
 
 if __name__ == "__main__":
