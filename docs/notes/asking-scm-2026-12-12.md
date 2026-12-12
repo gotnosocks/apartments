@@ -1690,3 +1690,21 @@ before the later replay. Changing a discount with gross price held
 fixed is accounting. Allow the target gross ask to respond to the
 terms as a separate sensitivity parameter. The data alone cannot
 determine how much of a concession the owner would offset.
+
+### Campaign selection
+
+The unmodified net score was −4.3191. It rose to −4.2722 with the
+accounting kernel, −4.2620 with the centered location, and −4.2509 after
+relearning gross price endings. The last step also improved opening
+score from −4.1272 to −4.1104. All three steps passed. The full gain
+of 0.0682 (buildings 0.0501 to 0.0864) exceeded the prediction. Net
+median error was 3.75%, opening 3.56%. Net coverage rose to 84.14% on
+this short-spell sample. The gain split into +1.145 for discounts and
+−0.015 for full price. The package model overpredicted discounts (8.63%
+vs 7.17%) but improved Brier score to 0.0353 vs 0.0665. The 23 supported
+positive fractions would recover 92.8% of observed reductions to the
+cent given the actual gross. The exact contemporaneous terms explain
+each observed reduction to rounding error. Conditioning on a chosen
+discount in the fitted location is descriptive. In particular the slope
+−0.621 is not a causal elasticity. Retain the full mechanism. Freeze
+it using contract_fit.json before testing the later ads.

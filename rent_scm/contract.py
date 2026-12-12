@@ -1,0 +1,191 @@
+"""Joint posted-offer law for a natural gross ask and its effective dollar value."""
+
+from dataclasses import dataclass
+from functools import lru_cache
+
+import numpy as np
+import pandas as pd
+from scipy.optimize import least_squares
+
+from .distribution import P
+from .formula import cdf
+from .sticker import FIRST, OFFSET, STEP, Law, grid_probability, strata
+from .terms import COUNT, LOG_COST, gross_ceiling, package, probabilities
+
+
+def centered(prob: np.ndarray) -> np.ndarray:
+    """Natural terms stratify the latent effective valuation without shifting its mean."""
+    raw = np.column_stack((LOG_COST > 0, LOG_COST))
+    return raw[None, :, :] - (prob @ raw)[:, None, :]
+
+
+def amounts(f: pd.DataFrame, cal: dict, prob: np.ndarray) -> dict:
+    """Soft-L1 location correction inside each package. Predictors are the two centered terms."""
+    i = package(f.net.to_numpy(), f.gross.to_numpy())
+    x = centered(prob)[np.arange(len(i)), i]
+    y = np.log(f.net.to_numpy(dtype=float))
+    for a, q, m, s in strata(f, cal, "net"):
+        y[a] -= m + s * q[len(q) // 2]
+    result = least_squares(
+        lambda v: x @ v - y,
+        np.zeros(2),
+        jac=lambda _: x.copy(),
+        loss="soft_l1",
+        f_scale=0.04,
+        ftol=1e-13,
+        xtol=1e-13,
+        gtol=1e-10,
+    )
+    if not result.success or result.optimality > 1e-5:
+        raise ArithmeticError("Gross location incomplete")
+    return dict(slopes=result.x.tolist(), gradient=float(result.optimality))
+
+
+def gross_mass(q, m, s, y):
+    """Gross amounts compatible with nearest-dollar effective y. All supported factors exceed 1/2."""
+    hi = gross_ceiling(y)
+    lo = gross_ceiling(y - 1) + 1
+    if not ((hi - lo >= 0) & (hi - lo <= 1)).all():
+        raise ValueError("Unsupported effective multiplier")
+    n = len(y)
+    repeated = np.broadcast_to(s[:, None], hi.shape)
+    result = grid_probability(q, m.ravel(), repeated.ravel(), hi.ravel()).reshape(
+        n, COUNT, -1
+    )
+    i, j = np.nonzero(lo < hi)
+    result[i, j] += grid_probability(q, m[i, j], s[i], lo[i, j])
+    return result
+
+
+def log_bounds(y: np.ndarray) -> np.ndarray:
+    last = (y[..., None] - OFFSET) // STEP * STEP + OFFSET
+    return np.where(last < FIRST, -np.inf, np.log(np.maximum(0.5, last + STEP / 2)))
+
+
+@lru_cache(maxsize=1)
+def lattice():
+    return log_bounds(np.arange(65536))
+
+
+def across(q, m, s, w, prob, y, threshold):
+    """CDF sufficient to compare to threshold. Skip low-probability terms only if sign is known."""
+
+    def price(z):
+        return lattice()[z] if z.max() < 65536 else log_bounds(z)
+
+    v = (price(y) - m[:, 0, None]) / s[:, None]
+    first = (cdf(q, v) * w).sum(axis=1) * prob[:, 0]
+    rest = (1 - prob[:, 0]) * w.sum(axis=1)
+    need = (first < threshold) & (first + rest + 1e-12 >= threshold)
+    if need.any():
+        cap = gross_ceiling(y[need])[:, 1:]
+        z = (price(cap) - m[need, 1:, None]) / s[need, None, None]
+        h = np.interp(z, q, P)
+        tail = (z < q[0]) | (z > q[-1])
+        if tail.any():
+            h[tail] = cdf(q, z[tail])
+        first[need] += np.einsum("nk,nj,nkj->n", prob[need, 1:], w[need], h)
+    return first >= threshold
+
+
+@dataclass
+class Contract:
+    law: Law
+    prob: np.ndarray
+    gross_mu: np.ndarray
+    scale: np.ndarray
+
+    @classmethod
+    def make(
+        cls,
+        f: pd.DataFrame,
+        cal: dict,
+        grid: dict,
+        rule: dict,
+        spec: dict,
+        bp: float | None = None,
+        attribution: float = 1.0,
+    ):
+        law = Law.make(f, cal, grid, rule, bp, attribution)
+        p = probabilities(f, spec, law.weights.sum(axis=1))
+        slopes = np.asarray(spec.get("slopes", [0.0, 0.0]))
+        gross = (
+            f.net_mu.to_numpy(dtype=float)[:, None] + LOG_COST + centered(p) @ slopes
+        )
+        return cls(law, p, gross, f.net_scale.to_numpy(dtype=float))
+
+    def __post_init__(self):
+        if (
+            self.prob.shape != (len(self.law.weights), COUNT)
+            or self.gross_mu.shape != self.prob.shape
+            or not np.allclose(self.prob.sum(axis=1), 1, rtol=0, atol=1e-10)
+            or (self.prob < 0).any()
+            or not np.isfinite(self.gross_mu).all()
+            or not np.all(np.isfinite(self.scale) & (self.scale > 0))
+        ):
+            raise ValueError("Incorrect contract law")
+
+    @property
+    def discount(self):
+        return self.law.weights.sum(axis=1) * (1 - self.prob[:, 0])
+
+    def net_likelihood(self, f: pd.DataFrame, cal: dict) -> np.ndarray:
+        y = np.floor(f.net.to_numpy() + 0.5).astype(np.int64)
+        v = np.empty(len(f))
+        for ix, q, _, s in strata(f, cal, "net"):
+            l = gross_mass(q, self.gross_mu[ix], s, y[ix])
+            v[ix] = np.einsum("ij,ijk,ik->i", self.prob[ix], l, self.law.weights[ix])
+        return v + ((self.law.points == y[:, None]) * self.law.atom).sum(axis=1)
+
+    def gross_likelihood(self, f: pd.DataFrame, cal: dict) -> np.ndarray:
+        """For calibration only. Condition on the observed package to recover style counts."""
+        k = package(f.net.to_numpy(), f.gross.to_numpy())
+        y = f.gross.to_numpy()
+        result = np.empty_like(self.law.weights)
+        for ix, q, _, s in strata(f, cal, "net"):
+            result[ix] = grid_probability(q, self.gross_mu[ix, k[ix]], s, y[ix])
+        return result
+
+    def net_quantiles(
+        self, f: pd.DataFrame, cal: dict, levels=(0.1, 0.5, 0.9)
+    ) -> np.ndarray:
+        p = np.asarray(levels)
+        if (
+            len(f) != len(self.scale)
+            or p.ndim != 1
+            or not p.size
+            or not ((p > 0) & (p < 1)).all()
+        ):
+            raise ValueError("Need aligned contexts and valid probabilities")
+        result = np.empty((len(f), len(p)))
+        for rows, q, _, _ in strata(f, cal, "net"):
+            # Keep at most a few thousand simultaneous quantile searches.
+            for start in range(0, len(rows), 512):
+                a = rows[start : start + 512]
+                ix = np.repeat(a, len(p))
+                prob = np.tile(p, len(a))
+                m, s, w, t = (
+                    self.gross_mu[ix],
+                    self.scale[ix],
+                    self.law.weights[ix],
+                    self.prob[ix],
+                )
+                atom, points = self.law.atom[ix], self.law.points[ix]
+
+                def below(y):
+                    remaining = prob - (atom * (points <= y[:, None])).sum(axis=1)
+                    return ~across(q, m, s, w, t, y, remaining)
+
+                low = np.zeros(len(ix), dtype=np.int64)
+                high = np.full(len(ix), 16384, dtype=np.int64)
+                while (smaller := below(high)).any():
+                    if high.max() > 2**39:
+                        raise ArithmeticError("Invalid support")
+                    high[smaller] *= 2
+                while (high - low).max() > 1:
+                    mid = (low + high) // 2
+                    choose = below(mid)
+                    low = np.where(choose, mid, low)
+                    high = np.where(choose, high, mid)
+                result[a] = high.reshape(len(a), len(p))
+        return result
