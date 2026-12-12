@@ -5,7 +5,6 @@ import pytest
 
 from rentfrontier import price_prefix
 
-
 FIRST = date(2020, 1, 1)
 CUTOFF = date(2020, 2, 1)
 

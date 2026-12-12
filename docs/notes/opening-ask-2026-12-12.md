@@ -86,3 +86,15 @@ went from −.00651 to −.01812. The model overestimated later rents.
 **Reject the opening-only approach** under the declared coverage
 criterion. Changes posted *before* the next listing may give more
 representative evidence. Test them separately.
+
+### Masked misses
+
+The reader evaluated 60 [ads](opening-ask-2026-12-12/trial-traits.csv)
+in three batches, including the 11 stored photos on two listings.
+Most images showed shared facilities or staging. Private outdoor
+space was noted in 2 low, 5 central and 8 high cases, and private
+laundry in 4, 6 and 8. [Other buildings](opening-ask-2026-12-12/trial-followup.csv)
+show +.00609 ± .00079 higher mean signed log errors on outdoor
+language and +.00546 ± .00078 on laundry phrases. These comparisons
+overlap the earlier screens. Check where the private equipment is
+missing in the existing measurement, including abbreviated claims.
