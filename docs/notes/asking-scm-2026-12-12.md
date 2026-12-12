@@ -82,3 +82,17 @@ evaluate a longer fit on the development months only. For the joint law,
 estimate the probability the price stays unchanged without looking at
 either opening or latest price. Compare its Brier score with the calibration
 period base rate. No test results have been read.
+
+## More direct exposure check
+
+A check of the text found that generic “fee applies” can refer to bicycle
+storage. Narrow the *explicit* sensitivity flag to broker language. The
+main analysis still uses only baseline no-fee mentions. Before scoring on
+the reserved months, also specify a separate replication. For each of
+July–October 2025 and 2026, take the apartments also listed July–October
+2024, one observation per apartment per window. Compare growth within
+neighborhood and bedroom count where both exposure groups are present.
+I expect the explicit broker marker contrast to remain positive, larger
+than the zero-mention contrast. Check 2023 to 2024 for a pre-existing
+difference using a disjoint 2021–22 assignment window. This tests
+persistence and timing. It cannot establish actual fees paid.
