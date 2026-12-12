@@ -1,0 +1,9 @@
+[Unit]
+Description=Collect NYC broker rentals daily after the StreetEasy top-up
+
+[Timer]
+OnCalendar=*-*-* 05:55 America/New_York
+Persistent=true
+
+[Install]
+WantedBy=timers.target

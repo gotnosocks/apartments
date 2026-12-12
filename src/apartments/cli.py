@@ -31,6 +31,46 @@ def fetch_nyc(db: Path = typer.Option(DEFAULT_DB)):
     typer.echo(f"Loaded {count} PLUTO building lots into {db}")
 
 
+@app.command("collect-brokers")
+def collect_brokers(
+    output: Path = typer.Argument(..., help="New snapshot directory."),
+    source: list[str] = typer.Option(
+        None,
+        help="Repeat to select sources. Default EXR and MNS. Explicit compass or corcoran uses paid Oxylabs.",
+    ),
+    max_pages: int = typer.Option(60, min=1, help="Page limit per source."),
+    replay: Path | None = typer.Option(
+        None,
+        exists=True,
+        file_okay=False,
+        help="Read saved HTML without network access.",
+    ),
+    streeteasy_ads: Path | None = typer.Option(
+        None,
+        exists=True,
+        file_okay=False,
+        help="Compare with the same day's StreetEasy export/ads directory.",
+    ),
+):
+    """Save public NYC broker cards and optionally check StreetEasy coverage."""
+    import json
+
+    import duckdb
+    import httpx
+
+    from .broker_coverage import compare
+    from .broker_rentals import DIRECT, collect
+
+    try:
+        report = collect(output, source or list(DIRECT), max_pages, replay=replay)
+        typer.echo(json.dumps(report, indent=2))
+        if streeteasy_ads:
+            typer.echo(json.dumps(compare(output, streeteasy_ads), indent=2))
+    except (OSError, ValueError, RuntimeError, httpx.HTTPError, duckdb.Error) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+
+
 @app.command("collect-rentcast")
 def collect_rentcast(
     scope: str = typer.Option("building", help="building or street"),

@@ -1,0 +1,15 @@
+[Unit]
+Description=Collect NYC broker rentals and compare with today's StreetEasy ads
+After=apartments-streeteasy-topup.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/data1/apartments/runtime/brokers-current
+ExecStart=/usr/bin/flock -w 7200 /data1/apartments/archive/crawls/oxylabs.lock /home/ben/code/apartments/.venv/bin/python -B -m apartments.broker_daily
+TimeoutStartSec=6h
+UMask=0077
+MemoryMax=5G
+MemorySwapMax=0
+Nice=19
+IOSchedulingClass=idle
+Slice=apartments-light.slice

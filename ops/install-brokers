@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Pin this checkout's broker collector independently of branch changes and serve/master.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+runtime=/data1/apartments/runtime
+units="$HOME/.config/systemd/user"
+python=/home/ben/code/apartments/.venv/bin/python
+mkdir -p "$runtime" "$units"
+release=$(mktemp -d "$runtime/brokers-XXXXXXXX")
+mkdir "$release"/{apartments,streeteasy_archive}
+cp src/apartments/{__init__,scope,broker_*}.py "$release/apartments/"
+cp src/streeteasy_archive/*.py "$release/streeteasy_archive/"
+(
+  cd "$release"
+  "$python" -B -c 'from apartments import broker_daily as b
+from pathlib import Path
+assert Path(b.__file__).resolve().is_relative_to(Path.cwd())'
+)
+chmod -R a-w "$release"
+ln -s "$release" "$release.next"
+mv -Tf "$release.next" "$runtime/brokers-current"
+install -m 0644 ops/systemd/apartments-brokers-daily.{service,timer} "$units/"
+systemctl --user daemon-reload
+systemctl --user enable --now apartments-brokers-daily.timer
+echo "Installed $release"
