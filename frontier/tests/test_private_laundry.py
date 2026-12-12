@@ -56,3 +56,17 @@ def test_explicit_placement(snippet):
 )
 def test_insufficient_or_conditional(snippet):
     assert placement(snippet) is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "WASHER/DRYER IN THE APT. (Extra $75/Month)",
+        "WASHER/DRYER IN THE APT. (Extra [masked]/Month)",
+        "Ask how you can get laundry in your unit",
+        "Inquire about W/D in the apartment.",
+        "Washer and dryer in unit ($50/mo).",
+    ],
+)
+def test_machine_offer_needing_a_separate_arrangement(text):
+    assert placement(text) is None

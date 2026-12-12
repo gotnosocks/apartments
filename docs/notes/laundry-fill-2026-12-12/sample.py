@@ -6,7 +6,7 @@ import duckdb
 import pyarrow as pa
 import json
 import random
-from rentfrontier.private_laundry import placement
+from rentfrontier.private_laundry import candidate as placement
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "laundry-evidence-2026-12-12"))

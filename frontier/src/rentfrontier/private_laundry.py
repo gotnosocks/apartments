@@ -31,8 +31,8 @@ _AFTER = re.compile(
 )
 
 
-def placement(description: str | None) -> str | None:
-    """Return a normalized supporting phrase, or abstain. Apply only to unreported laundry."""
+def candidate(description: str | None) -> str | None:
+    """December audit candidate before the fee and invitation checks."""
     if not description:
         return None
     text = " ".join(description.lower().split())
@@ -45,3 +45,20 @@ def placement(description: str | None) -> str | None:
     ):
         return None
     return m.group()
+
+
+# Two listings put the fee after a period. A third suggests asking how to get
+# the equipment. Ignore the amount itself, including in rent-masked copies.
+_CONDITIONAL = re.compile(
+    rf"\b(?:ask|inquire|enquire|call|contact)\b.{{0,45}}\b(?:get|have|add|about)\b.{{0,25}}\b{_MACHINE}\b"
+    rf"|\b{_MACHINE}\b.{{0,45}}\b(?:extra|monthly fee|surcharge|per month|at cost)\b"
+    rf"|\b{_MACHINE}\b.{{0,45}}/\s*(?:mo|month)\b"
+)
+
+
+def placement(description: str | None) -> str | None:
+    """Research only. Return an explicit placement, never evidence of absence."""
+    claim = candidate(description)
+    if not claim or _CONDITIONAL.search(" ".join(description.lower().split())):
+        return None
+    return claim

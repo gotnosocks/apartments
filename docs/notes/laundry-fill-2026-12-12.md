@@ -43,3 +43,16 @@ current changes, positive overall gain in each building half,
 lower median absolute log error and 80% coverage no more than one
 percentage point farther from nominal overall. If the screen fails,
 leave the parser experimental.
+
+### Verification
+
+The [new reads](laundry-fill-2026-12-12/reads.csv) yielded 195/200
+dual private calls. Two ads placed the same extra monthly charge
+after a full stop (m112 and m166). Another said to ask how to get
+laundry (m195). Two others had possible unit ambiguity. The 40
+blocked comparisons include 23 dual private readings. The rule
+failed both the count and the no-definite-error conditions. **No
+training change or paid fit.** The sampled screen calls `candidate`
+for reproducibility. The experimental `placement` wrapper additionally
+vetoes the charge and inquiry wording and has regression cases for
+both. It has no independent validation or downstream use.
