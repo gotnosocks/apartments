@@ -18,8 +18,10 @@ CONTROL = (
 SAFE = ROOT / "datasets/b0-46c28a792e87f72e-mbq-guard-base-1212"
 
 
-def exposure(c):
-    key = json.loads((OUT / "key.json").read_text())
+def exposure(c, key=None):
+    if key is None:
+        key = json.loads((OUT / "key.json").read_text())
+        assert len(key) == 601
     c.register(
         "selected",
         dict(
@@ -66,11 +68,11 @@ def exposure(c):
         .to_arrow_table()
         .to_pylist()
     )
-    assert len(facts) == len(key) == len({r["listing_id"] for r in facts}) == 601
+    assert len(facts) == len(key) == len({r["listing_id"] for r in facts})
     return facts
 
 
-def enrich(rows):
+def enrich(rows, out=OUT):
     previous = HERE.parent / "commercial-sweep-2026-11-20/candidate_rows.ndjson"
     commerce = {
         str(json.loads(line)["listing_id"])
@@ -92,7 +94,7 @@ def enrich(rows):
             prior_room=k in rooms,
             any_ledger_entry=k in active,
         )
-    with (OUT / "scope.csv").open("w") as f:
+    with (out / "scope.csv").open("w") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(rows)

@@ -16,11 +16,13 @@ def body(name):
     return s[s.index("\nWITH ") :]
 
 
-def status(c):
+def status(c, extra):
     files = list(Path("pipeline/ledger").glob("*.ndjson"))
-    rows = read([PROPOSALS])
-    assert len(read(files + [PROPOSALS])) == len(read(files)) + len(rows)
-    assert len({r["listing_id"] for r in rows}) == len(rows) == 216
+    proposals = [PROPOSALS, *extra]
+    rows = read(proposals)
+    assert len(read([PROPOSALS])) == 216
+    assert len(read(files + proposals)) == len(read(files)) + len(rows)
+    assert len({r["listing_id"] for r in rows}) == len(rows)
     assert all(
         r["change"] == "exclude" and r["when_keys"] == ["bedrooms", "period"]
         for r in rows
@@ -77,7 +79,7 @@ class Local:
         return self.c.sql(sql).df()
 
 
-def rebuild(c, exclude):
+def rebuild(c, exclude, output):
     suffix = "anti join accepted using(listing_id)" if exclude else ""
     c.sql(
         f"create or replace temp table source_rows as select * from baseline {suffix}"
@@ -126,8 +128,25 @@ def rebuild(c, exclude):
             where a.listing_id<b.listing_id)
             select countif(a.x is null),countif(b.x is null) from before_pairs a full join after_pairs b using(x,y)""").fetchone()
         print("surviving pairs gained, lost", transitions)
+        if transitions != (0, 0) or diff[0] or diff[2]:
+            print(
+                "interacting proposals",
+                c.sql("""with changed as (
+                select coalesce(a.building, b.building) as building from original a
+                full join trial b using(listing_id)
+                where a.listing_id is null or (b.listing_id is not null and a.label_unit is distinct from b.label_unit)
+                union
+                select a.building from retained a join retained b using(building,before_piece)
+                where a.after_piece is distinct from b.after_piece
+                union
+                select a.building from retained a join retained b using(building,after_piece)
+                where a.before_piece is distinct from b.before_piece)
+                select listing_id from original semi join accepted using(listing_id)
+                semi join changed using(building) order by listing_id""").fetchall(),
+            )
         assert transitions == (0, 0)
-        assert diff[:3] == (0, 216, 0)
+        n = c.sql("select count(*) from accepted").fetchone()[0]
+        assert diff[:3] == (0, n, 0)
         assert (
             c.sql("""select count(*) from (
             select * exclude(split_unit) from trial except all select * exclude(split_unit) from original)""").fetchone()
@@ -138,14 +157,14 @@ def rebuild(c, exclude):
             c.sql("""select count(distinct building),count(distinct before_piece),
             count(distinct after_piece) from retained where before_piece is distinct from after_piece""").fetchone(),
         )
-        c.sql("""copy (select r.listing_id,count(distinct a.listing_id) as earlier_exclusions,
+        c.sql(f"""copy (select r.listing_id,count(distinct a.listing_id) as earlier_exclusions,
           count(distinct b.listing_id) as remaining_history
           from retained r join original t using(listing_id)
           left join (select * from original semi join accepted using(listing_id)) a
             on a.building=r.building and a.split_unit=r.before_piece and a.price_at<t.price_at
           left join trial b on b.building=r.building and b.split_unit=r.after_piece and b.price_at<t.price_at
           group by r.listing_id having count(distinct a.listing_id)>0 order by r.listing_id)
-          to 'output/product/affected.csv' (header)""")
+          to '{output}' (header)""")
     if not exclude:
         assert diff == (0, 0, 0, 0)
     else:
@@ -154,16 +173,16 @@ def rebuild(c, exclude):
         ).fetchone() == (0,)
         assert c.sql(
             "select count(*) from original semi join accepted using(listing_id)"
-        ).fetchone() == (216,)
+        ).fetchone() == (n,)
 
 
-def validate(path):
+def validate(path, extra=(), output="output/product/affected.csv"):
     with duckdb.connect(
         str(path), read_only=True, config=dict(threads=2, memory_limit="2200MB")
     ) as c:
         c.sql("set timezone='UTC'")
         assert c.sql("select count(*) from analysis.rows").fetchone() == (2867342,)
-        status(c)
+        status(c, extra)
         c.sql(
             "create temp table affected as select distinct building from analysis.rows semi join accepted using(listing_id)"
         )
@@ -183,11 +202,16 @@ def validate(path):
             "buildings, fit-ready",
             c.sql("select count(distinct building),count(*) from original").fetchone(),
         )
-        rebuild(c, False)
-        rebuild(c, True)
+        rebuild(c, False, output)
+        rebuild(c, True, output)
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("snapshot", type=Path)
-    validate(p.parse_args().snapshot)
+    p.add_argument("--extra", type=Path, action="append", default=[])
+    p.add_argument("--output", type=Path)
+    args = p.parse_args()
+    if args.extra and not args.output:
+        p.error("--extra requires a separate --output")
+    validate(args.snapshot, args.extra, args.output or "output/product/affected.csv")
