@@ -121,6 +121,62 @@ def with_status(
     return manifest
 
 
+def capture_age(frame: pd.DataFrame, market: dict) -> dict:
+    """Check actual open IDs against the signed ads file, not a later calendar replay."""
+    if market["backtest"]:
+        return {}
+    ads = Path(market["ads"])
+    if sha256(ads) != market["ads_sha256"]:
+        raise ValueError("market ads file changed")
+    day = pd.Timestamp(market["scoring_day"])
+    opened = frame.loc[frame.open, ["listing_id", "status"]].copy()
+    opened["listing_id"] = opened.listing_id.astype(str)
+    if opened.listing_id.duplicated().any() or not opened.status.isin(OPEN).all():
+        raise ValueError("invalid open market sample")
+    # Only materialize the matched captures. The full ads export can exceed
+    # three million rows even when the scored sample is a few thousand.
+    matched = (
+        pd.read_parquet(
+            ads,
+            columns=["listing_id", "status", "fetched"],
+            filters=[("listing_id", "in", opened.listing_id.tolist())],
+        )
+        if len(opened)
+        else None
+    )
+    if matched is None:
+        return {}
+    checked = opened.merge(
+        matched,
+        how="left",
+        on=["listing_id", "status"],
+        validate="one_to_one",
+        indicator=True,
+    )
+    if not checked["_merge"].eq("both").all():
+        raise ValueError("open listings disagree with source ads")
+    if checked.fetched.dt.tz is None:
+        raise ValueError("expected fetched with a time zone")
+    local = (
+        checked.fetched.dt.tz_convert("America/New_York")
+        .dt.tz_localize(None)
+        .dt.normalize()
+    )
+    age = (day - local).dt.days
+    result = {}
+    for status in OPEN:
+        values = age[checked.status == status]
+        result[status] = dict(
+            total=len(values),
+            today=int(values.eq(0).sum()),
+            previous_day=int(values.eq(1).sum()),
+            older=int(values.gt(1).sum()),
+            after_day=int(values.lt(0).sum()),
+            missing=int(values.isna().sum()),
+        )
+    return result
+
+
 def apply_inputs(dataset) -> dict:
     """Point the module constants named in `dataset`'s inputs.json at their paths, and return
     the mapping. A dataset with no inputs.json leaves every constant as it is. Only a path

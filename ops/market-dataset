@@ -269,6 +269,12 @@ held = splits.SPLITS["market"](frame)
 m = json.loads((Path(ds) / "manifest.json").read_text())["market"]
 print(ds)
 print("rows", len(frame), "open", int(held.sum()), "set aside", m["set_aside"], "scoring day", m["scoring_day"])
+age_counts = market.capture_age(frame, m)
+if age_counts:
+    print("open capture ages", json.dumps(age_counts, sort_keys=True))
+    active = age_counts["ACTIVE"]
+    if 2 * (active["today"] + active["previous_day"]) < active["total"]:
+        print("WARNING majority of ACTIVE listings lack a capture on the scoring day or the preceding New York day", file=sys.stderr)
 print("status", frame.status.fillna("missing").value_counts().to_dict())
 print("open by status", frame.status[held].fillna("missing").value_counts().to_dict())
 miss = frame[frame.status.isna()]

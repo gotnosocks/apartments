@@ -28,3 +28,37 @@ two days warrants an explicit warning. Report the absolute counts
 even below that level. Do not change open membership, training targets
 or published availability. Backtests carry later answers by design,
 so the market check should skip them.
+
+### Results
+
+Across [29 distinct exports](market-freshness-2026-12-12/exports.csv)
+there were 13 advances in collection day. Two advances brought
+zero new successful responses for the previously eligible ACTIVE
+ads. On October 19 all 6,516 had the earlier answer, alongside 1,273
+recent ads. On November 30 all 6,714 had the earlier answer,
+alongside 3,222 recent ads. None of the prior active IDs disappeared
+from the files. November 9, on which 1,298 of 7,788 responses carried
+over, is another reason to inspect counts even below the warning
+threshold. On December 5, 9,844 of the 9,936 previously active had
+a new answer. On December 11, 10,037 of 10,121 did.
+
+[Market verification](../../ops/market-dataset) now checks the
+chosen open rows against their pinned ads file and prints ages
+separately for ACTIVE and TEMPORARILY_OFF_MARKET listings. The
+[reader](../../frontier/src/rentfrontier/market.py) verifies the
+file digest, membership and status, uses New York dates, and skips
+calendar backtests. It makes no eligibility changes. On the
+[eight market samples](market-freshness-2026-12-12/markets.json)
+only November 30 would trigger the majority warning. On December 11
+the original five-borough market had 32 older ACTIVE ads and two
+older paused ads. The same counts held on the three-borough research
+candidate. Missing replies and no requests can both leave an old
+timestamp. See the [answer audit](missing-answers-2026-12-12.md)
+for the separate check on actual requests.
+
+Run [history.py](market-freshness-2026-12-12/history.py) against
+the archived pipeline catalog and [markets.py](market-freshness-2026-12-12/markets.py)
+with the two private December 11 market directories. In the export
+table the columns about all previously eligible ACTIVE listings
+repeat across statuses and eligibility strata. Use one row per
+digest for those columns.

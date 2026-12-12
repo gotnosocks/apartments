@@ -191,3 +191,42 @@ def test_draft_ads_are_set_aside_in_live_and_backtest(tmp_path):
     bt = pd.read_parquet(bt_out / "rows.parquet")
     assert "3" not in set(bt.listing_id)
     assert "3" in set(pd.read_parquet(bt_out / "set_aside.parquet").listing_id)
+
+
+def test_capture_age_uses_the_market_cohort_and_new_york_day(tmp_path):
+    src = tmp_path / "ads.parquet"
+    status = ["ACTIVE"] * 4 + ["TEMPORARILY_OFF_MARKET", "ACTIVE", "ACTIVE"]
+    frame = pd.DataFrame(
+        dict(listing_id=list("1234567"), status=status, open=[True] * 6 + [False])
+    )
+    ads = frame.drop(columns=["open"]).assign(
+        fetched=pd.to_datetime(
+            [
+                "2026-12-06T04:59:59Z",
+                "2026-12-04T05:00:00Z",
+                "2026-12-04T04:59:59Z",
+                "2026-12-06T05:00:00Z",
+                "2026-11-25T16:00:00Z",
+                None,
+                "2026-11-22T17:00:00Z",
+            ]
+        )
+    )
+    ads.to_parquet(src, index=False)
+    m = dict(
+        ads=str(src), ads_sha256=sha256(src), scoring_day="2026-12-05", backtest=False
+    )
+    assert market.capture_age(frame, m) == {
+        "ACTIVE": dict(
+            total=5, today=1, previous_day=1, older=1, after_day=1, missing=1
+        ),
+        "TEMPORARILY_OFF_MARKET": dict(
+            total=1, today=0, previous_day=0, older=1, after_day=0, missing=0
+        ),
+    }
+    assert market.capture_age(frame, {"backtest": True}) == {}
+    assert market.capture_age(frame.iloc[:0], m) == {}
+    with pytest.raises(ValueError, match="source ads"):
+        market.capture_age(frame.assign(status="ACTIVE"), m)
+    with pytest.raises(ValueError, match="file changed"):
+        market.capture_age(frame, m | {"ads_sha256": "0" * 64})
