@@ -9,6 +9,23 @@ How to read the scores:
 - "Gate" is the convergence gate: split R-hat at most 1.01 and bulk ESS above 400, with extra checks on group effects and later on every building effect (`docs/model/leaderboard/leaderboard.md`, `docs/handoff/modeling.md`).
 - "Served" means the fit became the model behind the site.
 
+The [archive quality review](notes/archive-quality-2026-12-12.md)
+summarizes the controlled fits, the $35.39 spend and the two
+December 11 research samples. The [protected sample](notes/protected-archive-2026-12-12.md)
+adds 7,640 listings, excludes 325 non-apartment offers and
+preserves every field on all other original rows. The broader
+[model build](notes/market-replay-2026-12-12.md) includes contested
+history changes. Neither sample has a promoted fit.
+
+The [fractional-bedroom replication](notes/fractional-replication-2026-12-12.md)
+gained 8.93 ± 4.49 nats on 178 affected confirmation cases. It missed
+the two-standard-error requirement. The [frozen forecast comparison](notes/frozen-market-2026-12-12.md)
+also shows why scoring dates matter. Among 214 December 5 forecast
+cases with higher later asks, 69 [lost discounts at fixed gross](notes/exit-terms-2026-12-12.md)
+and 106 had a [final-minute price revision](notes/exit-prices-2026-12-12.md)
+without the revised page amount observed on an active capture during
+follow-up. These checks do not change the training targets.
+
 The [December 12 timing comparison](notes/ask-chronology-2026-12-12.md)
 removed 1,514 training ads whose final price day reached the next
 held-out posting. On 1,500 affected closed listings that cost 657 ± 39
