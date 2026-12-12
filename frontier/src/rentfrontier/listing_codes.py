@@ -10,7 +10,8 @@ list of the record, so a model can try them all:
 3. `propertyDetails.roomCount`, the counts of photos, floor plans and videos under `media`,
    whether `media.tour3dUrl` is set, and `listingSource.sourceType`.
 
-I keep each listing's latest record by `collected_at`. To hold 2.2 million listings in a few
+I use the last capture of each distinct record, including a recapture after an intervening
+edit. Older files have only `collected_at`. To hold 2.2 million listings in a few
 hundred megabytes, I store each code list as a bit mask over the codes seen so far in that
 list, and write the masks out as one 0/1 column per code, named `<list>:<code>`. A listing
 with an empty amenity list gets `states_amenities` 0, and one with an empty feature list gets
@@ -103,9 +104,11 @@ def parse(raw: str, codes: dict[str, Codes]) -> tuple | None:
 
 def scan(records: Path = RECORDS) -> tuple[pd.DataFrame, dict[str, Codes]]:
     """Each listing's latest record, parsed: masks and counts by listing_id."""
-    rows = textcache.candidates(records)
     cache = textcache.Cache("listing-codes", textcache.code_digest(Path(__file__)))
-    if rows is None or not cache.enabled:
+    if not cache.enabled:
+        return _scan_uncached(records)
+    rows = textcache.candidates(records, times=textcache.CAPTURE_TIMES)
+    if rows is None:
         return _scan_uncached(records)
     values = textcache.parsed(records, rows, cache, parse_codes)
     # A record that is not JSON keeps the latest JSON record before it, so the reader's walk
@@ -135,23 +138,14 @@ def _frame(latest: dict[str, tuple]) -> pd.DataFrame:
 
 def _scan_uncached(records: Path = RECORDS) -> tuple[pd.DataFrame, dict[str, Codes]]:
     """`scan` without the record cache, reading the records file's JSON row by row."""
-    import pyarrow.parquet as pq
-
     codes = {k: Codes() for k in LISTS}
     latest: dict[str, tuple] = {}
-    f = pq.ParquetFile(records)
-    for i in range(f.num_row_groups):
-        t = f.read_row_group(
-            i, columns=["listing_id", "collected_at", "raw_listing_json"]
-        ).to_pandas()
-        for lid, at, raw in zip(
-            t.listing_id.astype(str), t.collected_at, t.raw_listing_json
-        ):
-            if lid in latest and latest[lid][0] >= at:
-                continue
-            p = parse(raw, codes)
-            if p is not None:
-                latest[lid] = (at, *p)
+    for lid, at, raw in textcache.raw_captures(records):
+        if lid in latest and latest[lid][0] >= at:
+            continue
+        p = parse(raw, codes)
+        if p is not None:
+            latest[lid] = (at, *p)
     return _frame(latest), codes
 
 

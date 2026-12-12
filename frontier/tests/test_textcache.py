@@ -187,3 +187,69 @@ def test_the_cache_merges_another_runs_rows(tmp_path, monkeypatch):
         "c": [True, 1.5],
     }
     assert not list((tmp_path / "cache").glob("*.tmp"))
+
+
+@pytest.mark.parametrize("reversed_rows", [False, True])
+@pytest.mark.parametrize("cache", [False, True])
+def test_recapture_wins_in_codes_and_direct_readers(
+    tmp_path, monkeypatch, reversed_rows, cache
+):
+    from rentfrontier import building_gym, unit_features
+
+    featured = {
+        "propertyDetails": {
+            "amenities": {"list": ["GYM"]},
+            "features": {"list": ["DISHWASHER"]},
+        }
+    }
+    rows = [
+        (1, 1.0, 5.0, featured),
+        (1, 3.0, 3.0, {}),
+        (2, 6.0, None, featured),
+        (2, 5.0, 4.0, {}),
+        (3, None, 4.0, featured),
+        (3, None, None, {}),
+        (4, None, None, featured),
+        (5, 1.0, 1.0, {}),
+    ]
+    if reversed_rows:
+        rows.reverse()
+    path = _records(tmp_path, rows, row_group_size=1)
+    if not cache:
+        monkeypatch.setenv(textcache.ENV, "off")
+    t, c = listing_codes.scan(path)
+    assert t.set_index("listing_id").collected_at.to_dict() == {
+        "1": 5.0,
+        "2": 6.0,
+        "3": 4.0,
+        "5": 1.0,
+    }
+    codes = tmp_path / "codes.parquet"
+    listing_codes.expand(t, c).to_parquet(codes)
+    direct = building_gym.amenities(path)
+    assert direct.set_index("listing_id").gym.to_dict() == {
+        "1": True,
+        "2": True,
+        "3": True,
+        "5": False,
+    }
+    pd.testing.assert_frame_equal(direct, building_gym.amenities(codes=codes))
+    dish = unit_features.dishwashers(path)
+    assert dish.to_dict() == {"1": 1.0, "2": 1.0, "3": 1.0, "5": 0.0}
+    pd.testing.assert_series_equal(dish, unit_features.dishwashers(codes=codes))
+
+
+def test_recapture_tie_and_invalid_newer_record(tmp_path, monkeypatch):
+    path = _records(
+        tmp_path,
+        [
+            (1, 1.0, 5.0, {"media": {"photos": ["one"]}}),
+            (1, 2.0, 5.0, {}),
+            (1, 3.0, 6.0, "{broken"),
+        ],
+        row_group_size=1,
+    )
+    for enabled in (str(tmp_path / "cache"), "off"):
+        monkeypatch.setenv(textcache.ENV, enabled)
+        frame, _ = listing_codes.scan(path)
+        assert frame.collected_at.tolist() == [5.0] and frame.photos.tolist() == [1]

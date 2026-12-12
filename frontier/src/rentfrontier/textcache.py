@@ -45,6 +45,7 @@ MAX_WORKERS = 8
 CHUNK = 64
 # The rows read from the records file at a time.
 BATCH = 65_536
+CAPTURE_TIMES = ("collected_at", "last_collected_at")
 
 
 def directory() -> Path | None:
@@ -128,6 +129,36 @@ class Cache:
             tmp.unlink(missing_ok=True)
 
 
+def _capture_times(table, columns):
+    """Latest non-null time per payload for numeric and timestamp exports."""
+    if not columns:
+        raise ValueError("records lack capture times")
+    for times in zip(*(table[c].to_pylist() for c in columns), strict=True):
+        yield max((t for t in times if t is not None), default=None)
+
+
+def raw_captures(path: Path):
+    """Raw code-reader fallback in export order, using each payload's last fetch.
+
+    Older exports have only collected_at. Rows without a date cannot win,
+    just as in candidates. Keep the raw text until the caller can decide
+    whether this version needs parsing.
+    """
+    file = pq.ParquetFile(path)
+    times = [c for c in CAPTURE_TIMES if c in file.schema_arrow.names]
+    for batch in file.iter_batches(
+        batch_size=BATCH, columns=["listing_id", *times, "raw_listing_json"]
+    ):
+        for lid, at, raw in zip(
+            batch.column("listing_id").to_pylist(),
+            _capture_times(batch, times),
+            batch.column("raw_listing_json").to_pylist(),
+            strict=True,
+        ):
+            if at is not None:
+                yield str(lid), at, raw
+
+
 def candidates(
     path: Path, ids: set[str] | None = None, times=("collected_at",)
 ) -> list[tuple[str, object, str]] | None:
@@ -148,10 +179,7 @@ def candidates(
             group, columns=["listing_id", "record_sha256", *columns]
         )
         lids = [str(x) for x in head["listing_id"].to_pylist()]
-        ats = [
-            max((t for t in ts if t is not None), default=None)
-            for ts in zip(*(head[c].to_pylist() for c in columns))
-        ]
+        ats = _capture_times(head, columns)
         hashes = head["record_sha256"].to_pylist()
         for lid, at, sha in zip(lids, ats, hashes):
             if at is None or (ids is not None and lid not in ids):

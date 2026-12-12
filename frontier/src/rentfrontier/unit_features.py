@@ -41,6 +41,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import textcache
 from .registry import EXTERNAL_ROOT
 
 ROWS = Path("/data1/apartments/pipeline/datasets/rows-edc83b49f9bacd8c.parquet")
@@ -156,26 +157,17 @@ def dishwashers(records: Path | None = None, codes: Path | None = None) -> pd.Se
     """
     if codes is not None:
         return dishwashers_from_codes(Path(codes))
-    import pyarrow.parquet as pq
-
-    records_path = RECORDS if records is None else Path(records)
-    f = pq.ParquetFile(records_path)
+    records = RECORDS if records is None else Path(records)
     latest: dict[str, tuple] = {}
-    for i in range(f.num_row_groups):
-        t = f.read_row_group(
-            i, columns=["listing_id", "collected_at", "raw_listing_json"]
-        ).to_pandas()
-        for lid, at, raw in zip(
-            t.listing_id.astype(str), t.collected_at, t.raw_listing_json
-        ):
-            if lid in latest and latest[lid][0] >= at:
-                continue
-            try:
-                j = json.loads(raw)
-            except (TypeError, ValueError):
-                continue
-            feats = ((j.get("propertyDetails") or {}).get("features") or {}).get("list")
-            latest[lid] = (at, "DISHWASHER" in (feats or []))
+    for lid, at, raw in textcache.raw_captures(records):
+        if lid in latest and latest[lid][0] >= at:
+            continue
+        try:
+            j = json.loads(raw)
+        except (TypeError, ValueError):
+            continue
+        feats = ((j.get("propertyDetails") or {}).get("features") or {}).get("list")
+        latest[lid] = (at, "DISHWASHER" in (feats or []))
     return pd.Series({k: float(v[1]) for k, v in latest.items()}, name="dishwasher")
 
 
