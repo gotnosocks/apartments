@@ -24,8 +24,8 @@ def build(c):
     c.sql("""create temp table exposed as
         with g as (select h.listing_id,h.route,h.open,h.building,md5_number_lower(h.building)%2=1 as reserved,
            count(t.listing_id) as prior_n,
-           countif(t.route='linked') + if(h.route='linked',1,0) as linked,
-           countif(t.route='heading') + if(h.route='heading',1,0) as heading
+           count(*) filter(where t.route='linked') + if(h.route='linked',1,0) as linked,
+           count(*) filter(where t.route='heading') + if(h.route='heading',1,0) as heading
            from relevant h left join relevant t
            on h.building=t.building and h.unit_id=t.unit_id and t.day<h.day and not t.held
            where h.held group by h.listing_id,h.route,h.open,h.building)
@@ -33,7 +33,7 @@ def build(c):
     r = c.sql("""select reserved,open,count(*) as affected,count(distinct building) buildings,
             countif(route is not null) own,countif(route is null) earlier_only,
             countif(linked>0) any_linked, countif(heading>0) any_heading,
-            avg((linked+heading)/(prior_n+1)) mean_increment
+            round(avg((linked+heading)/(prior_n+1)),12) mean_increment
             from exposed group by 1,2 order by 1,2""")
     print(r.fetchall(), flush=True)
     with (HERE / "exposure.csv").open("w") as f:

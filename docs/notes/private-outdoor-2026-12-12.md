@@ -42,3 +42,17 @@ Require a gain over two building-clustered SE with lower median
 absolute log error in the 574, positive results in both halves,
 and no more than one percentage point increase in distance from
 80% coverage. Require both evidence checks before a paid trial.
+
+### Correction before scoring
+
+The independent comparison to the model's `past_means` caught 326
+missing increments. When no predecessor had a non-null route, the
+conditional count over the left join was null. Adding the current
+claim to that null dropped the ad. Counting rows with a filter gives
+zero in this situation. Now all 226,320 increments agree with the
+model's implementation to absolute tolerance 1e−12. There are **888
+closed** (376 own, 512 history only) and **40 active** cases. Use
+these corrected groups and retain the forecast and criteria above.
+Neither the evidence rule nor any fit input changed. One heading
+(o103) has only two unmasked words before a masked area. Count this
+against the evidence threshold, even if both readings favor it.
