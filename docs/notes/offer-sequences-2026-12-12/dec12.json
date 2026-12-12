@@ -1,0 +1,72 @@
+{
+  "ads_sha256": "06d8226c85ba9323d7d2cb7df29901f12bcb5e127c5b61e794a1bc22c1874a39",
+  "all_records": {
+    "active": {
+      "ads": 4553,
+      "buildings": 125,
+      "identity_unconfirmed": 1,
+      "latest_pairs": 2191,
+      "listings": 4553,
+      "losses": 12,
+      "matched_ads": 611,
+      "matched_latest": 105,
+      "matched_latest_losses": 0,
+      "matched_losses": 0,
+      "matched_pairs": 801,
+      "pairs": 19067,
+      "tied_times": 0,
+      "transitions": 19066
+    },
+    "terminal": {
+      "ads": 588,
+      "buildings": 125,
+      "identity_unconfirmed": 0,
+      "latest_pairs": 573,
+      "listings": 588,
+      "losses": 129,
+      "matched_ads": 278,
+      "matched_latest": 30,
+      "matched_latest_losses": 4,
+      "matched_losses": 23,
+      "matched_pairs": 278,
+      "pairs": 588,
+      "tied_times": 0,
+      "transitions": 588
+    }
+  },
+  "eligible": {
+    "active": {
+      "ads": 4392,
+      "buildings": 123,
+      "identity_unconfirmed": 0,
+      "latest_pairs": 2107,
+      "listings": 4392,
+      "losses": 10,
+      "matched_ads": 596,
+      "matched_latest": 102,
+      "matched_latest_losses": 0,
+      "matched_losses": 0,
+      "matched_pairs": 763,
+      "pairs": 18400,
+      "tied_times": 0,
+      "transitions": 18400
+    },
+    "terminal": {
+      "ads": 574,
+      "buildings": 123,
+      "identity_unconfirmed": 0,
+      "latest_pairs": 559,
+      "listings": 574,
+      "losses": 126,
+      "matched_ads": 272,
+      "matched_latest": 30,
+      "matched_latest_losses": 4,
+      "matched_losses": 23,
+      "matched_pairs": 272,
+      "pairs": 574,
+      "tied_times": 0,
+      "transitions": 574
+    }
+  },
+  "table": "pipeline.sqlmesh__ads.ads__answers__3862661372"
+}

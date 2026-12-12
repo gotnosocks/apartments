@@ -1,0 +1,26 @@
+{
+  "additional_matches": {
+    "active": 105,
+    "active_losses": 0,
+    "buildings_with_loss": 2,
+    "losses": 4,
+    "maximum_building_loss": 2,
+    "terminal": 30
+  },
+  "dec11": {
+    "active": 696,
+    "active_losses": 0,
+    "buildings_with_loss": 13,
+    "losses": 19,
+    "maximum_building_loss": 3,
+    "terminal": 248
+  },
+  "dec12": {
+    "active": 801,
+    "active_losses": 0,
+    "buildings_with_loss": 15,
+    "losses": 23,
+    "maximum_building_loss": 3,
+    "terminal": 278
+  }
+}

@@ -16,6 +16,12 @@ from pathlib import Path
 import duckdb
 from missing_answers import resolve
 
+# Shared with the all-captures monitor. a is the earlier ACTIVE record, b the later record.
+OFFER_FIELDS = """a.fetched<b.fetched and a.page_price>0 and a.page_price=b.page_price
+            and a.months_free>0 and a.months_free<a.lease_term
+            and abs(a.page_price*(a.lease_term-a.months_free)/a.lease_term-a.net_effective_rent)<=1 supported,
+          b.months_free is null and b.lease_term is null and b.net_effective_rent is null lost"""
+
 
 def audit(db, ads, queue=None):
     entry = resolve(ads)
@@ -36,7 +42,7 @@ def audit(db, ads, queue=None):
         from answers semi join (select listing_id from answers where outcome='record'
              group by 1 having count(*)>1 and countif(status='ACTIVE')>0) using(listing_id)
         where outcome='record'""")
-    db.sql("""create temp table pairs as
+    db.sql(f"""create temp table pairs as
         with prior as (select * from ordered where pos>1 and status='ACTIVE'
             qualify row_number() over(partition by listing_id order by pos)=1)
         select a.listing_id, a.response_id earlier_id,b.response_id later_id,b.status,
@@ -44,10 +50,7 @@ def audit(db, ads, queue=None):
           a.pos=2 consecutive,
           date_diff('day',(a.fetched at time zone 'America/New_York')::date,
                   (b.fetched at time zone 'America/New_York')::date) gap_days,
-          a.fetched<b.fetched and a.page_price>0 and a.page_price=b.page_price
-            and a.months_free>0 and a.months_free<a.lease_term
-            and abs(a.page_price*(a.lease_term-a.months_free)/a.lease_term-a.net_effective_rent)<=1 supported,
-          b.months_free is null and b.lease_term is null and b.net_effective_rent is null lost
+          {OFFER_FIELDS}
         from prior a join ordered b using(listing_id)
         left join exported e on b.listing_id::varchar=e.listing_id where b.pos=1""")
     n, unique, bad = db.sql("""select count(*),count(distinct listing_id),
