@@ -69,3 +69,18 @@ vetoed and 14/30 loosely matched ads. Vetoes cost recall.
 Leave the shared parser and training snapshots unchanged. No paid
 trial. The conditional mean calculation remains a diagnostic on
 the whole prespecified set, with the exceptions left in.
+
+### Frozen score
+
+The [fixed draw comparison](laundry-evidence-2026-12-12/fixed.csv)
+reproduced baseline density and CDF at 1e−10 tolerance. The joint
+gain of 5.93 ± 5.87 nats on 1,578 closed listings failed the threshold.
+Median absolute log error fell 2.31%, with 80% coverage moving
+79.34% to 79.28%. There was little evidence for replacing a building
+code (−1.64 ± 5.10 on 1,112). Filling only the 466 unstated claims
+gained 7.57 ± 2.55, positive on both halves, with median absolute log
+error down .58%. Low and high extremes went from 7 and 10 to 9 and 10.
+Keep this as a lead. The original rule still fails its evidence gate.
+Investigate a stricter [unstated-only rule](laundry-fill-2026-12-12.md)
+with fresh reviews and the full location contribution, including the
+current ad in the historical mean.
