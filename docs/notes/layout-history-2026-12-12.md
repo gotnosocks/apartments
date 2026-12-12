@@ -37,3 +37,38 @@ ELPD change ≥−2 SE, relative overall error increase <0.5% and coverage
 no more than 0.2 points farther from nominal. Inspect extremes and
 open ads separately. A strong result on the original holdouts warrants
 an independent test before rollout. No live build or publication.
+
+## Result
+
+**Stop at convergence.** The fit at `40b4f343` used $2.75. All 443
+coefficients remained in the design and 313,681 rows carried the change
+warning as intended. One of 449 monitored quantities failed. The maximum
+split R-hat was 1.0101379346 on `beta[seg:bed:3br+:2014q3]`. Its bulk
+ESS was 1,009 and the minimum ESS was 919. The scorer stopped before
+computing any held-out metrics or rankings. The predictive forecasts
+remain untested. Do not promote either form of this grouping, change the
+gate, or run the conditional [second pair](history-replication-2026-12-12.md).
+
+### Diagnosis
+
+[Training support](layout-history-2026-12-12/support.csv) covers every
+calendar knot. The July 2014 coefficient is a centered contrast. Its
+linear weights extend from April to October and other bedroom groups
+enter the centering. In the positive-weight window, 9,744 training ads
+with three or more bedrooms cover 5,415 buildings. Of those, 195 belong
+to histories split by bedroom count, 304 have text suggesting fewer
+bedrooms, and none lack a full bath or have six or more bedrooms.
+The median ask was $3,850 and the 1st and 99th percentiles were $1,800
+and $24,998. The adjacent knots have similar ranges. These summaries
+give no reason to remove a month, a building or a rent tail.
+
+The [trace comparison](layout-history-2026-12-12/diagnostics.csv) shows
+the same coefficient had the highest R-hat in all four runs, starting
+with the December 5 published fit. The values were 1.00813, 1.00900,
+1.00667 and 1.01014. Lag-one autocorrelation was .63–.66 across the
+four runs. The latest chain means span .00069 against a pooled standard
+deviation of .00253. This recurring sampling limitation warrants
+attention before future comparisons. It does not isolate a bad record
+or show that the proposed grouping improved accuracy. The
+[diagnostic](layout-history-2026-12-12/diagnose.py) reads training
+summaries and coefficient traces only.

@@ -76,3 +76,11 @@ The initial masks and registered subgroups are frozen before removing
 nine lose their only earlier training history. Report those separately.
 The comparison continues to use the original predictions and thresholds
 above. Only the protected datasets may be used for the new comparison.
+
+## Disposition
+
+The corrected grouping failed convergence on the original draw.
+No replication pair was run. The [outcome checker](history-replication-2026-12-12/measure.py)
+passed its pre-fit checks for protected file hashes, holdout mask and
+subgroup counts. The split remains available as a research control for
+distinct, separately registered tests.
