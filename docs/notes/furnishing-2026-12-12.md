@@ -190,3 +190,15 @@ median error growth under .5% and overall coverage no more than .2
 percentage points farther from nominal. Review blind misses. Judge
 the training use of these additions separately from the evidence
 that an ad's furniture mention describes an amenity.
+
+### Incremental safety
+
+A [pipeline regression](../../pipeline/tests/test_build.py) now takes
+three active offers through a full build, another capture and a top-up.
+Removing the text on the second capture keeps the roof-only offer
+eligible for the furnishing check and preserves a genuine furnished
+apartment flag from the first capture. A new structured furniture
+flag on the third home overrides roof-only prose. The final ads and
+rows hashes matched a rebuild from scratch. The shared parser is in
+the projection fingerprint, so a code change invalidates cached
+attribute readings.

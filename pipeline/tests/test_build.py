@@ -157,6 +157,54 @@ def back_on_market(record, listing_id, day, price):
     return json.dumps(record, sort_keys=True)
 
 
+def test_outdoor_furniture_across_topups(tmp_path, build):
+    """Stripped copy cannot erase furniture evidence or turn a roof into a furnished home."""
+    export = copy_export(tmp_path)
+    state, out = tmp_path / "state", tmp_path / "out"
+
+    def capture(key, text, *, furnished=False):
+        details = {"features": {"list": ["FURNISHED"]}} if furnished else True
+        record = json.loads(
+            helpers.ad_record(
+                key, [("2026-10-19", 3100)], description=text, details=details
+            )
+        )
+        record.update(buildingId="72793", slug=f"roof-{key}")
+        return key, json.dumps(record, sort_keys=True)
+
+    def excluded(result):
+        ads = pd.read_parquet(out / result["ads_file"]["path"])
+        cases = ads[ads.listing_id.isin(["5900041", "5900042", "5900043"])]
+        assert len(cases) == 3
+        return {
+            row.listing_id
+            for row in cases.itertuples()
+            if "excluded_furnished" in row.exclusion_reasons
+        }
+
+    roof = "Building amenities include a fully furnished roof deck."
+    initial = [
+        capture(5900041, roof),
+        capture(5900042, roof + " This apartment comes furnished."),
+        capture(5900043, roof),
+    ]
+    append_answers(export, helpers.answers("listing_id", initial, 7001, "2026-10-20"))
+    first = build(export, state, out)
+    assert excluded(first) == {"5900042"}
+
+    later = [
+        capture(5900041, None),
+        capture(5900042, None),
+        capture(5900043, roof, furnished=True),
+    ]
+    append_answers(export, helpers.answers("listing_id", later, 7011, "2026-10-21"))
+    topup = build(export, state, out)
+    full = build(export, tmp_path / "fresh", tmp_path / "out-fresh")
+    assert topup["top_up"] and not full["top_up"]
+    assert excluded(topup) == {"5900042", "5900043"}
+    assert topup["ads_file"] == full["ads_file"] and topup["rows"] == full["rows"]
+
+
 def test_topup_build_equals_a_full_build(tmp_path, build):
     """Building runs 2 and 3, then adding run 4 and three answers of run 5, gives every model
     the table of a build of it all into an empty state, and the same rows, ads and records
