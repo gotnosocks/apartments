@@ -62,3 +62,27 @@ coverage at least as close to nominal on the affected group. Require
 overall closed ELPD no worse than −2 SE, relative median error growth
 under .5% and coverage no more than .2 points farther from 80%.
 This is an optional research dataset. No changes to serving.
+
+### Result
+
+The fit at `ce84bc06` cost $3.36. Maximum split R-hat 1.009766
+was close to the 1.01 limit. Minimum bulk ESS was 1,124. The
+[comparison with withholding](opening-ask-2026-12-12/against-strict.csv)
+shows +251 ± 36 nats on 1,500 cases (967 improved), with median
+absolute log error .04213, down 16.74%. Both changes came in below
+forecast. Both building halves and all eras gained density. The 762
+regaining their only earlier ad gained 196 nats, .258 per case,
+versus 55 nats or .081 per case for the 674 already having a prior.
+The result [against late prices](opening-ask-2026-12-12/against-later.csv)
+remains −406 ± 49 nats. The opening ask recovers 38% of the original
+density difference at the cost of poorer calibration.
+
+Across closed ads the change against withholding was +243 ± 43 nats,
+.14% lower median error and 80.12% coverage. Open ads changed little
+(+3 ± 5 nats). The affected group, however, went from 76.87% to
+70.93% coverage, well outside the forecast. Its low and high extreme
+counts went from 19 and 20 to 41 and 16. Median signed log error
+went from −.00651 to −.01812. The model overestimated later rents.
+**Reject the opening-only approach** under the declared coverage
+criterion. Changes posted *before* the next listing may give more
+representative evidence. Test them separately.
