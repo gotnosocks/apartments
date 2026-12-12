@@ -85,6 +85,15 @@ def estimate(x: np.ndarray, original: np.ndarray, theta: list | None) -> np.ndar
     return original if theta is None else expit(x @ np.array(theta))
 
 
+def given_opening(
+    f: pd.DataFrame, first: np.ndarray, law: Lifecycle
+) -> tuple[np.ndarray, np.ndarray]:
+    """Two factual forecast probabilities. The calibration is never used as a response."""
+    p = stationary(f, first, law).net.to_numpy()
+    q = estimate(predictors(f, first, p), p, load(HERE / "stay_fit.json")["chosen"])
+    return p, q
+
+
 def select(
     data: pd.DataFrame,
     x: np.ndarray,

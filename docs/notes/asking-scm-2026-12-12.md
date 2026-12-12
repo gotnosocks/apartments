@@ -1155,3 +1155,66 @@ longer window as specified. Expect the shorter window to overpredict
 by over one point in July–October. Test them on all the later openings
 specified above. Score unchanged vs changed, regardless of intervening
 movements, including active ads at the archive date.
+
+## Recalibrated no-change probabilities on later dates
+
+For July through October the selected recalibration increased the predicted
+stay probability from 58.88% to 62.28%, versus 62.19% observed in 70,937
+ads. Brier fell 0.00296 (0.00216 to 0.00377) and the log score rose
+0.00765 (0.00565 to 0.00965). It missed low by 1.64 points in Brooklyn
+and high by 1.73 in Manhattan, so the small overall gap masks spatial
+variation. The shorter window predicted 63.90%, 1.71 points too high.
+All three predictions held. On November 1–12, 4,834 ads including 1,221
+still open, predictive scores were similar to the original dynamic model.
+The proposed probability of 62.38% exceeded 59.70% observed and was too
+high by 5.72 points in Manhattan. Keep this as a forecast after opening.
+Changing the atom does not by itself show that the whole distribution
+improves or that the response to an intervention should change.
+
+## Stochastic interventions on the pricing decision
+
+The reverse-time check showed that a fitted relationship between price
+gaps and later cuts can reflect strategy. Add a separate, retrospective
+counterfactual analysis of July through October. Work with the same
+70,937 openings. The two policies multiply by two or divide by two
+the odds of opening above the frozen pre-listing conditional median.
+When choosing a side of the median, draw from the observed conditional
+distribution of openings on that side. This avoids extrapolating from
+a precise $3,500 ask to an unsupported $3,675 ask and preserves rounding.
+The policies do not intervene on listing eligibility, property attributes,
+other ads or information carried to later dates. Use the revised history
+for both. These are different policies from a 5% price shift.
+
+Estimate both policy means, their difference, and the ratio of net and
+opening log differences. Split by whole buildings, five folds. Estimate
+conditional high probabilities and arm means with fixed small boosted
+trees, no tuning on these data. Correct for learning the propensity
+in the policy as well as in the adjustment. For multiplier d the
+conditional density ratio for observed side Z is d^Z / (1+(d−1)p).
+With m the conditional policy outcome mean, use m + ratio (Y − m).
+Report this estimate, the direct weighted alternative, plug-in means,
+building and neighborhood uncertainty and balance diagnostics. Use
+the log opening relative to the pre-listing median, log gross revision
+and log net/gross so their sum is the effect on log net. Include
+first-night admission, concessions, and first-night admission plus exit
+by four weeks. Condition on the natural listing measurements, location,
+calendar, and frozen price and history predictions. Check sparser inputs,
+grouping folds by area and a longer follow-up subset (July–September). Keep 2026
+December out. No part of the retrospective fit generates a forecast.
+
+Expect 2.5–5.5% higher opening prices comparing high to low, 65–95% of
+the log contrast passed into net, less frequent early exits and more
+concessions under the high policy. Reestimate among stable-layout repeats
+with known prior released outcomes in the preceding five years. Check the
+effect on *past* outcomes held out from the adjustment, specifically the
+previous log net/open difference and listing duration, both of which must
+be unaffected by today's price. Then add them as controls. Expect at
+least one apparent nonzero effect as evidence against exchangeability.
+Record sensitivity to average high-minus-low log net differences attributable
+to hidden quality, including 0.02 and 0.05. Expect 0.02 to change the
+estimated policy contrast by at least 0.5 log points. Include a simulated
+data check with known potential outcomes. A tight sampling interval cannot
+identify the causal effect when those checks fail.
+
+Method reference for incremental odds and the influence function is
+[Kennedy (2019)](https://arxiv.org/abs/1704.00211).

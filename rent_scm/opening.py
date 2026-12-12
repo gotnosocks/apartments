@@ -108,7 +108,7 @@ def simulate(
         )
     dev = load(work / "entry" / "chain_dev.json")
     arm = "blind" if information == "before" else "conditional"
-    return dict(
+    result = dict(
         listing_id=int(listing),
         information=information,
         draws=draws,
@@ -123,6 +123,16 @@ def simulate(
         change_in_first_night_membership=float(np.mean(a["entered"] != b["entered"])),
         interpretation="Same listing opportunity and shared ranks. The imposed change enters at opening. Sensitivity sets the assumed behavioral response, which is not identified. The last net ask is a recorded offer. The history option reconstructs the documented capped movements. Support is for the initial ask only.",
     )
+    if information == "opening":
+        from .stay import given_opening
+
+        raw, recalibrated = given_opening(data, opening[:1], law)
+        result["unchanged_given_opening"] = dict(
+            path_probability=float(raw[0]),
+            calibrated_probability=float(recalibrated[0]),
+            interpretation="Factual probability of a final recorded net ask equal to the opening. The calibrated forecast is separate from both simulated worlds.",
+        )
+    return result
 
 
 if __name__ == "__main__":
