@@ -117,3 +117,26 @@ writer omits that metadata as in the DuckDB source. We rebuilt twice,
 compared the files byte for byte and rechecked every field. Standalone
 schema, Parquet file and batch readers all agreed with their respective
 readings of both original exports on PyArrow 24.0.0, 25.0.1 and 26.0.0.
+
+### Masked comparison
+
+The [packet](protected-archive-2026-12-12/packet.py) paired all 46
+overlaps with 46 of 682 other new links in those buildings. Two
+readers saw the full masked descriptions and selected fields,
+including media counts. Both readers judged the same home in 28
+of 46 in each group. Neither group had a joint different-home
+verdict. The only different-home vote was in the control group.
+It cited north versus south exposure and differing bath claims
+despite the same 20K label. The [table](protected-archive-2026-12-12/votes.csv)
+retains their original judgments.
+
+One reader flagged inconsistent treatment of balcony, terrace and
+garden fields. In a [sensitivity check](protected-archive-2026-12-12/outdoor.csv)
+we set aside all pairs with differing nonempty outdoor type sets
+on both sides, regardless of verdict. That leaves joint support
+for 12 of the original 46 overlaps and 19 of 46 controls. A private
+balcony claim and a garden listed in building boilerplate need
+not conflict. Neither interpretation proves a bad link. There
+were only 16 buildings among overlaps and seven among controls.
+One building supplied 16 overlaps. The review gives no basis to
+promote all links or to split a home automatically on timing alone.

@@ -53,9 +53,35 @@ def check():
             for k, v in sorted(counts.items())
         ],
     )
-    print(
-        Counter((k["stratum"], a["building"]) for k, a in zip(key, ads)).most_common(3)
-    )
+    sensitivity = []
+    for group in ("overlap", "control"):
+        sample = [
+            (r, a, b)
+            for k, r, a, b in zip(key, ads, *reads, strict=True)
+            if k["stratum"] == group
+        ]
+
+        def outdoor(r):
+            x, y = (set(r[t].get("outdoor") or []) for t in ("older", "later"))
+            return bool(x and y and x != y)
+
+        def agree(a, b):
+            return a["verdict"] == b["verdict"] == "same"
+
+        sensitivity.append(
+            dict(
+                group=group,
+                n=len(sample),
+                buildings=len({r["building"] for r, _, _ in sample}),
+                largest=max(Counter(r["building"] for r, _, _ in sample).values()),
+                both_same=sum(agree(a, b) for _, a, b in sample),
+                outdoor_conflict=sum(outdoor(r) for r, _, _ in sample),
+                same_without_conflict=sum(
+                    agree(a, b) and not outdoor(r) for r, a, b in sample
+                ),
+            )
+        )
+    write("outdoor.csv", sensitivity)
 
 
 if __name__ == "__main__":
