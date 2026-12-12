@@ -795,7 +795,9 @@ def test_ledger_rows_nulls_sqft_equal_to_ask():
     import duckdb
 
     sql = (PROJECT / "models" / "analysis" / "ledger_rows.sql").read_text()
-    body = sql[sql.index("WITH live AS") :]
+    body = sql[sql.index("WITH live AS") :].replace(
+        "@VAR('withhold_stale_concessions')", "false"
+    )
     con = duckdb.connect(":memory:")
     con.execute("CREATE SCHEMA ledger; CREATE SCHEMA analysis;")
     con.execute("""
@@ -814,7 +816,8 @@ def test_ledger_rows_nulls_sqft_equal_to_ask():
         CREATE TABLE analysis.latest_ask (listing_id VARCHAR, latest_ask DOUBLE, how VARCHAR);
         CREATE TABLE analysis.concessions (
             listing_id VARCHAR, net_effective_rent DOUBLE, factor DOUBLE,
-            gross_prices DOUBLE[], net_prices DOUBLE[], months_free DOUBLE, lease_term DOUBLE
+            gross_prices DOUBLE[], net_prices DOUBLE[], months_free DOUBLE, lease_term DOUBLE,
+            stale_price_only BOOLEAN
         );
         CREATE TABLE analysis.relist_units (unit_id VARCHAR, relist_unit VARCHAR);
 
@@ -835,7 +838,7 @@ def test_ledger_rows_nulls_sqft_equal_to_ask():
             ('6', 3200, 'page price');
 
         INSERT INTO analysis.concessions VALUES
-            ('6', NULL, 0.75, [3200.0], [], 3.0, 12.0);
+            ('6', NULL, 0.75, [3200.0], [], 3.0, 12.0, false);
 
         INSERT INTO ledger.entries VALUES
             ('e5', '5', 'set', 'square_feet', NULL, NULL, NULL, 652, NULL);

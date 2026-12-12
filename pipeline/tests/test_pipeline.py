@@ -505,6 +505,86 @@ def test_ask_check_cases(tmp_path, monkeypatch):
     assert flagged.listing_id.tolist() == [ids[(3, 1250)]]
 
 
+@pytest.mark.parametrize("withhold,days", [(False, 7), (True, 7), (True, 30)])
+def test_stale_concession_scope(tmp_path, monkeypatch, withhold, days):
+    """A discarded later ask alone supports #190's terms. Keep the fallback by
+    default. The isolated build must leave all contemporaneous offers alone."""
+    monkeypatch.setenv("PIPELINE_STALE_DAYS", str(days))
+    if withhold:
+        monkeypatch.setenv("PIPELINE_WITHHOLD_STALE_CONCESSIONS", "1")
+    else:
+        monkeypatch.delenv("PIPELINE_WITHHOLD_STALE_CONCESSIONS", raising=False)
+    export = tmp_path / "export"
+    shutil.copytree(FIXTURE / "cases" / "export", export)
+    tower = json.dumps({"id": "900040", "slug": "900040-case-street-new_york"})
+    append_answers(
+        export,
+        answers("building_id", [("900040", tower)], 40, "2026-09-01T12:00Z"),
+        "buildings",
+    )
+    may, july = "2026-05-01", "2026-07-01"
+
+    def ad(listing, net=3025, page=3300, day="2026-07-20", changes=None, **values):
+        pricing = {
+            "price": page,
+            "priceChanges": [
+                {"changedAt": f"{when}T10:00:00.000-04:00", "price": price}
+                for when, price in (changes or [(may, 3000), (day, 3300)])
+            ],
+            "monthsFree": 1,
+            "leaseTermMonths": 12,
+            "netEffectiveRent": net,
+        }
+        record = row_record(
+            listing, may, f"{listing % 100}a", building="900040", pricing=pricing
+        )
+        row = dict(
+            json.loads(record), status="OFF_MARKET", offMarketAt=july, onMarketAt=may
+        )
+        return listing, json.dumps({**row, **values})
+
+    records = [
+        ad(9000190),
+        ad(9000191, net=None),
+        ad(9000192, net=2750),
+        ad(9000193, page=3600, net=3300),
+        ad(9000194, day="2026-07-08"),
+        ad(9000195, status="ACTIVE", offMarketAt=None),
+        ad(
+            9000196,
+            statusChanges=[
+                {"changedAt": "2026-07-18T10:00:00.000-04:00", "status": "ACTIVE"},
+            ],
+        ),
+        # Both late $10,000 changes are discarded as placeholders. The first
+        # is also in-window, so the second cannot be the only source of terms.
+        ad(
+            9000197,
+            page=10000,
+            net=9166.67,
+            changes=[(may, 3000), ("2026-07-03", 10000), ("2026-07-20", 10000)],
+        ),
+    ]
+    append_answers(export, answers("listing_id", records, 20, "2026-09-02T12:00Z"))
+    ctx = context(monkeypatch, tmp_path / "state", export)
+    ctx.plan(auto_apply=True, no_prompts=True)
+    frame = ctx.fetchdf("""
+        SELECT listing_id, stale_price_only, latest_gross, latest_ask,
+               r.months_free IS NULL AS withheld
+        FROM analysis.concessions c JOIN analysis.ledger_rows r USING (listing_id)
+        WHERE listing_id BETWEEN '9000190' AND '9000197' ORDER BY listing_id
+    """)
+    stale = days == 7
+    assert frame.listing_id.tolist() == [str(i) for i in range(9000190, 9000198)]
+    assert frame.stale_price_only.tolist() == [stale] + [False] * 7
+    assert frame.withheld.tolist() == [stale and withhold] + [False] * 7
+    assert frame.latest_gross.tolist() == [3000 if stale else 3300] * 3 + [3600] + [
+        3300
+    ] * 3 + [3000]
+    assert frame.latest_ask.iloc[0] == ((3000 if withhold else 2750) if stale else 3025)
+    assert frame.latest_ask.tolist()[3:] == [3300] + [3025] * 3 + [2750]
+
+
 def test_concession_cases(tmp_path, monkeypatch):
     """analysis.concessions and analysis.rows give these made-up one-bedrooms of building
     900040 their asks net of the free months their latest records offer. Each first asks

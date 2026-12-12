@@ -1,0 +1,5 @@
+dataset,fold,fit_ready,offers,divergent,flagged,buildings,adjusted,over_90_days,already_net,earlier_captures,same_terms,captured_by_close,amount_and_terms
+archive,0,1435298,119472,834,737,266,706,208,31,8,3,1,1
+archive,1,1432044,116941,767,603,267,581,115,22,4,2,0,0
+fit,0,1434022,119244,832,735,266,704,208,31,6,1,1,1
+fit,1,1430832,116739,767,603,267,581,115,22,4,2,0,0

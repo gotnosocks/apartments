@@ -38,9 +38,24 @@ def build(monkeypatch, tmp_path):
     return load("build", BUILD).build
 
 
+@pytest.mark.parametrize("shared", ["state", "out"])
+def test_sensitivity_build_requires_isolated_paths(tmp_path, monkeypatch, shared):
+    module = load("build", BUILD)
+    monkeypatch.setenv("PIPELINE_WITHHOLD_STALE_CONCESSIONS", "1")
+    monkeypatch.setattr(module, "DEFAULT_STATE", tmp_path / "state")
+    monkeypatch.setattr(module, "DEFAULT_OUT", tmp_path / "out")
+    state = module.DEFAULT_STATE if shared == "state" else tmp_path / "scratch"
+    out = module.DEFAULT_OUT if shared == "out" else tmp_path / "scratch"
+    with pytest.raises(SystemExit, match="separate --state and --out"):
+        module.build(tmp_path / "export", state, out)
+    assert not state.exists() and not out.exists()
+
+
 def test_build_writes_hashed_files_and_a_catalog_line(tmp_path, build):
     export = copy_export(tmp_path)
     first = build(export, tmp_path / "state", tmp_path / "out")
+    assert first["withhold_stale_concessions"] is False
+    assert first["stale_price_only_before_deduplication"] == 0
     frames = {}
     for stem, key, model in (
         ("rows", "rows", "analysis.rows"),

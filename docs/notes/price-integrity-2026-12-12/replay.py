@@ -63,6 +63,12 @@ def setup(c, tag):
 
 def replay(c, tag):
     setup(c, tag)
+    mismatch = c.sql("""select count(*) from timeline s full join analysis.concessions t using(listing_id)
+                     where s.stale_only is distinct from t.stale_price_only""").fetchone()[
+        0
+    ]
+    if mismatch:
+        raise ValueError(f"{mismatch} differences in temporal check")
     print(
         c.sql("""select count(*),countif(divergent),countif(stale_only),countif(stale_only and discounted),
             countif(stale_only and gap>90) from timeline where fold=0""").fetchone()

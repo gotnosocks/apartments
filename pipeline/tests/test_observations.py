@@ -128,9 +128,14 @@ def test_observations_load_as_the_chains(tmp_path, build, converter):
         "rows": {**line["rows"], "path": rows.name, "sha256": converter.sha256(rows)},
     }
     dirty = {**line, "code": {**line["code"], "clean": False}, "rows": {"sha256": "0"}}
+    sensitivity = {**clean, "rows": line["rows"], "withhold_stale_concessions": True}
     (catalog / "catalog.ndjson").write_text(
-        json.dumps(clean) + "\n" + json.dumps(dirty) + "\n" + json.dumps(dirty)[:20]
+        "".join(json.dumps(e) + "\n" for e in [clean, sensitivity, dirty])
+        + json.dumps(dirty)[:20]
     )
+    assert converter.pick_build(catalog, original, None)["catalog"][
+        "withhold_stale_concessions"
+    ]
     # An ad left out of the chain's audit IDs, and an ad the served dataset gives another.
     new_ad, other_id = (
         expected[0]["source_listing_id"],
