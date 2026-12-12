@@ -56,3 +56,19 @@ training change or paid fit.** The sampled screen calls `candidate`
 for reproducibility. The experimental `placement` wrapper additionally
 vetoes the charge and inquiry wording and has regression cases for
 both. It has no independent validation or downstream use.
+
+### Fixed effects and unit histories
+
+The [conditional score](laundry-fill-2026-12-12/fixed.csv) verified
+the unit-mean increments to 1e−12. Across 950 closed ads, 406 improved,
+but the group lost 72.89 ± 24.97 nats (building SE). Median absolute
+log error rose 7.58%, the signed median moved from +.00242 to −.01845,
+and 80% coverage fell from 80.95% to 75.68%. Both building halves
+lost density. Cases changed on the current ad lost 55.40 ± 18.39
+(404), and changes confined to earlier ads lost 17.49 ± 4.95 (546).
+Twenty-nine open ads were near zero in aggregate. Multiple changed
+ads in one history yielded particularly poor results (−63.58 ± 9.49
+on 256 closed cases). The gain in the earlier current-indicator-only
+check does not carry through the actual unit history calculation.
+This is a fixed-coefficient sensitivity test. A refit could change
+the coefficients, but neither gate justifies trying it.
