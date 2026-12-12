@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-12",
+  "history": 2722195,
+  "sizes": {
+    "boro": 3,
+    "area": 191,
+    "segment": 18,
+    "comps": 1090,
+    "bid": 143147,
+    "layout": 260801,
+    "stack": 987510,
+    "uid": 1448393,
+    "block": 7446
+  },
+  "comparables": {
+    "month": 6178,
+    "n": 408853,
+    "usable_net": 397245
+  },
+  "replay": {
+    "n": 15,
+    "fields": 63,
+    "max_absolute": 0.0,
+    "unequal": 0
+  },
+  "index": {
+    "index.json": "9b6b65411dbe1fd55df16258e2d7a3e420068c0b62fc2ae52b02322e734307fd",
+    "boro.parquet": "300d1338092eb25516e715d95f065391b175df2d1cc5d95fcf44819f02527ad9",
+    "area.parquet": "53cbdfe4fd32950f79369cd7e51a8f73f0ac68c60cd091f83d0069057078ae4c",
+    "segment.parquet": "cdf40c90144fb3c3f6545c060792b80f8e02901094ebc52b2c1fe18beeaca6ae",
+    "comps.parquet": "dc901fa19e4ffa88cbe558c82ed1e5e9fb4d2976aef616345ef2404199b871d1",
+    "bid.parquet": "d6b761639c3f3eb0429b3e267fb2e73a9fcfe44ba8f9370c2f0ff5c6656b1450",
+    "layout.parquet": "ad6b317f9c1ed5bf12a4065a1ce04624074d5536ec27479753c20385802b34ae",
+    "stack.parquet": "92a91858427a74787575ce0fb7a519eb9f6651a90a7a69ccf8330a892aad8ed1",
+    "uid.parquet": "3c2bcb28ee03f82170619d9fc9cdfcff5dddc8fa3e55a46ab140664408c0999e",
+    "block.parquet": "6a15a8d4eec06021b94c415797ffbf9e6c43a2c0dfa78f62330731e4de96e908",
+    "neighbors.parquet": "5cef5b623bf14e240839768c55db99f1de7b52e09f0f64ab251d7bb4276344e7",
+    "known.parquet": "1e7b0d081e1b4d71421ce072bc7a61e5a38f98e0e1b6dd7275c52a9b2ba4ad4d",
+    "lots.parquet": "f029400d4f9ec2d6b370ba162d2df60ece22ed5c9db6d4b020c284bf54c939cb",
+    "examples.parquet": "d347a1c9d40162f7327bcd9cfa70122657bb475e06a71fa3f50347ec5a9613e4"
+  },
+  "context": {
+    "n": 162867,
+    "fields": 58,
+    "max_absolute": 0.0,
+    "unequal": 0
+  }
+}

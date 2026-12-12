@@ -1113,3 +1113,28 @@ location difference below 0.015 and overall median percentage errors
 within 0.01 percentage points. Compare all saved context columns and
 check the fast index against the revised arithmetic. Make the later
 single-day test compare two executions of the same new arithmetic.
+
+## Numerical results and training windows for the stay event
+
+Two full computations with and without extra query rows agree exactly
+for all 9,446,286 static feature values on 162,867 ads. All 63
+predictions and features also matched at the 15 fixed-day ads. The
+85,912 July through December predictions vs the original had 93 rows
+(0.108%) differing by over 2e−6 on one or more of the five outputs.
+The largest location differences were 0.0015674 (opening) and 0.0008002
+(net). Median absolute percentage error and 80% interval coverage
+were unchanged for both July–November outcomes and December openings.
+All 839 July 1 predictions still agree. The earlier model and headline
+statistics remain archived. These comparisons passed every threshold.
+
+The conditional probability recalibration specified above now uses
+the groupwise chronology and the same frozen weights. Some March
+and April ads helped set the temperature and intercept corrections of
+the component laws. March openings also helped train the opening scale.
+The new stack fits to those months. May ads used only for validation
+are absent from both layers of fitting. Keep the main March–April rule
+as recorded. For a check on censoring, repeat the procedure using only
+outcomes released by April 30. Expect this check to overestimate staying
+unchanged relative to the longer window by at least half a point, since
+short histories give fewer opportunities to change. Report this check
+separately. It will not determine which model to use.

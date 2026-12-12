@@ -149,3 +149,21 @@ def test_opening_selection_uses_the_development_gate_and_all_listings():
             delta = sum(c["mean"] for c in scenario["components"].values())
             assert np.isclose(delta, scenario["log_net"]["mean"])
     assert dev["conditional"]["selected"] and not dev["blind"]["selected"]
+
+
+def test_independent_archive_computations_match_exactly():
+    val = json.loads((RESULTS / "index_check.json").read_text())
+    for name in ("replay", "context"):
+        assert val[name]["max_absolute"] == 0 and val[name]["unequal"] == 0
+    assert val["replay"]["fields"] == 63
+    assert val["context"]["fields"] == 58
+    old = json.loads((RESULTS / "numerical.json").read_text())
+    assert old["price"]["fraction"] < 0.02
+    assert old["first_day"]["unequal"] == 0
+    for split in ("july_november", "december"):
+        for comparison in old[split].values():
+            assert comparison["grouped"]["n"] == comparison["archived"]["n"]
+            assert (
+                abs(comparison["grouped"]["mdape"] - comparison["archived"]["mdape"])
+                < 0.0001
+            )

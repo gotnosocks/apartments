@@ -24,6 +24,7 @@ def comparables(
     *,
     centered: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
     asof: int | None = None,
+    since: int | None = None,
     workers: int = 12,
 ) -> dict[str, np.ndarray]:
     """Embed geography and layout, then refine matches by vintage and property scale.
@@ -76,7 +77,7 @@ def comparables(
     )
     result = {f"peer_{k}": np.full(len(f), np.nan, np.float32) for k in names}
     for t in np.unique(month[when >= days("2019-01-01")]):
-        if asof is not None and t != asof:
+        if (asof is not None and t != asof) or (since is not None and t < since):
             continue
         a, b = np.searchsorted(when, [t - WINDOW, t])
         pool = np.where(valid[a:b])[0] + a

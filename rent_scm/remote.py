@@ -137,6 +137,8 @@ def pack(folder: Path, weights: bool = False, *, pressure: Path | None = None) -
                 folder / "response",
                 folder / "endpoint",
                 folder / "entry",
+                folder / "state",
+                folder / "complete_peers",
             ):
                 continue
             if p.is_file() and (

@@ -28,10 +28,10 @@ def source(db: duckdb.DuckDBPyConnection, work: Path, out: Path, date: str) -> N
     columns = ", ".join(f"p.{k}" for k in INPUTS)
     db.execute(
         f"""
-        copy (select {columns},lot_unit_area,rent,
-            if(end_day+7<$date::date,net,rent) as net,
+        copy (select {columns},if(day<$date::date,rent,1.)::double as rent,
+            if(end_day+7<$date::date,net,if(day<$date::date,rent,1.))::double as net,
             if(end_day+7<$date::date,end_day,NULL) as end_day
-            from p join lots using(bid) where day<$date::date)
+            from p where day<=$date::date)
             to $out (format parquet, compression zstd)
     """,
         dict(date=date, out=str(out)),
@@ -72,29 +72,42 @@ def launch(work: Path, date: str, cloud: bool) -> None:
     with TemporaryDirectory(dir=work) as tmp:
         directory = Path(tmp)
         src = directory / "history.parquet"
+        narrow = directory / "narrow.parquet"
+        from .attach import enrich
+
         model = directory / "model"
         model.mkdir()
         trajectory = load(HERE / "trajectory_frozen.json")
         for name in ("reference.txt", "pressure.txt"):
             verify(work / "trajectory" / name, trajectory[name])
             shutil.copy(work / "trajectory" / name, model / name)
-        dump(model / "fit.json", dict(date=date))
-        with duckdb.connect(
-            config={
-                "memory_limit": "800MB",
-                "threads": 2,
-                "preserve_insertion_order": False,
-                "temp_directory": str(directory / "tmp"),
-            }
-        ) as db:
-            source(db, work, src, date)
-            if cloud:
-                from .remote import pack, submit
+        dump(
+            model / "fit.json",
+            dict(date=date, weight=load(work / "blend" / "fit.json")["weight"]),
+        )
+        for name in ("state", "complete_peers"):
+            (model / name).mkdir()
+            for member in (work / name).glob("*.txt"):
+                shutil.copy(member, model / name)
+        config = {
+            "memory_limit": "550MB",
+            "threads": 2,
+            "preserve_insertion_order": False,
+            "temp_directory": str(directory / "tmp"),
+        }
+        with duckdb.connect(config=config) as db:
+            source(db, work, narrow, date)
+        enrich(work, narrow, src, "peers")
+        if cloud:
+            from .remote import pack, submit
 
-                submit(work, out, src, "history_index", pack(model, weights=True))
-            else:
-                out.mkdir()
-                build(src, model, out, date)
+            submit(work, out, src, "history_index", pack(model, weights=True))
+        else:
+            out.mkdir()
+            build(src, model, out, date)
+        with duckdb.connect(config=config) as db:
+            db.read_parquet(str(work / "panel.parquet")).create_view("p")
+            db.read_parquet(str(work / "parcel.parquet")).create_view("lots")
             supplement(db, work, out, date)
 
 
@@ -135,20 +148,17 @@ def check(work: Path) -> dict:
             index_hashes[item] = hashlib.file_digest(file, "sha256").hexdigest()
     ads = pd.read_parquet(out / "examples.parquet")
     a = score(work, out, ads)
-    b = pd.read_parquet(work / "blend" / "predictions.parquet")
+    b = pd.read_parquet(out / "sequential.parquet")
     result = dict(
         date=date,
         history=cfg["rows"],
         sizes=cfg["sizes"],
         comparables=cfg["neighbors"],
-        replay=compare(a, b[b.day == date], PRICE),
+        replay=compare(a, b[b.day == date], PRICE + STATIC),
         index=index_hashes,
     )
     c = pd.read_parquet(out / "contexts.parquet")
-    d = pd.read_parquet(work / "entry" / "predictions.parquet")
-    result["context"] = compare(
-        c[c.day.between("2026-07-01", "2026-11-01", inclusive="left")], d, STATIC
-    )
+    result["context"] = compare(c, b[b.day < date], STATIC)
     dump(work / "index_check.json", result)
     return result
 

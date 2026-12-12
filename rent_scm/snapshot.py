@@ -244,12 +244,30 @@ def calibrators(f: pd.DataFrame, x: dict, model: Path, out: Path, threads: int) 
 
 
 def build(panel: Path, model: Path, out: Path, date: str) -> None:
+    """Construct the index from prior observations, then replay without padding."""
+    import gc
+
+    from .forecast import INPUTS
+    from .train import load_panel
+
+    stream = load_panel(panel)
+    today = stream.day.eq(date)
+    if (stream.day > date).any() or not (
+        stream.loc[today, ["rent", "net"]] == 1
+    ).all().all():
+        raise ValueError("Index source includes a later or labeled query")
+    cols = [*INPUTS, "rent", "net", "end_day", "lot_unit_area"]
+    prefix(stream.loc[~today, cols].reset_index(drop=True), model, out, date)
+    gc.collect()
+    sequential(stream, model, out)
+
+
+def prefix(f: pd.DataFrame, model: Path, out: Path, date: str) -> None:
     import lightgbm as lgb
 
     from .history import physical
-    from .train import THREADS, load_panel, predict
+    from .train import THREADS, predict
 
-    f = load_panel(panel)
     hidden = f.end_day.isna()
     if (
         not np.array_equal(f.rent[hidden], f.net[hidden])
@@ -274,3 +292,35 @@ def build(panel: Path, model: Path, out: Path, date: str) -> None:
     )
     dump(out / "index.json", spec)
     calibrators(f, x, model, out, THREADS)
+
+
+def sequential(f: pd.DataFrame, model: Path, out: Path) -> None:
+    """Second independent chronological evaluation, including the masked index day."""
+    from .blend import mix
+    from .evaluate import load
+    from .nowcast import arm, predict_file
+    from .peers import comparables
+    from .train import design
+    from .transition import STATIC
+
+    start = "2026-03-01"
+    ids = f.day.ge(start).to_numpy()
+    sample = f.loc[ids].reset_index(drop=True)
+    x = design(f, model, True, False)
+    x.update(state_features(f, x))
+    recent = {k: v[ids] for k, v in x.items()}
+    a = arm(sample, recent, model / "state")
+    recent["expected"] = predict_file(model, "pressure", recent) + recent["anchor"]
+    for key in STATIC:
+        if key not in a:
+            a[key] = recent[key]
+    x["lot_unit_area"] = number(f, "lot_unit_area")
+    for name, val in comparables(f, x, since=days(start)).items():
+        recent[name] = val[ids]
+    for name in sample:
+        if name.startswith(("lot_", "space_")):
+            recent[name] = number(sample, name)
+    b = arm(sample, recent, model / "complete_peers")
+    mix(a, b, load(model / "fit.json")["weight"]).to_parquet(
+        out / "sequential.parquet", index=False, compression="zstd"
+    )

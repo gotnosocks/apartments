@@ -62,3 +62,17 @@ def test_counterfeit_unavailable_labels_do_not_change_any_feature():
         np.testing.assert_allclose(
             original[k][:4], altered[k][:4], equal_nan=True, err_msg=k
         )
+
+
+def test_roundoff_does_not_propagate_across_groups_from_future_rows():
+    # Keys sort by group then time. A global double-precision accumulator
+    # would swallow this small squared premium once the first group gets big.
+    n = 20000
+    group = np.r_[0, 1, 1, np.zeros(n, dtype=int)]
+    event = np.r_[1, 1, 2, np.full(n, 5, dtype=int)]
+    vals = np.r_[0.75, 1.0e-14, 0.0, np.full(n, 0.50)]
+    query = Past.make(group, event, event)
+    a = query.means(vals, (50,))[50][0][2]
+    vals[3:] = 0.0
+    b = query.means(vals, (50,))[50][0][2]
+    assert a == b == np.float32(1.0e-14)

@@ -75,12 +75,19 @@ class Past:
             raise ValueError("History values must be finite")
         cum = np.empty(len(value) + 1)
         cum[0] = 0.0
-        np.cumsum(value[self.order], dtype=np.float64, out=cum[1:])
+        # Reset the accumulator at every group boundary. A single global
+        # prefix sum cancels algebraically but can transmit roundoff from
+        # unrelated later events into a variance (and thus a tree split).
+        ordered = pd.Series(value[self.order], dtype=np.float64)
+        cum[1:] = ordered.groupby(self.keys // STRIDE, sort=False).cumsum().to_numpy()
         results = {}
         for window in windows:
             low, hi = self.bounds(window)
             count = hi - low
-            mean = (cum[hi] - cum[low]) / np.maximum(count, 1)
+            subtract = (low > 0) & (
+                self.keys[np.maximum(low - 1, 0)] // STRIDE == self.query // STRIDE
+            )
+            mean = (cum[hi] - np.where(subtract, cum[low], 0.0)) / np.maximum(count, 1)
             mean[count == 0] = np.nan
             results[window] = (mean.astype(np.float32), count.astype(np.float32))
         return results

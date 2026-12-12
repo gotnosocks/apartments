@@ -85,6 +85,7 @@ def evidence() -> dict:
     source = load(HERE / "results" / "opportunity.json")
     alternate = load(HERE / "results" / "balanced.json")
     final = load(HERE / "results" / "endpoint_test.json")
+    opening = load(HERE / "results" / "chain_test.json")
     returns = {}
     for exposure in ("explicit", "broad"):
         for year in (2024, 2025, 2026):
@@ -160,6 +161,14 @@ def evidence() -> dict:
         fixed=fixed,
         bounds=bounds,
         returns=returns,
+        chain=dict(
+            supported=opening["supported"],
+            baseline=opening["supported_baseline"],
+            changes={
+                key: {k: v["mean"] for k, v in row.items() if k != "components"}
+                for key, row in opening["interventions"].items()
+            },
+        ),
         last=dict(
             baseline=final["supported_baseline"],
             changes={
@@ -226,6 +235,12 @@ def bundle(work: Path) -> Path:
     for name in ("chain_dev.json", "chain_test.json"):
         if load(work / "entry" / name) != load(HERE / "results" / name):
             raise ValueError(f"Opening-to-exit result changed in {name}")
+    index = load(HERE / "results" / "index_check.json")
+    if index != load(work / "index_check.json"):
+        raise ValueError("Inconsistent index validation")
+    for key in ("state", "complete_peers"):
+        if hashes[key]["reference.txt"] != hashes["trajectory"]["reference.txt"]:
+            raise ValueError("The history index requires a single reference model")
     dest = work / "nyc-rent-scm.zip"
     manifest = {}
     with zipfile.ZipFile(
@@ -236,8 +251,12 @@ def bundle(work: Path) -> Path:
     ) as z:
 
         def add(p: Path, key: Path):
+            if str(key) in manifest:
+                raise ValueError(f"Duplicate file in bundle: {key}")
             z.write(p, str(key))
-            manifest[str(key)] = hashlib.sha256(p.read_bytes()).hexdigest()
+            with p.open("rb") as stream:
+                manifest[str(key)] = hashlib.file_digest(stream, "sha256").hexdigest()
+            return manifest[str(key)]
 
         files = [
             *HERE.glob("*.py"),
@@ -253,6 +272,17 @@ def bundle(work: Path) -> Path:
         for key, model in hashes.items():
             for member in [*model, "predictions.parquet"]:
                 add(work / key / member, Path("data/model/scm") / key / member)
+        for member, expected in sorted(index["index"].items()):
+            if Path(member).name != member or member in (
+                "contexts.parquet",
+                "sequential.parquet",
+            ):
+                raise ValueError("Unexpected index member")
+            if (
+                add(work / "index" / member, Path("data/model/scm/index") / member)
+                != expected
+            ):
+                raise ValueError(f"Saved index changed in {member}")
         add(
             work / "endpoint" / "endpoint_dev.json",
             Path("data/model/scm/endpoint/endpoint_dev.json"),
