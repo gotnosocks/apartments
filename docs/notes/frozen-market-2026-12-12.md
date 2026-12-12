@@ -127,3 +127,22 @@ The [comparison](frozen-market-2026-12-12/compare.py) and
 directory with the unaltered December 11 NYC sample passed through
 `rentfrontier.market` as `market/` and the six same-source
 `--as-of` builds named for the dates in ISO format.
+
+### What the final history missed
+
+A [check against the pinned answer and episode tables](frozen-market-2026-12-12/crosscheck.py)
+found that the [first pass](frozen-market-2026-12-12/first-pass.csv)
+matched every final single-span history and both response IDs. Yet
+one accepted December 5 listing had an observed terminal answer
+and then an ACTIVE answer during follow-up. Other dates showed up
+to two, and the December 5 group included ten ads seen paused.
+The final history need not preserve what appeared between snapshots.
+
+Before scoring, tighten the rule to abstain on any intervening
+paused or terminal payload. Use the first and last capture of every
+distinct payload, looking strictly between the two matched responses.
+This conservative screen can exclude consistent confirmations of
+a terminal status. It avoids interpreting a repeated or conflicting
+exit as a new price observation. Require the independent answer-level
+check to find no earlier terminal or paused captures among accepted
+outcomes. Keep the earlier results as a sensitivity check only.
