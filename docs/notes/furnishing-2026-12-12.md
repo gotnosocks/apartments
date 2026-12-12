@@ -202,3 +202,29 @@ flag on the third home overrides roof-only prose. The final ads and
 rows hashes matched a rebuild from scratch. The shared parser is in
 the projection fingerprint, so a code change invalidates cached
 attribute readings.
+
+### Controlled fit
+
+Run `160356f9` cost $3.32. Maximum split R-hat was 1.004985 and
+minimum bulk ESS 1,220. The [paired check](furnishing-2026-12-12/paired.csv)
+matched all 226,320 outcomes. Among the 311 closed ads gaining
+earlier listings, 190 improved. The total gain was 13.47 ± 7.75
+nats. Both halves gained (7.81 and 5.66), as did the group with
+a single earlier observation (8.77 in 122, more per ad than 4.71
+in the other 189). Median absolute log error fell 9.40%, from
+.03754 to .03401, driven by 2023 onward. Coverage moved from 79.10%
+to 78.14% and low/high 1% tails went from 6/2 to 5/3.
+
+All 5,270 closed ads at exposed sites gained 19.25 ± 13.76 nats,
+but elsewhere 211,069 ads lost 45.68 ± 18.73. Across all closed ads
+the change was −26.42 ± 23.24, with median error down .03% and
+coverage moving from 80.18% to 80.19%. The 9,981 active ads changed
+by −1.08 ± 9.17. Fifteen active ads with added history gained
+.93 ± 1.41 while all 254 active ads at exposed sites lost 6.39 ±
+7.64 and their median error rose 9.58%.
+
+The expected direction on the primary group held, but the primary
+gain missed two building SE and fell short of the forecast. This
+fit does not qualify for use. The evidence for distinguishing furniture
+in common or outdoor spaces from a furnished home still holds. Keep
+the parser correction and evaluate future builds on their own merits.
