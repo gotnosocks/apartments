@@ -98,3 +98,57 @@ overall median absolute error increase below 0.5% relative and coverage
 no further from nominal by more than 0.2 percentage points. Check both
 tails. Use four chains, 150 warmup, 1,500 draws, keep every 12th, seed 1
 and the control's exact model settings. No publication.
+
+## What the readers found
+
+Two independent readers classified each pair. Across the three discovery
+packets, the first used OpenAI and Google and the other two used OpenAI
+and Anthropic. An initial read of packet two missed the text fields.
+It was discarded and replaced before joining any votes. Of 600 ad slots
+597 had nonempty text. No photos or plans were available on disk for
+these samples. The [rubric](identity-quality-2026-12-11/rubric.md)
+describes the limits of stored media identifiers. The reviewers used the
+same source ads and are language models, so these are corroboration rates
+and cannot establish title or physical identity.
+
+[Discovery votes](identity-quality-2026-12-11/discovery.csv) by stratum
+
+| Pairs | Read | Both same | Both different | Both unsure | One unsure | Opposed |
+|---|---:|---:|---:|---:|---:|---:|
+| Missing area becomes stated, bedroom count changes | 120 | 91 | 3 | 9 | 15 | 2 |
+| Floor disagreement on different pages | 45 | 3 | 30 | 0 | 11 | 1 |
+| Other aliases | 25 | 10 | 0 | 6 | 7 | 2 |
+| Other bedroom change | 15 | 13 | 0 | 1 | 1 | 0 |
+| Large area change | 25 | 24 | 0 | 0 | 1 | 0 |
+| Different existing pieces | 35 | 21 | 1 | 3 | 10 | 0 |
+| Same bedroom control | 35 | 31 | 0 | 1 | 3 | 0 |
+
+On this evidence, a size change is a weak reason to separate homes. The
+bedroom exception often appears to preserve the right history. Distinct
+unit claims on different floors are worth inspection. The sample sizes
+are allocated by stratum and must not be pooled to estimate an error rate.
+
+### Recurring review
+
+From the checkout, with the frontier dependencies installed, run
+
+```sh
+PYTHONPATH=frontier/src .venv/bin/python -m rentfrontier.history_screen \
+  --catalog /data1/apartments/pipeline/datasets output/history-review-DATE
+```
+
+The [screen](../../frontier/src/rentfrontier/history_screen.py) verifies
+catalog hashes and writes a new folder with a manifest and pairs.csv.
+Review the two response IDs in each row against both original descriptions,
+the displayed units and any available media. Entries are review requests
+only. Never apply them automatically or choose holdout edits from the
+queue. It reads the newest clean catalog entry, skips tied days, counts
+distinct matching media keys, and takes the last capture of compacted
+records. It omits rents and descriptions from the output. No scheduled
+job or change to ledger rules is installed.
+
+On the December 11 build the output matched the independently materialized
+research pairs in both directions by later ID, earlier ID and rule, with
+zero differences. The 159 possible separations represent just 65 distinct
+unordered label pairs in 50 buildings. The 2,523 possible reconnections
+span 1,589 buildings. Repeated pairs within a building are dependent.

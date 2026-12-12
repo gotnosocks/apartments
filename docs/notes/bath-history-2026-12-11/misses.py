@@ -16,7 +16,7 @@ import numpy as np
 from rentfrontier import descriptions
 
 
-def draw(run, out):
+def draw(run, out, seed=20261211, discovery_only=False):
     result = json.loads((run / "result.json").read_text())
     if result["diagnostics"]["passes"] is not True:
         raise ValueError("convergence gate failed")
@@ -25,11 +25,18 @@ def draw(run, out):
     files = manifest["build"]
     with np.load(run / "pred_scores.npz") as z:
         lids, buildings, cdf = z["listing"], z["building"], z["cdf"]
-    rng = random.Random(20261211)
+    rng = random.Random(seed)
     pool = sorted(set(buildings))
     rng.shuffle(pool)
     read = set(pool[: len(pool) // 2])
     with duckdb.connect(config={"threads": 2, "memory_limit": "1GB"}) as con:
+        if discovery_only:
+            con.register("pool", dict(building=np.array(pool)))
+            read = set(
+                con.sql(
+                    "select building from pool where md5_number_lower(building)%2=0"
+                ).fetchnumpy()["building"]
+            )
         con.register("held", dict(listing_id=lids))
         # Leave marked concessions, nonstandard products and known size conflicts
         # out of the candidate pool before drawing the three groups.
@@ -109,5 +116,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path)
     parser.add_argument("out", type=Path)
+    parser.add_argument("--seed", type=int, default=20261211)
+    parser.add_argument("--discovery-only", action="store_true")
     args = parser.parse_args()
-    draw(args.run, args.out)
+    draw(args.run, args.out, args.seed, args.discovery_only)
