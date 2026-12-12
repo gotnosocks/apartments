@@ -656,3 +656,17 @@ log score and coverage no further from 80%. Score the later period
 descriptively because its misses motivated this check. This condition
 predicts observed prices of a distinct type of offering. It cannot
 identify eligibility, legal rent or the causal effect of regulation.
+
+## Advertised ceiling development results
+
+The narrower marker flagged 5,478 out of 2,722,210 ads. The general
+regulation marker flagged 65,980, with 4,158 shared. In development 34.62%
+of 78 released flagged net asks and 35.36% of 181 flagged opening asks
+were below their forecast 10th percentile. For ordinary regulation mentions
+without this marker the figures were 12.15% and 10.63%. The simple
+adjustment improved coverage from 60.26% to 75.64% on net and 58.56%
+to 76.24% on opening. Log score improved on both. The predicted 2-point
+reduction in median error did not materialize. The net median error
+worsened from 6.60% to 7.35%. The opening median error moved from 5.91%
+to 5.77%, just passing the pre-specified gate. Freeze only the opening
+alternative. Keep both original outputs primary.
