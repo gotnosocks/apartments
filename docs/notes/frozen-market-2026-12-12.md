@@ -1,0 +1,34 @@
+# Can the final archive reconstruct an earlier market?
+
+### Protocol before comparing the snapshots
+
+Use every available distinct scoring day with a five-borough market
+dataset, November 9, 18, 20, 23, 30 and December 5. For November 23
+use the latest rebuild on the same collection. Keep each historical
+sample as built. Compare with a separate December 11 build from the
+original catalog, before the staged exclusions and furnishing change.
+Use historical scoring days, including the collection that ran
+past midnight. Never equate the day with a known instant of capture.
+
+Reproduce the [calendar rule](../../frontier/src/rentfrontier/market.py)
+on December 11 for each earlier date. Tabulate the full intersection
+and differences, separating new coverage from reclassification. Among
+earlier open ads now assigned to training, measure how often the
+latest ask or the ad's layout changed. Check if the error remains
+when the ending date precedes the cutoff by more than one day. An
+ad captured open on the scoring day could close later the same day.
+This is a disagreement between two estimands, insufficient evidence
+that dates were misrecorded. Quantify the amount of later information
+on the other side too, including ads that first appeared after the
+original collection but would have qualified historically.
+
+Evaluate a stricter prospective alternative. Preserve the earlier
+market's split, training set and features. Attach the later ask as a
+separate outcome only to a unique earlier open listing with stable
+identity and layout, later evidence of closure and a fresh response.
+Do not take a future row as evidence of availability on the earlier
+day. Keep unresolved, later missing, changed and reopened cases in the
+accounting. Count the impact of eligibility decisions. A final
+advertised ask is not a signed lease. Right censoring, edits and
+listing reuse limit inferences, especially on the six-day sample.
+No new fit, live data writes, rank selection or manual relabeling.
