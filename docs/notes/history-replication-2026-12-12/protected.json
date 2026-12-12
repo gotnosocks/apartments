@@ -1,0 +1,9 @@
+{
+  "rows": [
+    "37918afbd508e32d35a09a00fd2cf3f36e33f0cbc6e857297e85c3e43bac991c",
+    "bcb4e0f14695d4fb79263f108e2550230ee2efadb522d86c6d3d34ef5dac8b16"
+  ],
+  "mask_sha256": "c1c60bea0d53f4adbf9a2b478cb1f01dfaf7c8908f1263f5e01aa1a2d7c2c80c",
+  "exact_inputs": "ad557042d6fd26f7c93a0a1ff59f643c272e47491bfdf8c08cf58d1e7df09998",
+  "excluded_sha256": "f7252c53d118146be9830375330d29b6b130cfdaa0ed588e1919201e51b9f8a6"
+}

@@ -60,3 +60,19 @@ comparison of scores between different holdout draws.
   <0.5% and central coverage no farther from nominal by over 0.2
   percentage points. Report both tails and open ads. Do not count
   open gains twice. Inspect misses with prices and ranks masked.
+
+## Pre-fit amendment for price isolation
+
+Before either second-draw fit, the [price audit](peer-integrity-2026-12-12.md)
+found that seven training price decisions changed when withheld peers
+were removed. Withhold all 14 potentially sensitive training labels
+from both arms. The [protected files](history-replication-2026-12-12/protected.json)
+contain 2,492,884 training and 226,320 original test cases each.
+The two masks are byte-identical. No test gross choice or route differs
+when calculated with other training ads alone. Every retained source
+field is unchanged. The protected build uses no reviewer choices.
+The initial masks and registered subgroups are frozen before removing
+14 rows. Eleven closed test ads have a removed training neighbor and
+nine lose their only earlier training history. Report those separately.
+The comparison continues to use the original predictions and thresholds
+above. Only the protected datasets may be used for the new comparison.

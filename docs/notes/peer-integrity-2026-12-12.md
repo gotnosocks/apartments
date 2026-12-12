@@ -107,3 +107,44 @@ retained prices, layout, area and protected routes agree. Keep all
 test cases. Require zero changes to the replication's test targets
 under the training-only reference and report any lost histories.
 The original test comparison remains exploratory.
+
+## Decisions
+
+**Do not apply the neighborhood fallback automatically.** In the
+[52 shuffled reviews](peer-integrity-2026-12-12/votes.csv), both readers
+supported 35 proposed replacements, including 24 where at least one
+reader cited a digit or annual-price error. Both preferred the original
+once. Both were unsure eight times, and eight other decisions were mixed.
+The [rubric](peer-integrity-2026-12-12/rubric.md) shows both source prices
+because the task is to distinguish price events. Reviewers could not
+see a prediction, rank, split or which price a policy selected. Three
+listings offered either office space or a room. One reader picked the
+price of that offer while the other correctly marked it outside scope.
+Do not take the 35 votes as authorization to replace prices. Ledger ask
+corrections require independent evidence from another ad or the owner.
+
+**Use the [bound](peer-integrity-2026-12-12/guard.py) for paired research.**
+There were [22 training cases and one test case](peer-integrity-2026-12-12/original-bound.csv)
+with a potentially sensitive branch in the original split. In the
+[second split](peer-integrity-2026-12-12/replication-bound.csv) there were
+14 training cases and zero test cases. Perturbing the subjects' held-out
+first asks left every training decision unchanged in the protected pass.
+Other test prices are replaced at the endpoints before taking medians.
+The audit assumes fixed cohort eligibility, unit fields and histories.
+It cannot detect a broker copying a price into an unrelated text field.
+
+All 14 sensitive training records in the second split have no ledger
+action or concession. Two have enough area for the pipeline's rent-
+as-area check. In neither case does the stated area equal any first,
+page or event price. Their area survives either choice. No history
+split is altered through this rule. The model uses `split_unit`, not
+the independent, price-dependent `relist_unit` research field.
+
+For replay, prepare the price snapshot and both original assignment
+files, then run `replay.py`, `fallback.py`, `packet.py`, `review.py`
+and `guard.py` in the frontier environment. The review program needs
+the two private CSVs. It is not required for the bound. The guard uses
+the current pipeline's choice SQL and stops if its expected final
+projection changes. The [second-draw builder](history-replication-2026-12-12/protect.py)
+checks the registered exclusion set, compares every retained field in
+both directions and verifies the mask and original test ID digests.
