@@ -98,3 +98,27 @@ threshold, even though the improvement in direction and size is
 consistent with the earlier study. Keep the optional step available
 for research. Do not round the result up, pool the training samples
 as independent experiments or adopt a default change on this evidence.
+
+### Blind check of the arm without the feature
+
+The reader examined the 60 masked ads and 13 stored image files
+for five listings. On checking the three floor-plan files directly,
+two were versions of the same plan and both showed the WD label.
+The other was a different plan in a photo directory. Count these as
+two distinct plans. Photo-only quality judgments remain uncertain.
+
+In the [blind counts](fractional-replication-2026-12-12/trial-traits.csv)
+in-unit laundry appeared in 11 low-tail, four control and four
+high-tail ads. A gym appeared in nine, four and two. The
+[follow-up](fractional-replication-2026-12-12/trial-followup.csv)
+used a different set of buildings and the same 14 text screens as
+before. Laundry wording appeared in 177/1,158 low-tail cases (15.3%)
+and 8,989/50,030 controls (18.0%). A separate
+[gym check](fractional-replication-2026-12-12/gym.csv) using
+`gym`, `fitness room`, `fitness center` or `fitness centre` found
+196/1,158 (16.9%) and 9,236/50,030 (18.5%). Neither difference
+supports the initial pattern. Very short text again appeared often in
+the high tail (105/921 compared with 1,668/50,030 controls). These
+screens are exploratory and overlap earlier studies. The [prior
+matched analysis](description-availability-2026-12-12.md) found no
+clear residual coverage problem after adjusting for observed differences.
