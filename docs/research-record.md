@@ -9,6 +9,19 @@ How to read the scores:
 - "Gate" is the convergence gate: split R-hat at most 1.01 and bulk ESS above 400, with extra checks on group effects and later on every building effect (`docs/model/leaderboard/leaderboard.md`, `docs/handoff/modeling.md`).
 - "Served" means the fit became the model behind the site.
 
+The [December 12 history audit](notes/identity-quality-2026-12-11.md)
+found a subgroup benefit from separating bedroom histories, but overall
+interval coverage fell too far. The [corrected version](notes/layout-history-2026-12-12.md)
+retained layout warnings and missed convergence. Neither grouping was
+adopted. Separate reviews of [advertised areas](notes/area-quality-2026-12-12.md)
+and [text-only incentives](notes/concession-quality-2026-12-12.md) did not
+meet their evidence thresholds. The [price event audit](notes/price-integrity-2026-12-12.md)
+flagged 1,340 concessions supported only by stale prices. The
+[peer check](notes/peer-integrity-2026-12-12.md) found cross-split price
+dependencies and protected an alternate evaluation sample. The
+[whole-home review](notes/product-integrity-2026-12-12.md) staged 216
+ad exclusions in research files and checked all surviving history pairs.
+
 The [December 11 archive audit](notes/archive-outliers-2026-12-11.md) screened
 2,867,342 historical listings. A smaller-layout flag for fractional-bedroom
 claims gained 21.38 ± 5.57 nats on 185 affected holdouts in reserved buildings.

@@ -113,3 +113,23 @@ prices, shared media or posterior values. These patterns can distinguish
 some duplicated copy from less similar overlaps. They cannot establish
 that one ad borrowed a price from another. Also tabulate the 1,500 by
 how the matched training ad was dated.
+
+### What the overlapping ads share
+
+Of the 1,500 selected earlier ads, 1,495 have an ordinary price-change
+date, four use an off-market date and one an earlier change. For the
+1,495 the median time between postings is 31 days. The older posting's
+selected price arrives a median ten days after the newer posting begins.
+
+[Matching](ask-chronology-2026-12-12/mechanism.py) uses 1–14, 15–30,
+31–60 and 61–90 day posting gaps and calendar periods through 2019,
+2020–22 and since 2023. Of the affected ads, 1,329 have controls with
+matching borough, bedroom count, gap bin and era. The 17,854 eligible
+controls are weighted to match their distribution across cells.
+[The comparison](ask-chronology-2026-12-12/mechanism.csv) finds identical
+net asks in 31.6% of affected pairs versus 36.3% of controls. At least
+five photo keys repeat in 8.7% versus 18.9% and long copy in 5.6%
+versus 12.6%. Concurrent advertising is more common, 87.5% versus 15.2%,
+as expected given the selection. Missing keys give no positive evidence.
+A late price update by itself is a poor reason to merge or discard an
+offer as a duplicate.
