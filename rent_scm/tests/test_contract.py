@@ -104,3 +104,38 @@ def test_no_discount_matches_predecessor():
     np.testing.assert_array_equal(
         result.net_quantiles(f, cal), c.law.quantiles(f, cal, "net")
     )
+
+
+def test_spline_variance_asymmetric_exponential_tails():
+    from scipy.integrate import quad
+
+    from rent_scm.contract import variance
+    from rent_scm.distribution import quantile
+
+    q = norm.ppf(P) + 0.08 * norm.ppf(P) ** 2
+    expectation = quad(lambda x: quantile(q, x), 0, 1, points=P, limit=200)[0]
+    shoulder = quad(
+        lambda x: float((quantile(q, x) - expectation) ** 2), 0, 1, points=P, limit=200
+    )[0]
+    assert variance(q) == pytest.approx(shoulder, abs=1e-8)
+
+
+def test_copy_allows_new_price_package_while_rule_stays_exact():
+    from rent_scm.nominal import simulate
+    from rent_scm.sorting import posterior
+
+    f, cal, original = model()
+    c = Contract(original.law, original.prob, original.gross_mu, original.scale, True)
+    q, m = c.net_atoms()
+    np.testing.assert_allclose(m.sum(axis=1) + c.law.weights.sum(axis=1), 1.0)
+    assert (q[0, 3:] < q[0, 3]).sum() == COUNT - 1
+    before = posterior(f.assign(rent=2789.0), cal, original)
+    after = posterior(f.assign(rent=2789.0), cal, c)
+    assert after[0][0] > before[0][0]
+    params = dict(offsets=[0.0, 0.2], rho=0.95, sorting=0.8, base_offset=0.0)
+    a, g, n, k = simulate(f, cal, c, params, 180000, np.random.default_rng(2213))
+    assert (k > 0).mean() == pytest.approx(c.discount[0], abs=0.004)
+    assert ((g == 2789.0) & (a == g) & (k > 0)).mean() > 0.065
+    for y in [2789, 2557, 2873]:
+        expected = c.net_likelihood(f.assign(net=y), cal)[0]
+        assert (np.floor(n + 0.5) == y).mean() == pytest.approx(expected, abs=0.003)

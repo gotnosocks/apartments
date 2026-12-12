@@ -56,7 +56,7 @@ def posterior(f: pd.DataFrame, cal: dict, c: Contract) -> tuple[np.ndarray, np.n
         rank = Rank.build(
             c.prob[ix],
             c.gross_mu[ix],
-            gross.scale[ix],
+            c.scale[ix],
             gross.idx[ix],
             gross.knots,
             np.zeros(len(ix), dtype=int),
@@ -70,8 +70,11 @@ def posterior(f: pd.DataFrame, cal: dict, c: Contract) -> tuple[np.ndarray, np.n
         ).sum(axis=1)
     atom = ((c.law.points == observed[:, None]) * c.law.atom).sum(axis=1)
     denominator = atom + base
-    a = base * (1.0 - c.prob[:, 0]) / denominator
-    b = (base - full_price * c.prob[:, 0]) / denominator
+    eligible = c.eligible_copy * (c.law.points[:, 0] == observed)
+    a = (base + eligible) * (1.0 - c.prob[:, 0]) / denominator
+    b = (
+        base - full_price * c.prob[:, 0] + eligible * (1.0 - c.prob[:, 0])
+    ) / denominator
     if not np.all(np.isfinite(b) & (b >= -1.0e-6) & (b <= 1.0 + 1.0e-6)):
         raise ArithmeticError("Conditional discount probability escaped its support")
     return a, b.clip(0.0, 1.0)

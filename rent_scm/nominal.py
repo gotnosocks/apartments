@@ -100,6 +100,7 @@ class Coupling:
         d = f.iloc[ix]
         a = Margins.build(d, cal, "rent", d.rent_mu.to_numpy(dtype=float))
         g = Margins.build(d, cal, "net", c.gross_mu[ix, k])
+        g.scale = c.scale[ix]
         if sorting:
             a.rank = Rank.build(
                 c.prob[ix], c.gross_mu[ix], g.scale, g.idx, g.knots, k, sorting
@@ -117,7 +118,7 @@ class Coupling:
         natural = expit(
             offset - logit(d.p_change.to_numpy(dtype=float).clip(1e-5, 0.99999))
         )
-        certain = c.law.atom.sum(axis=1)[ix]
+        certain = c.full_atom[ix]
         market_full = c.law.weights.sum(axis=1)[ix] * c.prob[ix, 0]
         z = logit(
             ((natural - certain) / np.maximum(1e-8, market_full)).clip(0.025, 0.975)
@@ -237,5 +238,5 @@ def simulate(
     atom = c.law.points[np.arange(len(f))[:, None], np.maximum(0, choice - boundary)]
     first = np.where(special, atom, first)
     gross = np.where(special, atom, gross)
-    k = np.where(special, 0, k)
+    k = np.where(choice >= boundary + int(c.waive_copy), 0, k)
     return first, gross, effective(gross, k), k

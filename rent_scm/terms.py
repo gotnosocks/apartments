@@ -214,7 +214,7 @@ def probabilities(f: pd.DataFrame, spec: dict, market: np.ndarray) -> np.ndarray
         raise ValueError("Incorrect contract dictionary")
     x, counts = design(f)
     amount = counts + 1.5 * np.asarray(spec["prior"])
-    # Propensity is learned across all ads. Special rules cannot give discounts.
+    # Propensity is learned across all ads. Allocate over eligible offers only.
     # At most 99.5% conditional to retain support on the no-discount branch.
     prob = np.minimum(
         0.995, expit(x @ np.asarray(spec["theta"])) / np.maximum(market, 1e-12)

@@ -10,7 +10,21 @@ from scipy.optimize import least_squares
 from .distribution import P
 from .formula import cdf
 from .sticker import FIRST, OFFSET, STEP, Law, grid_probability, strata
-from .terms import COUNT, LOG_COST, gross_ceiling, package, probabilities
+from .terms import COUNT, LOG_COST, effective, gross_ceiling, package, probabilities
+
+
+def variance(q):
+    """Unconditional variance of a linear quantile spline and its exponential tails."""
+    a, b = q[:-1], q[1:]
+    mean = np.diff(P) @ ((a + b) / 2)
+    second = np.diff(P) @ ((a * a + a * b + b * b) / 3)
+    for u, x, step in [
+        (P[0], q[0], (q[0] - q[1]) * P[0] / (P[1] - P[0])),
+        (1 - P[-1], q[-1], (q[-1] - q[-2]) * (1 - P[-1]) / (P[-1] - P[-2])),
+    ]:
+        mean += u * (x + step)
+        second += u * ((x + step) ** 2 + step**2)
+    return second - mean**2
 
 
 def centered(prob: np.ndarray) -> np.ndarray:
@@ -94,6 +108,7 @@ class Contract:
     prob: np.ndarray
     gross_mu: np.ndarray
     scale: np.ndarray
+    waive_copy: bool = False
 
     @classmethod
     def make(
@@ -107,12 +122,19 @@ class Contract:
         attribution: float = 1.0,
     ):
         law = Law.make(f, cal, grid, rule, bp, attribution)
-        p = probabilities(f, spec, law.weights.sum(axis=1))
+        allow = spec.get("waive_copy", False)
+        p = probabilities(f, spec, law.weights.sum(axis=1) + law.atom[:, 0] * allow)
         slopes = np.asarray(spec.get("slopes", [0.0, 0.0]))
-        gross = (
-            f.net_mu.to_numpy(dtype=float)[:, None] + LOG_COST + centered(p) @ slopes
-        )
-        return cls(law, p, gross, f.net_scale.to_numpy(dtype=float))
+        shift = centered(p) @ slopes
+        gross = f.net_mu.to_numpy(dtype=float)[:, None] + LOG_COST + shift
+        scale = f.net_scale.to_numpy(dtype=float, copy=True)
+        if spec.get("adjust_variance"):
+            between = (p * shift**2).sum(axis=1)
+            for ix, q, _, s in strata(f, cal, "net"):
+                scale[ix] = np.sqrt(
+                    np.maximum((0.65 * s) ** 2, s**2 - between[ix] / variance(q))
+                )
+        return cls(law, p, gross, scale, allow)
 
     def __post_init__(self):
         if (
@@ -127,23 +149,46 @@ class Contract:
 
     @property
     def discount(self):
-        return self.law.weights.sum(axis=1) * (1 - self.prob[:, 0])
+        return (self.law.weights.sum(axis=1) + self.eligible_copy) * (
+            1 - self.prob[:, 0]
+        )
+
+    @property
+    def eligible_copy(self):
+        return self.law.atom[:, 0] * self.waive_copy
+
+    @property
+    def full_atom(self):
+        return self.law.atom.sum(axis=1) - self.eligible_copy * (1 - self.prob[:, 0])
+
+    def net_atoms(self):
+        if not self.waive_copy:
+            return self.law.points, self.law.atom
+        paid = effective(self.law.points[:, 0, None], np.arange(COUNT))
+        points = np.column_stack([self.law.points[:, 1:], np.floor(paid + 0.5)])
+        mass = np.column_stack(
+            [self.law.atom[:, 1:], self.prob * self.eligible_copy[:, None]]
+        )
+        return points, mass
 
     def net_likelihood(self, f: pd.DataFrame, cal: dict) -> np.ndarray:
         y = np.floor(f.net.to_numpy() + 0.5).astype(np.int64)
         v = np.empty(len(f))
-        for ix, q, _, s in strata(f, cal, "net"):
-            l = gross_mass(q, self.gross_mu[ix], s, y[ix])
+        for ix, q, _, _ in strata(f, cal, "net"):
+            l = gross_mass(q, self.gross_mu[ix], self.scale[ix], y[ix])
             v[ix] = np.einsum("ij,ijk,ik->i", self.prob[ix], l, self.law.weights[ix])
-        return v + ((self.law.points == y[:, None]) * self.law.atom).sum(axis=1)
+        points, mass = self.net_atoms()
+        return v + ((points == y[:, None]) * mass).sum(axis=1)
 
     def gross_likelihood(self, f: pd.DataFrame, cal: dict) -> np.ndarray:
         """For calibration only. Condition on the observed package to recover style counts."""
         k = package(f.net.to_numpy(), f.gross.to_numpy())
         y = f.gross.to_numpy()
         result = np.empty_like(self.law.weights)
-        for ix, q, _, s in strata(f, cal, "net"):
-            result[ix] = grid_probability(q, self.gross_mu[ix, k[ix]], s, y[ix])
+        for ix, q, _, _ in strata(f, cal, "net"):
+            result[ix] = grid_probability(
+                q, self.gross_mu[ix, k[ix]], self.scale[ix], y[ix]
+            )
         return result
 
     def net_quantiles(
@@ -158,6 +203,7 @@ class Contract:
         ):
             raise ValueError("Need aligned contexts and valid probabilities")
         result = np.empty((len(f), len(p)))
+        values, atoms = self.net_atoms()
         for rows, q, _, _ in strata(f, cal, "net"):
             # Keep at most a few thousand simultaneous quantile searches.
             for start in range(0, len(rows), 512):
@@ -170,7 +216,7 @@ class Contract:
                     self.law.weights[ix],
                     self.prob[ix],
                 )
-                atom, points = self.law.atom[ix], self.law.points[ix]
+                atom, points = atoms[ix], values[ix]
 
                 def below(y):
                     remaining = prob - (atom * (points <= y[:, None])).sum(axis=1)

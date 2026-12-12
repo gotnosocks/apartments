@@ -1837,3 +1837,17 @@ percentage points and conditional discount log score losing at most
 0.001. Keep the same train and validation windows. Freeze the selected
 version before reporting the later replay, including the effects of
 nominal copying. Document any remaining movement boundary.
+
+### Copy and scale decision
+
+Both passed. Allowing discounts after a nominal copy improved net
+score by 0.01250. Conditional discount score improved from −0.14671 to
+−0.13209 versus −0.13445 before seeing the opening. The variance
+adjustment gained another 0.00186 (0.00060 to 0.00313), slightly less
+than the 0.002 prediction. Width fell from $674 to $650 and coverage
+from 84.21 to 83.44%. Conditional discount score lost 0.00015 to
+−0.13224. Net median error reached 3.733%. The variance adjustment also
+reduced training gross movement for discount offers from 0.02181 to
+0.02032, still above 0.01336. The change correlation continues to bind.
+Keep this visible as a model limitation. Freeze the shared menu and
+adjusted scale with alignment_fit.json before the later replay.

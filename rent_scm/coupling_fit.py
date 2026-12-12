@@ -40,11 +40,12 @@ class Moment:
         ix = np.flatnonzero((k > 0) == discounted)
         ix = rng.choice(ix, min(len(ix), 3000), replace=False)
         self.link = link = Coupling.build(f, cal, contract, ix, k[ix], offset, sorting)
-        special = contract.law.atom.sum(axis=1)[ix]
         self.atom = (
-            special / (1 - contract.discount[ix])
+            contract.full_atom[ix] / (1 - contract.discount[ix])
             if not discounted
-            else np.zeros(len(ix))
+            else contract.eligible_copy[ix]
+            * (1 - contract.prob[ix, 0])
+            / contract.discount[ix]
         )
         shape = (len(ix), 96)
         self.z, self.v = rng.normal(size=(2, *shape))
