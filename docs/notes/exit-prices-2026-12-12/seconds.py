@@ -18,7 +18,7 @@ def breakdown(db):
       when lag_s<=300 then 'five_minutes' when lag_s<=3600 then 'hour'
       else 'earlier' end""")
     db.sql("""create temp table closing as
-        select t.*,epoch(t.closed_at-t.ts) lag_s,window_name(lag_s) as proximity
+        select t.*,(epoch_us(t.closed_at)-epoch_us(t.ts))/1000000 lag_s,window_name(lag_s) as proximity
         from timing t where timing in ('at_exit','earlier_same_day')
         and revision in ('cut','raise')""")
     return (
@@ -63,7 +63,7 @@ def run(db, root):
         in_set = set(
             db.sql("""select s.listing_id from sample s join captures using(listing_id)
             where s.timing in ('at_exit','earlier_same_day') and s.previous_price<>s.price
-            and epoch(s.closed_at-s.ts) between 0 and 60 and not ever""").fetchnumpy()[
+            and (epoch_us(s.closed_at)-epoch_us(s.ts))/1000000 between 0 and 60 and not ever""").fetchnumpy()[
                 "listing_id"
             ]
         )
@@ -73,7 +73,7 @@ def run(db, root):
         assert in_set <= all_ids
         groups[prefix] = {"minute": in_set, "rest": all_ids - in_set}
         detail = (
-            db.sql("""select movement,window_name(epoch(closed_at-ts)) proximity,
+            db.sql("""select movement,window_name((epoch_us(closed_at)-epoch_us(ts))/1000000) proximity,
             count(*) ads,countif(ever) observed,countif(active_page=previous_price) seen_previous,
             countif(gross1>gross0) gross_raises,countif(previous_price=price) repeats,
             countif(previous_price is null) no_previous

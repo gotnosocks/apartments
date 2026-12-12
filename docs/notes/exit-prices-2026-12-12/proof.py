@@ -41,10 +41,10 @@ def select(db):
     )
     select t.listing_id::bigint listing_id, epoch(t.ts) edit, epoch(t.closed_at) closed, t.status,
       t.previous_price, t.price,t.revision,epoch(a.fetched) captured,a.record_sha256,
-      case when epoch(t.closed_at-t.ts)<=60 then 'minute' else 'earlier' end cohort
+      case when (epoch_us(t.closed_at)-epoch_us(t.ts))/1000000<=60 then 'minute' else 'earlier' end cohort
     from timing t join active a using(listing_id)
     where t.timing in ('at_exit','earlier_same_day') and t.revision in ('raise','cut')
-      and (epoch(t.closed_at-t.ts)<=60 or epoch(t.closed_at-t.ts)>3600)
+      and ((epoch_us(t.closed_at)-epoch_us(t.ts))/1000000<=60 or (epoch_us(t.closed_at)-epoch_us(t.ts))/1000000>3600)
       and a.fetched<t.ts and a.page_price=t.previous_price order by 1""")
         .to_arrow_table()
         .to_pylist()

@@ -109,10 +109,10 @@ def audit(db, rows, queue=None, ads=None):
     # Allow the exact exit instant. Use elapsed seconds, even across midnight.
     db.sql("""create temp table revisions as
         select t.listing_id,a.response_id,t.status,t.timing,t.revision,
-          epoch(t.closed_at-t.ts) seconds_to_exit
+          (epoch_us(t.closed_at)-epoch_us(t.ts))/1000000 seconds_to_exit
         from timing t join snap_ads a using(listing_id)
         where timing in ('prior_day','earlier_same_day','at_exit')
-          and epoch(t.closed_at-t.ts) between 0 and 60
+          and epoch_us(t.closed_at)-epoch_us(t.ts) between 0 and 60000000
           and revision in ('raise','cut') and not previous_tie
           and t.price>0 and t.previous_price>0 and t.closed_at<=a.fetched""")
     result = db.sql("""select t.timing,t.revision,count(*) ads,count(r.listing_id) queued

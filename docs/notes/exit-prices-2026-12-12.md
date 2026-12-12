@@ -164,3 +164,14 @@ using the actual last exit of a single span. The paired ACTIVE
 responses and original forecast scores add evidence on what was
 observed in real time. These results provide no reason to adopt
 blanket repricing.
+
+### Elapsed seconds at a clock change
+
+A seven-day synthetic capture near the spring clock change exposed
+an extra hour in DuckDB's subtraction of two zoned timestamps in
+a New York session. Measure the interval as the difference in UTC
+microseconds, and keep New York time for date grouping. Tests cover
+the 60 and 61 second boundaries across both clock changes and local
+midnight. Both source audits and both private queues reproduced
+byte for byte with the correction, including all 78,375 flagged
+edits in the fitted source and 78,513 in the December 11 archive.

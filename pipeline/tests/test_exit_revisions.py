@@ -14,13 +14,14 @@ import exit_revisions as revisions
 
 
 @pytest.fixture
-def data(tmp_path):
-    # The exit is 00:00:30 in New York. A 60-second edit is on the preceding date.
+def data(tmp_path, request):
+    # By default the exit is 00:00:30 in New York. A 60-second edit is on the preceding date.
+    exit_time = getattr(request, "param", "2026-01-11 05:00:30+00")
     with duckdb.connect(config={"threads": 1}) as db:
         db.execute("attach ':memory:' as pipeline")
         db.execute("create schema pipeline.sqlmesh__ads")
-        db.execute("""create table src as select i::varchar listing_id,
-           timestamptz '2026-01-11 05:00:30+00' closed,
+        db.execute(f"""create table src as select i::varchar listing_id,
+           timestamptz '{exit_time}' closed,
            closed-lag_s*interval 1 second edit,
            closed+interval 1 day fetched, i response_id, 'RENTED' status
            from (values (1,60),(2,61),(3,0),(4,-1),(5,5),(6,10),(7,3),(8,4),(9,2),(10,1)) t(i,lag_s)""")
@@ -51,7 +52,7 @@ def data(tmp_path):
         table("answers", "from src")
         table(
             "market",
-            """select listing_id,status,status ending,date '2026-01-11' off_day,
+            """select listing_id,status,status ending,(closed at time zone 'America/New_York')::date off_day,
             if(response_id=5,2,1) active_spans,null::double rented_price from src""",
         )
         table(
@@ -120,3 +121,17 @@ def test_source_drift_aborts_before_queue(data, tmp_path, sql, reason):
     with pytest.raises(ValueError, match=reason):
         revisions.audit(db, rows, queue)
     assert not queue.exists()
+
+
+@pytest.mark.parametrize(
+    "data", ["2026-03-08 07:00:30+00", "2026-11-01 06:00:30+00"], indirect=True
+)
+def test_exit_minute_across_clock_change(data, tmp_path):
+    db, rows = data
+    db.sql("set timezone='America/New_York'")
+    queue = tmp_path / "queue.csv"
+    revisions.audit(db, rows, queue)
+    with queue.open() as f:
+        queued = {r["listing_id"]: r for r in csv.DictReader(f)}
+    assert float(queued["1"]["seconds_to_exit"]) == 60
+    assert "2" not in queued
