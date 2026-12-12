@@ -1,0 +1,11 @@
+{
+  "date": "2026-07-01",
+  "rows": 839,
+  "max_difference": {
+    "net_mu": 0.0,
+    "net_scale": 0.0,
+    "rent_mu": 0.0,
+    "rent_scale": 0.0,
+    "p_change": 0.0
+  }
+}

@@ -119,3 +119,36 @@ Fit the dependence parameter by matching the April movement moment instead.
 This yields 0.023 on the same validation sample. The movement simulation
 remains approximate. Freeze the hashes in rent_scm/results/validation.json.
 Score all models once in the July–November replay, including still-open ads.
+
+## Final results
+
+On the same 81,050 held-out ads in all fits, the selected model achieved
+3.96% median absolute percentage error and 78.75% coverage for latest net
+asks. Opening figures were 3.56% and 79.19%. Both passed the prespecified
+targets. The net log score was 100,453 compared with 98,220 for the
+detailed model and 95,343 with reduced attributes. The apartment-history
+hypothesis held, 3.66% error on repeats and 4.58% on first appearances.
+Buildings without ads in the preceding ten years remained difficult at
+7.82%. The ad-history clock check reproduced all five raw model outputs on
+839 first-day test rows with all current and future prices withheld.
+
+The mean log revision magnitude on the joint simulation check was 0.0288
+compared with 0.0300 observed. Brier score for an unchanged ask was 0.184
+against 0.237 from the April mean. In the 1% most overpriced by the model,
+11.0% mentioned restrictions or affordable housing versus 3.3% overall.
+The 1% most underpriced had duplex, townhouse or brownstone language in
+21.0% versus 8.5% overall. The held-out sample remains frozen.
+
+The opening-price hypotheses were partly borne out. The broad fee proxy
+gave 1.22% greater opening growth but only 0.87% net. The explicit subgroup
+gave 4.21% net and its matched same-season replication gave 3.63% in 2026.
+The 2024 placebo was −0.04%. This says little about citywide incidence.
+The laundry opening contrast was 1.58%, below the forecast. The net
+contrast of 1.54% shrank to 0.38% without renovation language. The
+held-out net contrast was positive at 2.42% and again accompanied by
+a jump in dishwasher reports. The subway contrast of 2.15% fell to 0.39%
+allowing differential trends. The prior trend and poorly supported western
+placebo make a simple opening interpretation unconvincing.
+
+See the self-contained rent_scm/report.html, rent_scm/README.md and
+rent_scm/results/ for exact specifications, uncertainty and diagnostics.

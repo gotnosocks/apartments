@@ -8,7 +8,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
-from .effects import absorb, calendar
+from .effects import absorb, calendar, pairs
 from .prepare import WORK
 
 
@@ -107,13 +107,13 @@ def replication(work: Path, heldout: bool = False) -> dict:
             continue
         f = matches(db, base, year)
         for name, g in [("main", f), ("explicit", f[(f.exposed == 0) | (f.fees > 0)])]:
-            pairs = g[g.returns == 1]
+            repeats = g[g.returns == 1]
             obj = {
                 "baseline": len(g),
                 "selection": selection(g),
-                "matched": len(pairs),
+                "matched": len(repeats),
                 "return": overlap(g, ["returns"]),
-                "growth": overlap(pairs, ["net", "y", "gross"]),
+                "growth": overlap(repeats, ["net", "y", "gross"]),
             }
             result[f"{name}_{year}"] = obj
             print(
@@ -122,7 +122,7 @@ def replication(work: Path, heldout: bool = False) -> dict:
                 "eligible",
                 len(g),
                 "pairs",
-                len(pairs),
+                len(repeats),
                 "overlap",
                 obj["growth"]["used"],
                 flush=True,

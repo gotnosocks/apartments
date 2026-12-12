@@ -11,6 +11,7 @@ from pathlib import Path
 import duckdb
 import modal
 
+from .forecast import mask, verify
 from .prepare import WORK
 
 app = modal.App("three-borough-rent-scm")
@@ -50,9 +51,16 @@ def compute(panel: bytes, variant: str, models: bytes | None) -> tuple[bytes, fl
             fit_model(input_file, out, variant)
         else:
             unpack(models, base / "model")
-            replay(input_file, base / "model", TEST_START).to_parquet(
-                out / "predictions.parquet", index=False
-            )
+            if variant == "masked":
+                from rent_scm.forecast import forecast
+
+                forecast(input_file, base / "model", TEST_START).to_parquet(
+                    out / "batch.parquet", index=False
+                )
+            else:
+                replay(input_file, base / "model", TEST_START).to_parquet(
+                    out / "predictions.parquet", index=False
+                )
         return pack(out), time.monotonic() - start
 
 
@@ -63,7 +71,9 @@ def pack(folder: Path, weights: bool = False) -> bytes:
     ) as z:
         for p in sorted(folder.iterdir()):
             if p.is_file() and (
-                not weights or p.suffix == ".txt" or p.name == "fit.json"
+                not weights
+                or p.suffix == ".txt"
+                or p.name in {"fit.json", "calibration.json", "joint.json"}
             ):
                 z.write(p, p.name)
     return buf.getvalue()
@@ -93,7 +103,9 @@ def subset(work: Path, trial: bool) -> Path:
 
 
 def launch(work: Path, variant: str, score: bool) -> None:
-    output = work / variant
+    check = variant == "masked"
+    output = work / ("state" if check else variant)
+    score = score or check
     if not score and output.exists():
         raise FileExistsError(output)
     models = pack(output, weights=True) if score else None
@@ -106,7 +118,12 @@ def launch(work: Path, variant: str, score: bool) -> None:
         fp.seek(0)
         if sum(json.loads(line).get("reserve", 0.0) for line in fp) + reserve > 95:
             raise RuntimeError("Modal budget exhausted")
-        panel = subset(work, not score).read_bytes()
+        if check:
+            path = work / "masked.parquet"
+            mask(work / "panel.parquet", None, path)
+            panel = path.read_bytes()
+        else:
+            panel = subset(work, not score).read_bytes()
         started = time.time()
         print(
             json.dumps(
@@ -118,6 +135,10 @@ def launch(work: Path, variant: str, score: bool) -> None:
     with modal.enable_output(), app.run():
         blob, seconds = compute.remote(panel, variant, models)
     unpack(blob, output)
+    if check:
+        result = verify(output, output / "batch.parquet")
+        print(result)
+        (work / "verification.json").write_text(json.dumps(result, indent=2) + "\n")
     cost = seconds * (CORES * 0.0000131 + MEM / 1024 * 0.00000222)
     with ledger.open("a") as fp:
         print(
@@ -141,7 +162,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path, default=WORK)
     parser.add_argument(
-        "--variant", choices=["minimal", "full", "state"], default="full"
+        "--variant", choices=["minimal", "full", "state", "masked"], default="full"
     )
     parser.add_argument("--score", action="store_true")
     args = parser.parse_args()
