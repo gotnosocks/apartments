@@ -1,6 +1,6 @@
 # Research record: the pricing model
 
-This file lists what the project has tried on the pricing model, what each try reported, and what became of it. It is built from the docs in the repo, mainly `docs/research-plan.md`, `docs/model/`, `docs/notes/` and `docs/handoff/`. Numbers are copied as the sources give them. "Not stated" means the source read does not give the number. It covers work through **2026-11-21**. For the four-generation model evolution tree, Bayesian plate diagram, and live production stack, see [docs/model/lineage.md](model/lineage.md).
+This file lists what the project has tried on the pricing model, what each try reported, and what became of it. It is built from the docs in the repo, mainly `docs/research-plan.md`, `docs/model/`, `docs/notes/` and `docs/handoff/`. Numbers are copied as the sources give them. "Not stated" means the source read does not give the number. The chronological tables cover work through **2026-11-21**. The December notes below cover subsequent data-quality experiments. For the four-generation model evolution tree, Bayesian plate diagram, and live production stack, see [docs/model/lineage.md](model/lineage.md).
 
 How to read the scores:
 
@@ -8,6 +8,32 @@ How to read the scores:
 - "Held-out" is the score on rows the fit never saw. Its meaning changed over time. Early on it was a 10% row split from repeat-listed units. From October it is mostly the "latest split" (see `docs/leak-free-scoring.md`), and later a whole-building split.
 - "Gate" is the convergence gate: split R-hat at most 1.01 and bulk ESS above 400, with extra checks on group effects and later on every building effect (`docs/model/leaderboard/leaderboard.md`, `docs/handoff/modeling.md`).
 - "Served" means the fit became the model behind the site.
+
+The [December 12 timing comparison](notes/ask-chronology-2026-12-12.md)
+removed 1,514 training ads whose final price day reached the next
+held-out posting. On 1,500 affected closed listings that cost 657 ± 39
+nats. [Restoring only opening asks](notes/opening-ask-2026-12-12.md)
+recovered 251 ± 36 nats, but nominal 80% coverage dropped to 70.93%.
+The [price-prefix test](notes/predecessor-cutoff-2026-12-12.md)
+uses only prices strictly before the successor's posting day.
+
+An [explicit heat inclusion](notes/utilities-2026-12-12.md) term
+gained 62.2 ± 6.1 nats on marked closed ads but lost 49.2 ± 7.6
+elsewhere and lost 3.0 ± .95 on marked open ads. Keep it experimental.
+[Floor placements](notes/floor-claims-2026-12-12.md) gained only
+.63 ± 3.39 nats with frozen draws. The
+[bedroom](notes/bedroom-claims-2026-12-12.md),
+[laundry](notes/laundry-evidence-2026-12-12.md) and
+[older-description](notes/description-availability-2026-12-12.md)
+reviews found evidence against broad replacement rules.
+
+The shared [furnishing parser](notes/furnishing-2026-12-12.md)
+now distinguishes a furnished roof deck from a furnished apartment.
+The isolated archive gained 8,376 rows net. The
+[second product review](notes/alternative-uses-2026-12-12.md) took
+the staged offer exclusions to 328. The optional
+[record guard](notes/record-guards-2026-12-12.md) keeps only 325
+whose entire source records agreed across the two snapshots.
 
 The [December 12 history audit](notes/identity-quality-2026-12-11.md)
 found a subgroup benefit from separating bedroom histories, but overall
