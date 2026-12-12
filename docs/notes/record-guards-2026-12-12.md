@@ -61,3 +61,14 @@ All fields of every surviving row compared equal in order except
 one to one in both directions. The resulting file was
 `rows-4ad79c2e62a429b2.parquet`. This tests the pipeline effect.
 It does not estimate a model improvement. These remain proposals.
+
+### Independent replay from empty state
+
+With fresh SQLMesh state, an empty records cache and a fresh projection
+of the source data, the build took about 37 minutes locally. The city
+inputs, source exports and ledger were the same. All 325 exclusions
+and the same 32 identifier changes reproduced. The entire rows, ads and
+records exports matched the prior incremental candidate byte for byte.
+Their SHA-256 prefixes were `4ad79c2e62a429b2`, `616988157aba8d4d`
+and `8a255525ad4ad399`. See the [full comparison](archive-changes-2026-12-12.md)
+for a separate check of the effect of restoring outdoor amenities.
