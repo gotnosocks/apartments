@@ -852,3 +852,53 @@ and layout for an active replacement ad when the original is gone. Expect
 a positive difference for moderate increases still visible Wednesday night
 and at one week. Do not infer the rent of a missing offer. Show whether
 the assumptions about the two comparison years matter.
+
+## Live offers and competing outcomes
+
+The six groups and all price and departure contrasts reproduced. The extra
+20.46 points of exits split into 10.55 points of removed or unavailable
+labels, 7.28 points of temporary withdrawals, and 2.63 points of contract
+or rented labels (the last interval spans −3.43 to 8.68). Review and
+other statuses contributed zero. A week later the difference in *having
+left during the two days and still being absent* was 17.53 points.
+Reactivation undid 2.93 points at that horizon, short of five. An extra
+5.25 points had ever reactivated but some had left again. Of the other
+ads, 19.24 points fewer had newly gone missing. Across both sets, extra
+absence since Tuesday was −1.71 points (−12.98 to 9.57). Exits were
+concentrated in time. An apparent normalization does not mean a wave of
+returns.
+
+For the full fixed sample the difference in still being active at a price
+4–20% higher than before Tuesday was +9.57 points Wednesday night, +8.21
+a week later (3.13 to 13.29), and −0.17 after four weeks (−1.30 to 0.96).
+Allow later matching ads and those figures are +9.57, +8.90 and −0.17.
+Using only 2024 as the control year yields +9.16, +8.20 and −0.67 on
+the same listing. The broad exposure check gives +4.52, +3.92 and +1.94.
+Offers at the three horizons need not be the same. Reasons for exit
+remain unverified and there is no measure of signed rent.
+
+## Limits on attributing individual moves
+
+Apply a structural check to the measured distributions. For each outcome,
+in the absence of a differential shock assume the exposed group's 2025
+level would equal the frequent-no-fee group's 2025 level plus the mean
+exposure gap in 2024 and 2026. Measure what fraction of the shift can be
+attributed to the shock, starting with zero through the whole contrast.
+This is a sensitivity over aggregates with the observed overlap weights.
+No identified share and no unaffected group are available. Include the
+2024-only variant. Keep state probabilities jointly feasible without
+clipping negative probabilities. In particular, the detailed first-exit
+categories already appear inconsistent with an exact additive model for
+removals. Record infeasible specifications.
+
+Check what the marginals can say about the same listings in paired worlds.
+Use mutually exclusive early withdrawal, subsequent absence, active 4–20%
+increase and other active states. At the three horizons separately, bound
+newly visible 4–20% raises, newly absent listings and the share whose
+state must differ using all couplings. Show the sensitivity to requiring
+minimal switching versus allowing all cross-world reallocations. Expect
+minimal newly visible raises at one week above five percentage points
+under full attribution for the explicit group, with no strictly positive
+lower bound at four weeks. These are plug-in logical bounds, separate
+from the existing sampling intervals. Do not link snapshots into a
+single path without joint probabilities.

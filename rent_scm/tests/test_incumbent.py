@@ -129,3 +129,32 @@ def test_cluster_signs_are_shared_across_calendar_dates():
     assert b["critical95"] == pytest.approx(a["critical95"])
     assert week0["simultaneous"] == pytest.approx([0, 4])
     assert week1["simultaneous"] == pytest.approx([-3, 5])
+
+
+def test_reactivation_and_later_id_are_separate_from_first_exit():
+    from rent_scm.availability import endpoints, outcomes
+    from rent_scm.calendar_check import measure
+
+    with risk() as db:
+        db.sql("update cut set shift_day=-7, t0=t0-7")
+        sample = measure(risk_set(db, (6, 7, 8)))
+        db.sql("create table original as select *,listing_id as uid,1 as baths from p")
+        db.sql("drop view p")
+        db.sql("""create view p as select * from original
+            union all select 50,1,'area',1,date '2025-06-14',true,false,false,1,1
+            union all select 51,1,'area',2,date '2025-06-12',true,false,false,4,1""")
+        db.sql("""create table logs2 as select * from logs union all select i,
+            [{'changedAt':'2025-06-14T09:00:00.000-04:00','status':'ACTIVE'}],
+            [{'changedAt':'2025-06-14T08:00:00.000-04:00','price':2200}]
+            from range(50,52) t(i)""")
+        db.unregister("logs")
+        db.sql("create view logs as select * from logs2")
+        y, keys = outcomes(endpoints(db, sample))
+    assert len(keys) == len(set(keys))
+    y = y.set_index("listing_id")
+    assert y.loc[1, "removed"] and y.loc[1, "unit_absent_0"]
+    assert y.loc[1, "unit_raise_7"] and not y.loc[1, "live_raise_7"]
+    assert y.loc[2, "contract_or_rented"] and y.loc[2, "resumed_active_0"]
+    assert y.loc[2, "moderate"] and not y.loc[2, "live_raise_0"]
+    assert y.loc[2, "p8"] == 2200 and y.loc[2, "liveprice8"] == 3000
+    assert y.loc[4, "unit_absent_28"]  # different bedroom count

@@ -87,3 +87,44 @@ def test_report_tracks_measured_returns_and_same_dynamic_paths():
         assert np.isclose(sum(x["mean"] for x in parts.values()), outcome["log_net"])
     assert result["abduction"]["n"] == result["rows"]
     assert result["abduction"]["max_weekly_dollar_error"] < 1e-6
+
+
+def test_calendar_and_later_availability_have_the_same_denominators():
+    a = json.loads((RESULTS / "calendar_check.json").read_text())
+    b = json.loads((RESULTS / "availability.json").read_text())
+    for key in ("explicit", "broad"):
+        assert a[key]["main"]["by_group"] == b[key]["by_group"]
+        assert len(a[key]["calendar"]) == 45
+        assert a[key]["diagnostic"]["absolute_rank"] == 1
+        rows = b[key]["outcomes"]
+
+        def means(k):
+            return np.array(rows[k]["means"])
+
+        np.testing.assert_allclose(
+            means("departed"),
+            sum(
+                means(k)
+                for k in [
+                    "contract_or_rented",
+                    "removed",
+                    "temporary",
+                    "review",
+                    "other_status",
+                ]
+            ),
+        )
+        for h in (0, 7, 28):
+            np.testing.assert_allclose(
+                means("gone_before")
+                + means(f"live_raise_{h}")
+                + means(f"live_other_{h}")
+                + means(f"absent_{h}"),
+                1.0,
+            )
+            np.testing.assert_allclose(
+                means(f"new_absence_{h}")
+                + means("departed")
+                - means(f"resumed_active_{h}"),
+                means(f"absent_{h}"),
+            )
