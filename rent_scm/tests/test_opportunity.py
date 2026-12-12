@@ -75,3 +75,33 @@ def test_orthogonal_weights_and_no_imputed_observations():
     _, b, _ = moments(z, y, e, models, augmented=False)
     assert not b[z == 0, 1].any()
     assert not b[z == 1, 0].any()
+
+
+def test_logistic_overlap_uses_all_baselines_and_equalizes_means():
+    from scipy.linalg import cho_factor
+    from scipy.special import expit
+
+    from rent_scm.balanced import logistic, ratio, standardized
+
+    rng = np.random.default_rng(436)
+    x = standardized(pd.DataFrame(rng.normal(size=(2000, 5))))
+    z = rng.binomial(1, expit(x[:, 1] + x[:, 3] * 0.5))
+    e, h, _ = logistic(x, z)
+    y = x[:, 1] + x[:, 3] * 0.5 + z * 2
+    a, s = ratio(y, np.ones(len(y)), z, x, e, cho_factor(h))
+    assert a[1] - a[0] == pytest.approx(2.0, abs=0.01)
+    np.testing.assert_allclose(s.mean(axis=1), 0.0, atol=1e-10)
+    assert np.std(s[1] - s[0]) < 0.1
+
+
+def test_support_restriction_counts_buildings_not_ads():
+    from rent_scm.balanced import restrict
+
+    f = pd.DataFrame(
+        {
+            "bid": [1, 2, 3, 4, 5, 6, 7, 7, 7, 8, 9, 10],
+            "area": ["a"] * 6 + ["b"] * 6,
+            "exposed": [0, 0, 0, 1, 1, 1] * 2,
+        }
+    )
+    assert restrict(f).area.tolist() == ["a"] * 6

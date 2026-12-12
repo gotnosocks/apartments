@@ -504,3 +504,90 @@ are already inputs. The fifth with the widest proportional predictive
 intervals had 6.87% median error and only 75.55% coverage. The narrowest
 fifth had 2.48% error and 82.54% coverage. The overall coverage figure
 conceals this difference.
+
+## Selection findings and planned balance check
+
+The explicit comparison retained all 12,032 eligible 2024 apartments (3,481
+explicit, 8,551 high no-fee), including the 10,694 without a comparable
+2025 ad. The estimated return probabilities in the overlap population were
+9.304% and 12.257% (difference −2.95 percentage points, neighborhood interval
+−4.56 to −1.35). Conditional on returning, the estimated fractions with at
+least 5% growth were 64.28% and 43.29%. Across *all* baseline units the
+incidence of returning above that threshold differed by +0.68 points
+(−0.73 to +2.08). Below it, incidence differed by −3.63 (−4.70 to −2.56).
+The clipped log growth gap among returns was 3.24 points (1.96–4.53)
+versus 0.62 with the broad definition, −0.48 in the explicit pre-period
+check and 2.05 over two years. Uncapped and opening estimates in the
+one-year explicit comparison were 3.33 and 3.07 log points. Adding the
+baseline price as a predictor gave 3.03 for clipped net growth.
+
+Under conditional mean independence of missing prices, all-return growth
+differed by 2.55 log points. A differential of −2.86 log points between
+missing and returning homes, split symmetrically across the two groups,
+would remove that difference. With only clipping, the feasible log gap
+runs from −39.65 to 39.99 points. In the 2026 comparison the all-return
+interval includes zero. All four primary predictions held. The 2025
+broad return gap of −1.90 points has a placebo of −1.81. This is a warning
+that marketing groups have different propensities to reappear even
+before the law.
+
+Average absolute standardized covariate differences fell from 0.121
+to 0.050 in the explicit overlap check. Sixteen still exceeded 0.10,
+including the townhouse flag at 0.265. As a separate sensitivity test
+fit a logistic propensity for direct overlap weights, with a small ridge
+penalty, on baseline covariates without prices. Its score equations should
+balance the measured means. Recalculate the return and mark ratios with
+clustered uncertainty propagating this fitted score. Test the full cohort
+and the subset with at least three distinct buildings per group in each
+neighborhood, determined before looking at returns. Expect the largest
+absolute weighted imbalance below 0.03, a 2025 explicit return gap below
+−1 point, an interval containing zero for return with at least 5% growth
+and a conditional price gap over 2 log points. Report if tighter support
+changes that answer. This does not establish unobserved balance.
+
+## Integrity checks and an unopened next-export test
+
+The masked first day was recomputed after removing all current and future
+prices and censoring unsettled historical prices. The combined model's two
+log locations, two scales and change probability all reproduced exactly
+for 839 ads. Event extraction in a reduced-memory scope matched the original
+date, status and price hashes for all 2,722,210 ads. The recorded date agreed
+with New York local time for all 5,665,503 price and 9,077,705 status entries.
+The changed batching left the incumbent and timing tables exactly unchanged.
+The first raw log amount and the pipeline opening price disagree in 1,377
+out of 610,639 ads in 2024 through November 2026. The final raw gross and
+the pipeline gross differ in 2,848. Keep the two constructions distinct.
+
+The dataset catalog now ends at the December 12 10:54 UTC build. Six
+consecutive mornings have posted fresh exports. If available within this
+study, take the first subsequent complete export built on December 13 UTC
+after 09:00. Score **only** previously absent IDs with a December 12
+opening date in the three boroughs. Hold all history fixed at the
+December 12 export, with the established release rules including no same-day
+ads. Match stable unit identifiers through the old split units, assigning
+unseen units new IDs. Use only physical columns and description flags for
+the new ads. The unmodified combination, verified against the hashes frozen
+in blend_fit.json, is primary. Write predictions before joining the price
+labels. No deployment or additional collection is needed. Expect 3–5%
+median opening error and 72–87% coverage of the central 80% interval.
+Report the full sample, capture lag, changes to the source code version and
+uncertainty. Even this overnight check still conditions on inclusion in a
+price-filtered archive and on having an ad by the next morning.
+
+## A separate test of intervals, before changing any scales
+
+The original 80% bands were too conservative on apparently easy ads and
+too narrow on the hardest. Preserve all original model artifacts and
+published scores. Try a single optional calibration of the interval width
+for buildings with history. Fit the 80th percentile of the log absolute
+error divided by the corresponding side's predicted half width in log
+price, using only a constant and log width. Use April, clip the slope to
+±0.30 and the predicted width multiplier to 0.75–1.35. Keep the predicted
+log median fixed. No correction for buildings without history. Test on
+May–June using only settled outcomes and then report later-period
+diagnostics as exploratory. Assess each target separately. Retain the
+correction as an option only when it reduces the mean absolute departure
+from 80% coverage over the five width bins and improves log score on the
+development period. Expect at least a 0.5 point reduction in conditional
+coverage error and an improvement of 0.001 nats for each target. Keep the
+unchanged combination primary on the next export even if this succeeds.

@@ -1,0 +1,46 @@
+{
+  "expected": 2722210,
+  "n": 2722210,
+  "unique_ids": 2722210,
+  "prices": 5665503,
+  "statuses": 9077705,
+  "without_prices": 0,
+  "without_statuses": 0,
+  "crosscheck": [
+    {
+      "yr": 2024,
+      "n": 214166,
+      "first_price_matches": 213686,
+      "last_price_matches": 213191
+    },
+    {
+      "yr": 2025,
+      "n": 210954,
+      "first_price_matches": 210442,
+      "last_price_matches": 209901
+    },
+    {
+      "yr": 2026,
+      "n": 185519,
+      "first_price_matches": 185134,
+      "last_price_matches": 184699
+    }
+  ],
+  "clock": {
+    "prices": {
+      "records": 5665503,
+      "daylight": 3976694,
+      "standard": 1688807,
+      "unreadable": 0,
+      "different_day": 0
+    },
+    "statuses": {
+      "records": 9077705,
+      "daylight": 6476433,
+      "standard": 2601272,
+      "unreadable": 0,
+      "different_day": 0
+    }
+  },
+  "recomputed_hash_differences": 0
+}
