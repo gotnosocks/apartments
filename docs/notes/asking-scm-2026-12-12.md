@@ -1084,3 +1084,32 @@ incoming masked batch after its forecast seal. Predict all five core
 outputs within 2e−6, including for new apartment IDs, using the frozen
 combined model. This is a way to execute the same structural model.
 It cannot advance the market to another date without a new index.
+
+## Numerical audit before any overnight observation
+
+The synthetic lookup and the 10,378-row local rehearsal matched all 63
+forecast and context outputs. With the full archival index, the five
+price outputs matched exactly for all 15 December 12 IDs already present.
+A stricter independent comparison of 4,114,346 July–October context values
+found 54 differences larger than 2e−6, all in the historical reference
+used to calculate price pressure (at most 0.001277 log dollars). Differences
+in building and layout dispersion were at most 3.73e−9. Many disagreements
+were near a tree split at zero. Appending synthetic rows to query a fixed
+day changed the floating point error of the cumulative sums of squares
+in earlier groups. This is a numerical violation of strict prefix
+invariance even though the algebra cancels all unrelated observations.
+
+Replace the single cumulative sum with a separate double-precision sum
+inside every group. Use that arithmetic both in the fast index and in
+the masked batch, before the December 13 snapshot exists. Keep the
+opening and trajectory weights, coefficients, exposure definitions,
+historical source digests and selection rules frozen. Compare padded
+and unpadded states and original vs revised frozen pricing outputs on
+all July–December openings. Store the previously computed results as
+measured, never silently replace them. Expect exact invariance to
+unrelated dummy prices, fewer than 2% of replay ads with any core
+price prediction differing by more than 2e−6, a maximum absolute log
+location difference below 0.015 and overall median percentage errors
+within 0.01 percentage points. Compare all saved context columns and
+check the fast index against the revised arithmetic. Make the later
+single-day test compare two executions of the same new arithmetic.
