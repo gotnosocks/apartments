@@ -196,6 +196,11 @@ def forecast(
     else:
         records = replay(masked, model, date)
     records = records.drop(columns=["rent", "net", "gross", "end_day", "captured"])
+    return quantiles(records, model)
+
+
+def quantiles(records: pd.DataFrame, model: Path) -> pd.DataFrame:
+    """Apply the frozen residual laws after either history reconstruction."""
     if "p_change" not in records:
         raise ValueError("Use the fitted state model")
     cal, joint = [

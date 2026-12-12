@@ -61,6 +61,7 @@ def filter_panel(
     observations: np.ndarray,
     noise: float,
     prefix: str,
+    final_priors: dict | None = None,
 ) -> dict[str, np.ndarray]:
     """Strict one-step forecast with robust precision downweighting of large innovations."""
     if np.any(events < when):
@@ -79,6 +80,8 @@ def filter_panel(
             for k, s in signals.items():
                 _, rev, mu, v = s.prior(slice(a, b), day)
                 pred = mu[rev]
+                if final_priors is not None and day == when[-1]:
+                    final_priors[prefix + k] = (pred, v[rev], s.sd**2)
                 result[prefix + k][a:b] = pred
                 var += v[rev]
                 total += pred
@@ -102,7 +105,9 @@ def filter_panel(
     return result
 
 
-def state_features(f: pd.DataFrame, x: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+def state_features(
+    f: pd.DataFrame, x: dict[str, np.ndarray], final_priors: dict | None = None
+) -> dict[str, np.ndarray]:
     """Time constants in days and initial SD in log points are specified heuristically.
 
     Their relevance for pricing is fitted nonparametrically on subsequent held-out innovations.
@@ -141,6 +146,7 @@ def state_features(f: pd.DataFrame, x: dict[str, np.ndarray]) -> dict[str, np.nd
         opening - x["anchor"],
         0.068,
         "ask_",
+        final_priors,
     )
     print("Inferring repricing states", flush=True)
     out.update(
@@ -156,6 +162,7 @@ def state_features(f: pd.DataFrame, x: dict[str, np.ndarray]) -> dict[str, np.nd
             np.log(number(f, "net")) - opening + 0.025,
             0.055,
             "adj_",
+            final_priors,
         )
     )
     return out

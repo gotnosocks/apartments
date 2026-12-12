@@ -18,7 +18,14 @@ def weighted(values: np.ndarray, w: np.ndarray) -> np.ndarray:
     )
 
 
-def comparables(f: pd.DataFrame, x: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+def comparables(
+    f: pd.DataFrame,
+    x: dict[str, np.ndarray],
+    *,
+    centered: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
+    asof: int | None = None,
+    workers: int = 12,
+) -> dict[str, np.ndarray]:
     """Embed geography and layout, then refine matches by vintage and property scale.
 
     The queried month is never part of the search index. Closing prices enter
@@ -41,11 +48,10 @@ def comparables(f: pd.DataFrame, x: dict[str, np.ndarray]) -> dict[str, np.ndarr
         ]
     ).astype(float)
     valid = np.isfinite(coords).all(axis=1)
-    opening = np.log(number(f, "rent"))
-    latest = np.log(number(f, "net"))
-    premium = (opening - x["anchor"]).clip(-0.6, 0.6)
-    net = (latest - x["anchor"]).clip(-0.6, 0.6)
-    close = (latest - opening).clip(-0.3, 0.3)
+    if centered is None:
+        premium, net, close = amounts(f, x["anchor"])
+    else:
+        premium, net, close = centered
     logsize = np.log1p(np.nan_to_num(x["units"], nan=10))
     vintage = np.nan_to_num(x["built"], nan=1940)
     area = np.nan_to_num(np.log(x["lot_unit_area"].clip(250, 4000)), nan=np.log(850))
@@ -70,6 +76,8 @@ def comparables(f: pd.DataFrame, x: dict[str, np.ndarray]) -> dict[str, np.ndarr
     )
     result = {f"peer_{k}": np.full(len(f), np.nan, np.float32) for k in names}
     for t in np.unique(month[when >= days("2019-01-01")]):
+        if asof is not None and t != asof:
+            continue
         a, b = np.searchsorted(when, [t - WINDOW, t])
         pool = np.where(valid[a:b])[0] + a
         if len(pool) < 2:
@@ -78,7 +86,7 @@ def comparables(f: pd.DataFrame, x: dict[str, np.ndarray]) -> dict[str, np.ndarr
         tree = cKDTree(coords[pool], leafsize=24)
         for j in range(0, len(rows), BLOCK):
             r = rows[j : j + BLOCK]
-            dist, ix = tree.query(coords[r], k=min(K, len(pool)), workers=12)
+            dist, ix = tree.query(coords[r], k=min(K, len(pool)), workers=workers)
             idx = pool[ix]
             exclude = bid[r, None] == bid[idx]
             age = (t - when[idx]) / 365
@@ -110,3 +118,16 @@ def comparables(f: pd.DataFrame, x: dict[str, np.ndarray]) -> dict[str, np.ndarr
             result["peer_share_up"][r] = weighted(close[idx] > 0.01, wn)
             result["peer_share_down"][r] = weighted(close[idx] < -0.01, wn)
     return result
+
+
+def amounts(
+    f: pd.DataFrame, anchor: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Store subject-independent historical residuals without keeping current prices."""
+    opening = np.log(number(f, "rent"))
+    latest = np.log(number(f, "net"))
+    return (
+        (opening - anchor).clip(-0.6, 0.6),
+        (latest - anchor).clip(-0.6, 0.6),
+        (latest - opening).clip(-0.3, 0.3),
+    )

@@ -48,7 +48,15 @@ def compute(panel: bytes, variant: str, models: bytes | None) -> tuple[bytes, fl
         input_file.write_bytes(panel)
         out = base / "results"
         out.mkdir()
-        if variant in ("chain_dev", "chain_test"):
+        if variant == "history_index":
+            from rent_scm.snapshot import build
+
+            if models is None:
+                raise ValueError("Missing historical references")
+            unpack(models, base / "model")
+            date = json.loads((base / "model" / "fit.json").read_text())["date"]
+            build(input_file, base / "model", out, date)
+        elif variant in ("chain_dev", "chain_test"):
             from rent_scm.chain import stage
 
             if models is None:
