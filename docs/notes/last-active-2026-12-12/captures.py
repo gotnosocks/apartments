@@ -51,7 +51,7 @@ def extract(tag, database):
         for key in ["active", "last"]:
             wanted[r["listing_id"], r[key + "_sha"]] = (r, key)
     assert len(wanted) == 2 * len(pairs)
-    file = pq.ParquetFile(records)
+    file = pq.ParquetFile(records, pre_buffer=False)
     columns = [
         "listing_id",
         "record_sha256",

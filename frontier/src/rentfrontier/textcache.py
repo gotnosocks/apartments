@@ -48,6 +48,8 @@ CHUNK = 64
 BATCH = 65_536
 # A single raw record can expand into tens of kilobytes of Unicode.
 # Keep the large text columns and worker queues much smaller than the index.
+# Disable Parquet pre-buffering too: recent Arrow versions can retain all the
+# compressed column chunks even when iter_batches returns small batches.
 RAW_BATCH = 4096
 CAPTURE_TIMES = ("collected_at", "last_collected_at")
 
@@ -88,7 +90,7 @@ class Cache:
         if self.path is None:
             return values
         try:
-            file = pq.ParquetFile(self.path)
+            file = pq.ParquetFile(self.path, pre_buffer=False)
             if not {"record_sha256", "value"} <= set(file.schema_arrow.names):
                 return {}
             for batch in file.iter_batches(
@@ -159,10 +161,11 @@ def raw_captures(path: Path):
     just as in candidates. Keep the raw text until the caller can decide
     whether this version needs parsing.
     """
-    file = pq.ParquetFile(path)
+    file = pq.ParquetFile(path, pre_buffer=False)
     times = [c for c in CAPTURE_TIMES if c in file.schema_arrow.names]
     for batch in file.iter_batches(
-        batch_size=RAW_BATCH, columns=["listing_id", *times, "raw_listing_json"]
+        batch_size=RAW_BATCH,
+        columns=["listing_id", *times, "raw_listing_json"],
     ):
         for lid, at, raw in zip(
             batch.column("listing_id").to_pylist(),
@@ -182,7 +185,7 @@ def candidates(
 
     A row with no time is no listing's latest, and a row no later than the listing's latest so
     far cannot replace it, as in the readers' uncached walks over the row groups."""
-    file = pq.ParquetFile(path)
+    file = pq.ParquetFile(path, pre_buffer=False)
     names = set(file.schema_arrow.names)
     if "record_sha256" not in names:
         return None
@@ -212,9 +215,10 @@ def batches(path: Path, hashes: set[str]):
     a batch of rows at a time, so the raw texts of a whole records file never sit in memory."""
     if not hashes:
         return
-    file = pq.ParquetFile(path)
+    file = pq.ParquetFile(path, pre_buffer=False)
     for batch in file.iter_batches(
-        columns=["record_sha256", "raw_listing_json"], batch_size=RAW_BATCH
+        columns=["record_sha256", "raw_listing_json"],
+        batch_size=RAW_BATCH,
     ):
         # Reuse the Python set. Arrow is_in would rebuild a multi-million-key
         # index for each batch on a cold run.

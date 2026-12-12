@@ -130,15 +130,18 @@ def scan(records: Path = RECORDS) -> tuple[pd.DataFrame, dict[str, Codes]]:
 
 
 def _frame(latest: dict[str, tuple]) -> pd.DataFrame:
-    ids = list(latest)
-    vals = [latest[k] for k in ids]
-    out = {"listing_id": ids, "collected_at": [v[0] for v in vals]}
+    # Build one inferred column at a time. Holding all the Python lists and
+    # asking pandas to consolidate them doubles the peak on a full refresh.
+    out = {
+        "listing_id": pd.Series(list(latest)),
+        "collected_at": pd.Series([v[0] for v in latest.values()]),
+    }
     for n, k in enumerate(LISTS):
-        out[f"mask_{k}"] = [v[1][n] for v in vals]
+        out[f"mask_{k}"] = pd.Series([v[1][n] for v in latest.values()])
     for n, k in enumerate(COUNTS):
-        out[k] = [v[2][n] for v in vals]
-    out["source_type"] = [v[3] for v in vals]
-    return pd.DataFrame(out)
+        out[k] = pd.Series([v[2][n] for v in latest.values()])
+    out["source_type"] = pd.Series([v[3] for v in latest.values()])
+    return pd.DataFrame(out, copy=False)
 
 
 def _scan_uncached(records: Path = RECORDS) -> tuple[pd.DataFrame, dict[str, Codes]]:
