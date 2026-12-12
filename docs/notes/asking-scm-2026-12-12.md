@@ -1218,3 +1218,17 @@ identify the causal effect when those checks fail.
 
 Method reference for incremental odds and the influence function is
 [Kennedy (2019)](https://arxiv.org/abs/1704.00211).
+
+The main controls include the full static
+context, forecast summaries and nonmonetary measurements. On the repeat
+diagnostic remove the explicit last-apartment edit, apartment adjustment
+state and its sum, then add both prior outcomes directly in the sensitivity
+fit. The frozen median still uses historical prices. Its high/low rule
+is fixed for every specification. This makes the previous log revision
+a residual balance check, since it partly feeds the benchmark itself.
+Duration is the stronger test, as duration is absent from the forecast.
+Use log(1 + days) for that outcome. Previous means the latest earlier
+opening by day and ID with stable layout, end+7 strictly before the
+current day, same unit and building, within 1,826 days. Require the
+same beds and baths and less than 0.10 log area difference where both
+are observed. Use 97.5% pointwise intervals for the pair of diagnostics.
