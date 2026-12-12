@@ -979,3 +979,25 @@ changes from subsequent revisions. Verify posterior rank replay on both
 branches, including ads that never reached the weekly risk set. As in
 the preceding intervention no credible instrument identifies the price
 signal response.
+
+## Freeze the first-day branch
+
+Entry used all 619,390 openings in the training dates. Gross movements
+used 603,033 active first nights and 16,312 released direct observations.
+Entry calibration used 44,714 Jan–Mar ads. On all 16,461 development
+openings, 97.14% reached the weekly risk set vs 96.94% estimated. The
+inverse recovered 14,063 released paths, including 443 direct, with
+maximum capped net error below $4e−11.
+
+With only the opening exposed in the 3,000-ad sample, the mean fair
+log-price CRPS was 0.02056 holding the opening unchanged, 0.01578 with
+the static joint distribution and 0.01390 with the dynamic path (11.9%
+better than static). Fair Brier for no change dropped from 0.17644 to
+0.16745 and mean absolute error of the median from $88 to $78. Both
+proper scores pass. Before seeing the opening the dynamic scores
+were 0.03972 and 0.17038, both worse than the static 0.03966 and 0.16479.
+Keep the combined static prediction before the opening and use the
+dynamic observation law once the opening is known. Retain both objects
+for structural simulations. With full response a 5% higher opening gave
+a 4.26% increase in the geometric mean latest net in the support subset.
+Lock the weights in rent_scm/results/chain_frozen.json before replay.

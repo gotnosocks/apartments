@@ -4,11 +4,11 @@ Open [the illustrated report](report.html) for the findings and an interactive s
 This package is independent of the serving code. It uses no prior rent model, prediction table,
 feature matrix, tuned prior or saved split. It leaves the site's estimates and deal scores alone.
 
-There are three different clocks. The listing model predicts the first gross ask and the
-latest recorded net ask. The weekly model starts **after the first day** and follows
-gross prices up to the first exit. The seasonal model starts with an advertised apartment
-and asks whether we will see the apartment again and at what price. Their conditioning
-sets differ. Do not chain the three marginal forecasts as independent observations.
+The listing model predicts the first gross ask and the latest recorded net ask.
+The dynamic model links that opening to the first night, weekly revisions, exits and
+the final recorded offer. The seasonal comparison starts with an advertised apartment
+and asks whether we will see the apartment again and at what price. Use each model at
+the indicated information time. Their forecasts share data and shocks.
 
 The default for individual prices is the [frozen combination](results/blend_fit.json).
 On 81,050 July–November ads its median absolute percentage error was 3.92% on net asks
@@ -62,6 +62,30 @@ hypothetical baseline, including outside those populations, and labels the extra
 Applying a response to the same shocks is a rank-preserving assumption. It does not recover
 an individual treatment effect from observed data.
 
+## Intervention at the opening
+
+Choose a July–October 2026 listing. Supply a proportional change between −0.10
+and 0.10 and the fraction of the log price signal assumed to be actionable
+between zero and one. The changes at zero sensitivity are purely arithmetic.
+`before` draws a natural opening. `opening` starts from a known natural opening
+and hides everything later. `history` conditions on the whole recorded trajectory
+before replacing the price. These information times answer different questions.
+
+```bash
+bash rent_scm/run -m rent_scm.opening --listing 4910144 --information before --shift .05 --sensitivity 1
+bash rent_scm/run -m rent_scm.opening --listing 4910144 --information opening --shift .05 --sensitivity .5
+bash rent_scm/run -m rent_scm.opening --listing 4910144 --information history --shift .05 --sensitivity 0
+```
+
+The model first decides whether the ad reaches the active first-night sample.
+It samples a price change to that first night. On the branch without an active
+first-night observation it goes directly from opening to the last gross price
+and a nonnegative discount. This covers ads without usable histories without
+assigning them a fictional weekly path. The same ranks drive the two worlds.
+If they differ in first-night status, shocks on unobserved branches are drawn
+from their assumed prior. The output summarizes paired differences over **all**
+draws. In each world its first-night and weekly summaries use only active draws.
+
 ## A first-night gross price intervention
 
 Use a July–October ad that was active the first midnight with a valid initial price.
@@ -74,6 +98,8 @@ weekly outcomes. Omit it to draw possible paths using only first-night informati
 first=$(bash rent_scm/run -c 'import pandas as pd; print(pd.read_parquet("data/model/scm/trajectory/predictions.parquet",columns=["listing_id"]).iloc[0,0])')
 bash rent_scm/run -m rent_scm.trajectory --listing "$first" --shift .05 --sensitivity 1
 bash rent_scm/run -m rent_scm.trajectory --listing "$first" --shift .05 --sensitivity 0 --observed
+bash rent_scm/run -m rent_scm.endpoint simulate --listing "$first" --shift .05 --sensitivity 1
+bash rent_scm/run -m rent_scm.endpoint simulate --listing "$first" --shift .05 --sensitivity 0 --observed
 ```
 
 The posted amount always changes by the full intervention. At zero sensitivity the
@@ -81,6 +107,42 @@ revision and exit paths stay fixed. At one, the model reacts to the entire diffe
 as though changes in the price signal were exogenous. Intermediate values act on the
 log price signal. The initial support check is the middle 95% of pre-test gaps by
 borough, bedroom group and repeat history. It cannot establish overlap at later dates.
+
+The endpoint command continues past the stopped trajectory to a remaining gross
+adjustment and a concession. Its final outcome is the recorded net ask at the snapshot,
+with no fixed horizon. The gross adjustment can include a correction or a renewed ad.
+The order models a joint distribution, with no claim that the concession was chosen
+last. Each weekly movement, direct adjustment and log concession magnitude is bounded
+by log(1.25). Simulated prices reflect those caps. Validation scores use the raw outcomes.
+
+## Live offers and competing exits
+
+The question here is what could have happened to the June 4, 2025 matched cohort
+without the differential pricing and withdrawal shock. Compare states on June 11,
+June 18 or July 9, including withdrawals before June 10 as a separate state.
+
+```bash
+bash rent_scm/run -m rent_scm.regimes simulate --days 7 --attribution 1 --observed-state higher_live
+bash rent_scm/run -m rent_scm.regimes simulate --days 0 --attribution .5 --include-replacements
+bash rent_scm/run -m rent_scm.regimes simulate --days 28 --attribution .8 --group broad --previous-only
+```
+
+Let q be the four-state distribution for the exposed group in 2025. Define Δ as
+the exposure gap that year minus the mean exposure gap on the same weekdays in
+2024 and 2026. For fraction a, use p = q − aΔ in the alternative world. The
+algorithm rejects negative probabilities. There is no untreated borough. This
+parameterization includes possible anticipation from June 4 onward.
+
+For any set with mass u in one world and any set with mass v in the other,
+their intersection has sharp limits max(0, u + v − 1) and min(u, v).
+An explicit joint distribution keeps min(pᵢ, qᵢ) in each state i, pairing the
+remaining row and column masses proportionally. In `regimes.paired_states`,
+one uniform rank selects a joint cell. Knowing a factual outcome restricts
+the rank to its column. This particular choice minimizes switching. The
+reported bounds allow every pairing. Each limit is separately attainable,
+conditional on the proposed margins. These are logical limits with sampling
+error excluded. The conventional sampling intervals are in the
+[availability estimates](results/availability.json).
 
 ## Forecast a new batch
 
@@ -104,6 +166,15 @@ table, pass `--model data/model/scm/state`. No full training archive is in the z
 ```bash
 bash rent_scm/run -m rent_scm.forecast --modal --ads new_ads.parquet --out predictions.parquet
 ```
+
+Two options append independent alternatives. `--adjust-intervals` appends
+`{rent,net}_adjusted_p10` and `_p90` around the same medians, calibrated
+by predicted width on April observations at buildings with history.
+`--program-alternative` requires a Boolean `program` column from
+`program.identify` and appends `rent_program_p10`, `_p50` and `_p90`.
+Only the opening correction passed its development test. The original
+calibrated distributions and unchanged-price probability remain intact.
+These flags describe the advertised offer. They cannot establish eligibility.
 
 Omitting `--ads` runs the blind July 1 check against the saved replay. Omit
 `--modal` for local processing on a machine with at least 32 GiB. The
