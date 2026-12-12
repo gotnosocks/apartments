@@ -121,7 +121,11 @@ def evaluate(paths):
     assert b["ablate_variant"] == [*a["ablate_variant"], "heat_text"]
     for k in ("split_seed", "model", "registry", "sampler_settings"):
         assert a[k] == b[k], k
-    assert a["kitchen_sink"]["groups"] == b["kitchen_sink"]["groups"]
+    original = a["kitchen_sink"]["groups"]
+    assert (
+        original | {"ad": [*original["ad"], "ad:includes_heat"]}
+        == b["kitchen_sink"]["groups"]
+    )
     assert a["phase"]["free_factors"] == b["phase"]["free_factors"]
     for k in ("y", "listing", "building", "day"):
         assert np.array_equal(x[k], y[k]), k

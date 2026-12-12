@@ -100,3 +100,29 @@ error, no overall closed loss exceeding two SE, under .5% relative
 growth in closed median error, and closed central 80% coverage no
 more than .2 percentage points farther from nominal. Check blind
 misses, control prevalence, eras and tail counts. No publication.
+
+### Results
+
+Run `c19b2f9f` cost $3.46. Maximum split R-hat was 1.005496 and
+minimum bulk ESS 1,348. The comparison initially stopped because
+it expected the ad group membership to stay fixed. Verified that
+the only change was the registered indicator appended to that group
+and made the checker enforce the exact expanded list. No fit or
+score changed. The coefficient was −.004826 (posterior SD .000214).
+
+[Paired scores](utilities-2026-12-12/paired.csv) show +62.2 ± 6.1 nats
+on 21,766 marked closed ads, ahead of the forecast. Median absolute log
+error fell .41%, from .03631 to .03616, and 80% coverage rose from
+82.84% to 82.93%. The extreme low and high counts went from 239 and
+122 to 228 and 129. The two building halves gained 35.8 and 26.4 nats.
+All three eras gained density, although median error rose slightly in
+the latest era.
+
+The unmarked closed ads lost 49.2 ± 7.6 nats. Across all 216,339
+closed ads the gain of 13.0 ± 9.7 was smaller than forecast, with
+.02% lower median error and 80.17% coverage. All open ads gained
+2.6 ± 1.6 nats but the 583 marked open ads lost 3.0 ± .95, with
+3.30% higher median error and six low and 14 high extreme cases
+unchanged. The term met the predeclared criteria for further study.
+The losses elsewhere and on current marked listings argue for a
+separate time comparison before any use for Deals. Leave it opt-in.
