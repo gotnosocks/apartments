@@ -103,3 +103,74 @@ def test_rejects_ambiguous_or_changed_export(snapshot):
     ads.write_bytes(b"changed")
     with pytest.raises(ValueError, match="got 0"):
         audit.resolve(ads)
+
+
+def test_offer_changes_use_distinct_replies_without_repricing(
+    snapshot, tmp_path, monkeypatch
+):
+    # The offer monitor and missing-reply audit resolve the same frozen catalog.
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[2] / "ops/pipeline"))
+    import offer_changes
+
+    db, ads, entry = snapshot
+    table = entry["models"]["ads.answers"]["table"]
+    for field in ("page_price", "months_free", "lease_term", "net_effective_rent"):
+        db.execute(f"alter table {table} add column {field} double")
+    db.execute(f"update {table} set page_price=2400")
+    db.execute(
+        f"update {table} set months_free=1,lease_term=12,net_effective_rent=2200 where response_id=10"
+    )
+    # Ignore the later missing reply. Repeated responses with the same ad
+    # status and price are still independent evidence of the latest terms.
+    q = tmp_path / "offers.csv"
+    result = offer_changes.audit(db, ads, q)
+    assert result["pairs"] == 1
+    assert result["groups"] == [
+        dict(
+            status="ACTIVE",
+            in_rows=True,
+            consecutive=True,
+            elapsed_days="2-7",
+            ads=1,
+            stable_offers=1,
+            lost_offers=1,
+        )
+    ]
+    assert list(csv.DictReader(q.open())) == [
+        dict(
+            listing_id="1",
+            earlier_id="10",
+            later_id="13",
+            status="ACTIVE",
+            gap_days="7",
+            consecutive="True",
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    ("update", "offers"),
+    [
+        ("page_price=2399 where response_id=13", 0),
+        ("months_free=12 where response_id=10", 0),
+        ("net_effective_rent=2220 where response_id=10", 0),
+        ("lease_term=12 where response_id=13", 1),
+    ],
+)
+def test_offer_audit_abstains_on_unmatched_terms(
+    snapshot, tmp_path, monkeypatch, update, offers
+):
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[2] / "ops/pipeline"))
+    import offer_changes
+
+    db, ads, entry = snapshot
+    table = entry["models"]["ads.answers"]["table"]
+    db.execute(f"""create or replace table {table} as select *,
+        2400 page_price,if(response_id=10,1,null) months_free,
+        if(response_id=10,12,null) lease_term,if(response_id=10,2200,null) net_effective_rent from {table}""")
+    db.execute(f"update {table} set {update}")
+    q = tmp_path / "offers.csv"
+    result = offer_changes.audit(db, ads, q)
+    assert result["groups"][0]["stable_offers"] == offers
+    assert result["groups"][0]["lost_offers"] == 0
+    assert list(csv.DictReader(q.open())) == []
