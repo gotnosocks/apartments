@@ -47,3 +47,18 @@ score sensitivity for revisions within a minute including ties, with
 no revised ask observed in the available active captures. Compare
 with outcomes outside this group. Report separately from the
 study of offers disappearing at unchanged gross. Treat as exploratory.
+
+### Verify advertised amounts
+
+Before reading text, take the subset of the one-minute revisions
+(including ties, both directions) whose last ACTIVE page price
+matched the preceding retained price and was captured strictly
+before the final edit. Use a different population of same-day
+revisions more than an hour before exit as a comparison. Verify the
+amounts, timestamps, statuses and last active page against actual
+payloads. Look for both amounts in the ACTIVE text. Include all
+exact numeric matches and random nonmatches. Substitute randomly
+assigned tokens for the two amounts, mask contacts and other prices,
+and use independent readers to classify the role of each token.
+Avoid attributing a building-wide example or fee to this unit.
+Silence is uninformative. This check cannot identify a signed rent.
