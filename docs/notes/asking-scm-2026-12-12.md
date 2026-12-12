@@ -1798,3 +1798,42 @@ and simulated movement in training ads with a discount from 0.02744 to
 still binds. Retain by the specified criteria, lock sorting_fit.json and
 report the gaps. Potential issue for a further diagnostic is the assertion
 that a repeated nominal ask cannot carry a new discount.
+
+### Joint replay
+
+On 3,000 ads with 192 draws each, gross equality was 70.22% predicted
+vs 71.60%, net 61.17% vs 61.80%. Mean absolute log gross movement was
+0.01951 vs 0.01658 and net 0.02957 vs 0.02865. Both gross and net
+movement passed the 0.003 tolerance, gross narrowly. Upward revisions
+were too frequent. The 81,050 conditional discount predictions gained
+0.00514 nats over independence but were still inferior to the pre-ad
+propensity. In released March–June observations 370 out of 2,065 ads
+opening exactly at the prior gross had discounts. Among the 370, 329
+kept this gross ask. This suggests a concrete error in excluding
+discounts from the copying branch.
+
+## Can a repeated gross offer carry a different discount?
+
+Let the nominal-copy mechanism draw from the same package distribution
+as the rest of the market, with the copied gross amount fixed at both
+endpoints. Keep the explicit one-year formula at full price. Reallocate
+the predicted discount probability over all eligible branches. Update
+the joint intercepts and sorting under this specification and keep the
+other coefficients fixed. Expect better validation score for net asks
+and for discount given opening, including versus the pre-ad propensity.
+Select if both improve relative to their earlier versions and net median
+error increases at most 0.10 percentage points. Opening is unchanged.
+
+Then test an adjustment for the fact that package-specific location
+differences add variance to an already calibrated effective marginal.
+Subtract the between-package variance in latent effective locations
+from the original conditional variance, using the exact variance of
+the calibrated log quantile spline. Limit the scale reduction to 35%
+to preserve the tails. Use the same location slopes and shares, refit
+only the joint parameters. Expect narrower intervals, net score gain
+over 0.002 and smaller discrepancy in movement when discounted. Select
+on higher net log score with median error worsening no more than 0.10
+percentage points and conditional discount log score losing at most
+0.001. Keep the same train and validation windows. Freeze the selected
+version before reporting the later replay, including the effects of
+nominal copying. Document any remaining movement boundary.
