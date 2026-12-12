@@ -112,6 +112,11 @@ def pack(folder: Path, weights: bool = False) -> bytes:
                 }
             ):
                 z.write(p, str(p.relative_to(folder)))
+        if weights and folder.name == "blend":
+            for sibling in ("state", "complete_peers"):
+                for member in (folder.parent / sibling).iterdir():
+                    if member.suffix == ".txt" or member.name == "fit.json":
+                        z.write(member, str(Path(sibling) / member.name))
     return buf.getvalue()
 
 
@@ -121,7 +126,14 @@ def unpack(blob: bytes, folder: Path) -> None:
         for key in z.namelist():
             path = Path(key)
             if (
-                path.parent not in (Path("."), Path("restricted"), Path("response"))
+                path.parent
+                not in (
+                    Path("."),
+                    Path("restricted"),
+                    Path("response"),
+                    Path("state"),
+                    Path("complete_peers"),
+                )
                 or path.name in ("", ".", "..")
                 or str(path) != key
             ):

@@ -15,7 +15,13 @@ def main() -> None:
     parser.add_argument(
         "--results", type=Path, default=Path(__file__).parent / "results"
     )
-    parser.add_argument("--model", type=Path, default=WORK / "state")
+    parser.add_argument(
+        "--model",
+        type=Path,
+        default=WORK / "blend"
+        if (WORK / "blend" / "predictions.parquet").is_file()
+        else WORK / "state",
+    )
     parser.add_argument("--scenario", choices=list(SCENARIOS))
     parser.add_argument(
         "--bias",

@@ -376,3 +376,25 @@ exists and the peer fit elsewhere. I expect the combination to gain at least
 settled May–June log score at buildings with history. The December price labels
 are still sealed. The archive-vintage experiment remains a check of the peer
 model alone, specified before this experiment.
+
+## Selection and weekly test results
+
+On the May–June development months with building history, averaging improved
+net log score by 0.00471 nats (forecast 0.003) and coverage was 79.97%.
+Median error went from 3.7145% to 3.6851%. Choose equal weighting at these
+addresses and full peer weighting with no building history. Lock the fitted
+components, residual and joint calibration in results/blend_fit.json.
+Keep the original benchmark and the building removal test distinct.
+
+The trajectory test had 68,753 usable first nights from 70,937 openings.
+Adding the price signal improved joint exit and direction log score by
+0.01060 nats per at-risk week (0.00929–0.01190) with a gain in each borough.
+In 3,000 sampled trajectories predicted 28-day exit was 82.65% against
+84.43% observed. At least one weekly decline was forecast on 18.54% vs
+17.63% observed. Among 2,638 ads within the price support check, at full
+response the 5% posted increase generated 4.62 points more declines and
+3.25 points fewer exits by four weeks. The mean log gross difference was
+0.04457 or 4.56% at the geometric mean. These signs agree with the forecast.
+There is no control for a change in urgency or unrecorded quality. The
+simulation is a comparison of assumptions, with a mechanical 5% response and
+zero extra exits or declines at zero price sensitivity.

@@ -71,6 +71,8 @@ def prepare_batch(archive: Path, ads: Path | None, model: Path, output: Path) ->
     from .attach import enrich
 
     variant = json.loads((model / "fit.json").read_text())["variant"]
+    if variant == "blend":
+        variant = "peers"
     if variant == "state":
         return mask(archive, ads, output)
     if variant not in ("parcel", "interior", "peers"):
@@ -105,9 +107,17 @@ def check_augmented(work: Path, model: Path, cloud: bool) -> dict:
 
 
 def forecast(masked: Path, model: Path, date: str) -> pd.DataFrame:
-    records = replay(masked, model, date).drop(
-        columns=["rent", "net", "gross", "end_day", "captured"]
-    )
+    spec = json.loads((model / "fit.json").read_text())
+    if spec["variant"] == "blend":
+        from .blend import mix
+
+        folders = model if (model / "state").is_dir() else model.parent
+        state = replay(masked, folders / "state", date)
+        peers = replay(masked, folders / "complete_peers", date)
+        records = mix(state, peers, spec["weight"])
+    else:
+        records = replay(masked, model, date)
+    records = records.drop(columns=["rent", "net", "gross", "end_day", "captured"])
     if "p_change" not in records:
         raise ValueError("Use the fitted state model")
     cal, joint = [
@@ -145,7 +155,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, default=WORK / "panel.parquet")
     parser.add_argument("--ads", type=Path)
-    parser.add_argument("--model", type=Path, default=WORK / "state")
+    parser.add_argument(
+        "--model",
+        type=Path,
+        default=WORK / "blend"
+        if (WORK / "blend" / "fit.json").is_file()
+        else WORK / "state",
+    )
     parser.add_argument("--out", type=Path, default=WORK / "batch.parquet")
     args = parser.parse_args()
     from tempfile import TemporaryDirectory
