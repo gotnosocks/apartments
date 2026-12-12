@@ -50,3 +50,14 @@ fit-ready rows. All 325 decisions matched there and rejected a
 perturbed digest. Again 32 IDs changed number without changing pairs.
 The list of 31 surviving ads losing history and their remaining
 history counts matched the December 11 list exactly.
+
+### Full isolated rebuild
+
+The [archive check](record-guards-2026-12-12/check.py) passed. With the
+same input exports, the candidate fell from 2,875,718 to 2,875,393
+rows. It removed the exact 325 ads once each and introduced none.
+All fields of every surviving row compared equal in order except
+32 renumbered split identifiers. The mapping within buildings was
+one to one in both directions. The resulting file was
+`rows-4ad79c2e62a429b2.parquet`. This tests the pipeline effect.
+It does not estimate a model improvement. These remain proposals.

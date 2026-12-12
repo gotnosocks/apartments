@@ -120,3 +120,17 @@ The 9,981 open ads gained 1.03 ± 5.00. The overall requirements
 passed. The affected coverage requirement failed. Keep strict
 withholding as the comparison for other experiments. Do not adopt
 the price-prefix fit or change the published rankings.
+
+### Blind read
+
+A separate reader classified the 60 masked ads in three shuffled
+groups and looked at 19 images from three listings. The descriptions
+warned of model-unit photos in two cases. This was a single reading.
+In the [counts](predecessor-cutoff-2026-12-12/trial-traits.csv),
+in-home laundry appeared in 2 low, 4 control and 8 high ads. The
+[separate building check](predecessor-cutoff-2026-12-12/trial-followup.csv)
+found laundry wording in 162/911 high and 9,008/49,964 control ads.
+The difference disappears at scale. Very short text again occurred
+more often in the high tail (104/911) than among controls
+(1,661/49,964). These exploratory counts come from overlapping
+samples across fits, so recurrence is not independent confirmation.
