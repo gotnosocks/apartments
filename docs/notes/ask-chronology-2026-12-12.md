@@ -1,0 +1,77 @@
+# Were previous asks available when the next listing began?
+
+## Design before either fit, December 12
+
+The site uses a descriptive model. It may learn a market level from
+other apartments listed later. That is a different question from
+whether an earlier ad for the same apartment already showed its final
+ask when a test listing began. The history split orders postings by
+`price_at`, but B0 places the final ask on `latest_day`. The
+[November repost study](outlier-sprint-2026-11-11.md) considered
+renamed listings. Here the starting point is the model's existing
+unit ID and a timing test. No inference about why an ad ended, and
+no merging of units based on similar prices.
+
+The [archive census](ask-chronology-2026-12-12/census.py) checks
+2,867,342 rows from December 11. Of 1,327,664 consecutive postings in
+a fitted history piece, 34,546 have an earlier off-market date after
+the next post. For 11,187, the earlier ad's last retained price event
+comes after the next posting. A retained event need not provide the
+chosen target. These are screening counts.
+
+Use the [price-protected alternate split](history-replication-2026-12-12.md)
+as a new control. Both arms use the original fractional bedroom rules
+and original history pieces. Neither uses the rejected bedroom regrouping.
+The different closed draw was frozen without reference to outcomes.
+No scores for these held-out rows were examined to select this rule.
+
+### Intervention
+
+On the same 226,320 targets, withhold any training ad whose own
+`latest_day` is on or after the UTC posting day of a test ad for
+its building and fitted unit. Test every predecessor, including
+nonadjacent ones. Do not use the held-out price, day of final price,
+or model errors to select rows. Same-day evidence has no intraday
+ordering. Keep all other inputs including training targets, the
+14 previously withheld price-sensitive cases and the exact order
+of the retained rows fixed. There are 1,514 training ads to withhold,
+all closed. The ordered ID file has SHA-256
+`da50834dcb755f377d5ed44ab964226f8ce4d485f42ced2e7f4364d705ace767`.
+
+[All predecessor comparisons](ask-chronology-2026-12-12/exposure.py)
+give [1,500 affected closed ads](ask-chronology-2026-12-12/exposure.csv)
+in 1,409 buildings. Of these, 788 lose all earlier training observations,
+1,163 have a prior ask that reaches the test ask date, and 609 have a
+prior ask over seven days later. No open test ad loses a training
+neighbor. A tie between two open test ads is not training evidence.
+This estimates the effect of withholding entire rows. It cannot separate
+the value of legitimate earlier information from the effect of later
+updates, nor does it make the entire model a forward backtest.
+
+### Predictions and decision
+
+Run a paired sensitivity test on the carried mask, each fit using four
+chains, 150 warmup, 2,160 sampling sweeps, stride 12 and seed 1. Use the
+same fixed-scale model as the fractional study. The longer chain length
+addresses the recurring [segment diagnostic](layout-history-2026-12-12.md)
+in planning this new comparison. Require split R-hat at most 1.01 and
+bulk ESS above 400 on every monitored quantity before scoring each.
+Stop if the control fails. Check both inputs and every target before
+making any paired claim. Review masked misses and controls after each
+successful fit. No site changes.
+
+* For the control, predict mean ELPD 1.22–1.37, median absolute log
+  error .035–.042 and central 80% coverage 79–81% on closed ads.
+  Predict median absolute log error under .035 on affected ads.
+* For the version with late prices withheld, predict a drop of 250 nats
+  and at least 20% higher median absolute log error on the 1,500 affected
+  ads. Predict larger error growth among the 788 losing all history,
+  additional uncertainty bringing affected coverage within five points
+  of 80%, and a decline in ELPD on both building halves. Predict
+  unaffected closed ELPD within two building SE and median error growth
+  under 0.5%. Report open scores separately.
+* Count timing as material if the absolute affected ELPD difference
+  exceeds two building-clustered SE and affected median error changes
+  at least 10% in either direction. Always separate the evidence by
+  availability for a claim about prediction at listing time. A change
+  in score alone cannot justify deleting earlier ads from production.

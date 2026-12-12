@@ -1,0 +1,5 @@
+open,fold,n,affected,training_cut,lost_all,crosses_price,late_week,both_active,buildings
+False,0,108253,788,798,426,603,317,684,746
+False,1,108086,712,716,362,560,292,639,663
+True,0,4941,0,0,0,0,0,0,0
+True,1,5040,0,0,0,0,0,0,0
