@@ -1708,3 +1708,49 @@ each observed reduction to rounding error. Conditioning on a chosen
 discount in the fitted location is descriptive. In particular the slope
 −0.621 is not a causal elasticity. Retain the full mechanism. Freeze
 it using contract_fit.json before testing the later ads.
+
+### Contract replay
+
+On July–November the selected law improved opening score by 0.020,
+net by 0.125 (0.107 to 0.143 by building), including +1.132 on the
+9,662 discounted and −0.0115 on the 71,388 others. The held-out
+error in the discount share went the other way (11.01% predicted,
+11.92% observed). Brier score was 0.0585 vs 0.105. With observed terms
+all applied reductions agree with the accounting rule to half a cent.
+The finite term set covers 89.65% to that tolerance given the true gross
+price and nearest supported ratio. Median errors are 3.54% and 3.95%.
+Inclusive 80% intervals cover 82.6% and 83.0% of asks. See contract_test
+for the remaining large misses. This sample was used to motivate the
+accounting mechanism, so it is a development replay.
+
+## Joint nominal prices and interventions
+
+Fit a new coupling with unchanged marginal forecasts. The continuous
+overlap applies to opening and *gross*, conditional on package. Copy and
+schedule already supply equality, and rounding produces some ties on the
+remaining draws. Use the predicted probability of equal effective and
+opening asks as a reference. Subtract special branches, divide by the
+remaining mass without discounts and clip before logit. Adjust its
+intercept separately by discount status, capping at 99.9% of available
+overlap in either case. Integrate equality induced by rounding. Use the
+rank copula among changes and calibrate to mean absolute log gross change.
+Try to match the observed share of equal gross asks separately with and
+without discounts, recording boundary solutions.
+
+Use deterministic common random numbers on a fixed sample of March–April
+2026 openings released by June 30. Calibrate conditional on observed
+package. Check the marginalized law on released May–June ads and then on
+all July–November ads, including provisional cases. Use the latter only
+after freezing. Report gross equality, net equality, gross movement,
+effective movement and direction vs realized and earlier scores on the
+same ads. Expect absolute differences below 2 percentage points on
+both equality rates and movement within 0.003 log points in the longer
+later cohort. The ceiling for discounted ads may bind. Treat the coupling
+as an assumption. No change to marginal scores is permitted.
+
+Keep interventions separate. Reprice only the annual rule with a
+specified attribution and recalculate the cents for removal of a
+discount on the factual discount branch. At one endpoint keep gross
+fixed, at the other adjust gross to preserve net subject to rounding.
+Provide analogous historical accounting on all recorded discounts
+including rare fractions and summarize the induced range.

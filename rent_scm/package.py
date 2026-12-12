@@ -261,7 +261,7 @@ def bundle(work: Path) -> Path:
 
         files = [
             *HERE.glob("*.py"),
-            *HERE.glob("*.md"),
+            HERE / "README.md",
             HERE / "report.html",
             HERE / "requirements.txt",
             HERE / "run",
