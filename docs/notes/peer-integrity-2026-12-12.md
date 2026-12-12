@@ -78,3 +78,32 @@ ledger, area, concession and timing behavior, and perturb test asks.
 If neighborhood evidence is too weak, keep it out of model inputs.
 Leave the earlier experiment as a sensitivity check with a known
 dependency. Never compare different outcome vectors as a score gain.
+
+### Guard against any feasible test price
+
+Neighborhood medians substantially improve agreement with the original
+building reference when the building's own evidence is hidden. For example,
+in the original draw they matched 294/300 disputed digit cases versus
+0/300 for the first-price fallback. But the proposed policy switches
+52 unique records across the two draws, including possible changes of
+product. It would still leave a $20,000 first ask in place of $2,000
+where only three other local ads are available. Have two readers check
+all 52 price paths with the candidate order hidden. Do not use those
+judgments to select a label for the matched model evaluation.
+
+A separate protection for the paired evaluation needs no imputed price.
+For every possible peer decision, bound the peer median by replacing
+all other held-out first asks with the minimum and maximum admissible
+first prices, $750 and $50,000. Hold the row's own source timeline
+fixed. At both endpoints check the initial choice before page overrides,
+then check the final price and how it was chosen. Each comparison of
+two fixed log prices with a median has a single switching boundary.
+Identical branches at both endpoints therefore imply identical choices
+at every feasible test price. Also check the choice with peers restricted
+to actual training ads. Withhold a training record from both arms
+when these decisions disagree. This selection must itself be invariant
+to the actual values of held-out asks. Check that the original ads'
+retained prices, layout, area and protected routes agree. Keep all
+test cases. Require zero changes to the replication's test targets
+under the training-only reference and report any lost histories.
+The original test comparison remains exploratory.

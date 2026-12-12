@@ -1,0 +1,5 @@
+split,category,n,enough,no_peer_matches,area_matches,disputed,no_peer_disputed,area_disputed
+original,digit,357,351,57,351,300,0,294
+original,other,3565,3520,3348,3534,225,8,194
+replication,digit,361,356,58,354,303,0,296
+replication,other,3549,3502,3332,3516,225,8,192

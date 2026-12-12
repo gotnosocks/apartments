@@ -80,7 +80,7 @@ def inputs(c):
     ).fetchone() == (2719218, 226320, 226320)
     changes(c)
     c.sql(f"""create temp table kept as
-       select a.listing_id,a.first_ask,a.bedrooms,a.building,a.latest_ask,
+       select a.listing_id,a.first_ask,a.bedrooms,a.building,a.neighbourhood,a.latest_ask,
          m.* exclude(listing_id), m.listing_id is not null as included from '{ADS}' a left join model m using(listing_id)
        where a.fate='kept'""")
     missing = c.sql("""select count(*) from model m anti join hits using(listing_id)
