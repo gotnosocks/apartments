@@ -60,7 +60,7 @@ def populations():
         c.register("split", dict(pos=np.arange(len(held)), held=held))
         # Use the ordered parquet row number and exclude all test records before profiling.
         c.sql(f"""create temp table training as
-          select listing_id,building,onefit_reference_unit_id as original, price_at::date as day,
+          select listing_id,building,onefit_reference_unit_id as original, latest_day as day,
              bedrooms,full_baths,latest_ask,bed_text_fewer,shared_space_v2,
              coalesce(min(bedrooms) over w <> max(bedrooms) over w,false) as divided
           from read_parquet('{r["dataset"]}/rows.parquet',file_row_number=true)

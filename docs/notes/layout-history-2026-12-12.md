@@ -52,14 +52,14 @@ gate, or run the conditional [second pair](history-replication-2026-12-12.md).
 ### Diagnosis
 
 [Training support](layout-history-2026-12-12/support.csv) covers every
-calendar knot. The July 2014 coefficient is a centered contrast. Its
+calendar knot by latest-ask day, the time grid of the B0 design. The July 2014 coefficient is a centered contrast. Its
 linear weights extend from April to October and other bedroom groups
-enter the centering. In the positive-weight window, 9,744 training ads
-with three or more bedrooms cover 5,415 buildings. Of those, 195 belong
-to histories split by bedroom count, 304 have text suggesting fewer
+enter the centering. In the positive-weight window, 9,428 training ads
+with three or more bedrooms cover 5,276 buildings. Of those, 192 belong
+to histories split by bedroom count, 291 have text suggesting fewer
 bedrooms, and none lack a full bath or have six or more bedrooms.
-The median ask was $3,850 and the 1st and 99th percentiles were $1,800
-and $24,998. The adjacent knots have similar ranges. These summaries
+The median ask was $3,800 and the 1st and 99th percentiles were $1,795
+and $24,999. The adjacent knots have similar ranges. These summaries
 give no reason to remove a month, a building or a rent tail.
 
 The [trace comparison](layout-history-2026-12-12/diagnostics.csv) shows
