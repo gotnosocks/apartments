@@ -46,8 +46,8 @@ def ranking(path, diag):
     return {r["listing_id"]: r for r in raw}, [r["listing_id"] for r in order[:100]]
 
 
-def supplement(new, idx):
-    rng = random.Random(20261212)
+def supplement(new, idx, out, seed):
+    rng = random.Random(seed)
     keys = sorted(new) + rng.sample(sorted(set(idx) - new), 20)
     rng.shuffle(keys)
     with duckdb.connect(config=DB) as db:
@@ -57,7 +57,8 @@ def supplement(new, idx):
             select listing_id,lease_term,description from '{REFRESH}/texts.parquet'
             join '{DATA}/ads-096b2a43d57b2fac.parquet' using(listing_id)""").fetchall()
         }
-    with (OUT / "blind/entrants.jsonl").open("w") as f:
+    (out / "blind").mkdir(exist_ok=True)
+    with (out / "blind/entrants.jsonl").open("w") as f:
         for k in keys:
             ad = {
                 field: idx[k][field]
@@ -77,12 +78,12 @@ def supplement(new, idx):
             f.write(json.dumps(ad, ensure_ascii=False) + "\n")
 
 
-def main():
+def main(out=OUT, seed=20261212, previous=()):
     root = REFRESH / "site-staging"
     diag = facts.load(root)
     assert diag
     x, a = ranking(Path("output/archive-audit/after/deals.json"), diag)
-    y, b = ranking(OUT / "after/deals.json", diag)
+    y, b = ranking(out / "after/deals.json", diag)
     assert x.keys() == y.keys()
     for k in x:
         assert all(
@@ -93,18 +94,31 @@ def main():
     for rank, k in enumerate(a, 1):
         assert int(reviews[k]["after_rank"]) == rank
     print("Retained", len(set(a) & set(b)), "of 100")
-    extra = OUT / "blind/entrants.csv"
+    for panel in previous:
+        for k, row in indexed(panel).items():
+            reviews.setdefault(k, row)
+    extra = out / "blind/entrants.csv"
     unseen = set(b) - reviews.keys()
     if unseen and not extra.is_file():
-        supplement(unseen, y)
+        supplement(unseen, y, out, seed)
         raise SystemExit("Review the masked supplement before counting displacements")
     if unseen:
         labels = indexed(extra)
+        ids = [
+            str(json.loads(line)["listing_id"])
+            for line in extra.with_suffix(".jsonl").read_text().splitlines()
+        ]
+        assert list(labels) == ids
+        assert all(
+            r["verdict"] in {"ordinary", "unclear", "misleading"}
+            and r["reason"].strip()
+            for r in labels.values()
+        )
         reviews.update({k: labels[k] for k in unseen})
     for group in (a, b, sorted(set(a) - set(b)), sorted(set(b) - set(a))):
         print(Counter(reviews[k]["verdict"] for k in group))
     write(
-        OUT / "ranking.csv",
+        out / "ranking.csv",
         [
             dict(
                 listing_id=k,

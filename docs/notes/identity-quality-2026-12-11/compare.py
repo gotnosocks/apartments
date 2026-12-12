@@ -139,9 +139,9 @@ def compare(mask, a, b, name):
     return row
 
 
-def main(path, baseline):
+def main(path, baseline, fit=FIT, *, layout=False):
     control, a = load(BASE)
-    treatment, b = (control, a) if baseline else load(FIT)
+    treatment, b = (control, a) if baseline else load(fit)
     for k in (
         "split",
         "split_seed",
@@ -156,7 +156,7 @@ def main(path, baseline):
     # before comparing any scores, including all other monitored quantities.
     absent = (
         set()
-        if baseline
+        if baseline or layout
         else {
             "ad:beds_up_prev",
             "ad:beds_down_prev",
@@ -179,10 +179,14 @@ def main(path, baseline):
         assert np.array_equal(a[k], b[k]), k
     assert a["heldout"].sum() == len(a["listing"]) == len(np.unique(a["listing"]))
     if not baseline:
-        assert (
-            treatment["dataset_observations_sha256"]
-            == "e6b082718f0c25af6b2faf2309527a6208cfc08eae5c001f7ec287626a62bd59"
-        )
+        expected = "e6b082718f0c25af6b2faf2309527a6208cfc08eae5c001f7ec287626a62bd59"
+        if layout:
+            expected = (
+                "3ee106433e1f6c9c2fa3df1d4942b8bb646e430539eba260347ac1718bcddd5b"
+            )
+            for run in (control, treatment):
+                assert run["phase"]["factor_rows"]["mark:changed_counts"] == 313681
+        assert treatment["dataset_observations_sha256"] == expected
     labels = strata(a, control)
     output = [compare(v, a, b, k) for k, v in labels.items()]
     # Post-fit sensitivity only. The original criterion uses all primary buildings.

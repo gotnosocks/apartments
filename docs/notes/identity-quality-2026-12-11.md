@@ -273,3 +273,40 @@ from 464 to 910. Among 199,182 with the same multiplier, the count
 went from 4,344 to 4,351. The remaining 612 went from 35 to 11. The
 first test changed two things in effect. The [follow-up](layout-history-2026-12-12.md)
 keeps the whole-unit lookup intact.
+
+### Blind miss review
+
+[One reader](identity-quality-2026-12-11/misses.csv) saw 20 low, 20
+central and 20 high closed ads in distinct discovery buildings in shuffled
+order, with the score key and rents masked. The reader inspected all ten
+locally stored images for two of the ads. The packet excludes marked
+shared, subsidized, short-term, concession and bedroom-conflict ads.
+The many free-form labels are exploratory. No-fee wording appeared in
+3, 10 and 3 ads respectively. Dishwashers split 7, 8 and 0, luxury
+0, 3 and 5, renovation 8, 4 and 9.
+
+[A separate phrase check](identity-quality-2026-12-11/followup.csv)
+uses 95,976 eligible ads in 26,738 other buildings. Dishwasher mentions
+accounted for 27.6% of high misses and 27.5% of central ads. Luxury
+was also nearly even. No-fee wording was present on 11.8% of low,
+15.3% of central and 13.5% of high ads. The mean absolute log error
+was .00458 lower (building SE .00058) with that wording, but this
+binary term explained only .090% of absolute residual variance in five
+folds by building. Renovation wording explained .074% of signed residual
+variance. These are correlations on a rejected fit. They neither
+establish a missing fee amount nor identify a particular lease as wrong.
+The [earlier fee study](causal-screens-2026-11-13.md) also found small
+and time-varying differences. No blanket price or amenity correction.
+
+For local replay, run the [snapshot](identity-quality-2026-12-11/snapshot.py)
+for archive and fit, then the pairing and evidence programs in this
+folder. The original command for the first grouping is
+`python -m rentfrontier.b0history SRC OUT` without the layout option.
+Run `verify.py` in the frontier environment. Given the two stored
+`pred_scores.npz` files, run `compare.py output/identity/paired.csv` and
+`scales.py`. The site replay needs the same local December 5 support
+files and `PYTHONPATH=src:frontier/src`. Use `ranking.py` for that check.
+The [blind sampler](bath-history-2026-12-11/misses.py) used
+`--discovery-only --seed 20261212`. The order and review reasons stay
+local. Run `miss_read.py` without arguments for the published counts and
+`followup.py` for the building comparison.
