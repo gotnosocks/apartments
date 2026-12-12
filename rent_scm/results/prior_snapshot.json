@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12",
+  "rows": 589665,
+  "last_end": "2026-12-04",
+  "files": {
+    "last.parquet": "ae2e7d40152866d11c136ad83d45164ba50868ce2b9f6aef680aebc5e5ac66af",
+    "tags.parquet": "a8cbec38ccaf6a1a4478d36a78d0d8417b9dc8b54fafd8ca1f4b12c1d3a03e3c"
+  }
+}

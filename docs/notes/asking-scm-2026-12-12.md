@@ -1510,3 +1510,28 @@ increment for the zero schedule than 0.2111 and a larger benefit for
 older prices off the five-dollar grid. Keep the original primary and
 secondary forecasts in the next-morning test. A fully frozen discrete
 alternative may be scored separately if it passes validation.
+
+### May–June decision for recorded prices
+
+Kept every step in order. Calibration used 34,891 openings and 30,365 net
+releases through May 26. Validation used all 42,079 openings and 23,813
+released net prices. The one-dollar marginal log scores for opening and
+net were −7.047 / −7.050 for dollar bins alone, −4.609 / −4.735 for the
+global grids, −4.491 / −4.633 after stratification, −4.459 / −4.621 with
+nominal copying, and −4.452 / −4.614 with the scheduled rule. The
+validation predictions for the gains passed. Inclusive 80% net intervals
+covered 82.9% versus 80.0% originally and widened from $626 to $650.
+Median absolute percentage error edged up from 3.733% to 3.750%.
+The model is for the distribution of posted dollars. Retain the smooth
+point forecasts as the benchmark for absolute error.
+
+The grid problem is concave with positive prior counts. Plain EM
+approached its maximum slowly on nearly collinear styles. I changed
+the solver to damped Newton after ten EM updates, keeping the same
+objective and required gap <2e−8 per augmented observation. All fits
+converged. In 3,000 ads with released validation net prices the full
+model simulated 72.0% unchanged versus 72.6% observed. This selects
+shorter spells. Anticipate overprediction on the full later cohort.
+Freeze the grid and its share for the calendar rule by the hashes in
+grid_fit.json and rule_fit.json before the July–November evaluation.
+Report gains using identical dollar bins and building-clustered intervals.
