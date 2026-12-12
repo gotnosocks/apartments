@@ -834,11 +834,18 @@ FITS = {
 
 
 def _large_function(gpu, memory=LARGE_MEMORY_MIB):
+    # A short lean experiment can bound even a stalled container, independently
+    # of the sampler's own budget. Never extend the normal Modal timeout.
+    timeout = LARGE_TIMEOUT
+    if memory == LEAN_MEMORY_MIB and "MODAL_LEAN_TIMEOUT_SECONDS" in os.environ:
+        timeout = int(os.environ["MODAL_LEAN_TIMEOUT_SECONDS"])
+        if not 1 <= timeout <= LARGE_TIMEOUT:
+            raise ValueError("MODAL_LEAN_TIMEOUT_SECONDS outside large fit limit")
     return app.function(
         gpu=gpu,
         cpu=LARGE_CPU,
         memory=memory,
-        timeout=LARGE_TIMEOUT,
+        timeout=timeout,
         volumes={"/vol": volume},
     )
 
