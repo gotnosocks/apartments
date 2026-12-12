@@ -1300,3 +1300,72 @@ criteria and the 0.5% CRPS prediction held. Lock the calibrated alternative
 for conditional forecasts. The two counterfactual worlds continue to
 use the original structural path law. Report any deterioration in later
 months relative to the original.
+
+## Conditional distribution results
+
+The paired July–October probability change moved the log CRPS from
+0.017800 to 0.017657, a further 0.80% improvement (difference 0.000143,
+building interval 0.000005 to 0.000280). Brier fell by 0.00256 and
+absolute error fell $2.02 to $113.58. Inclusive 80% central coverage
+was 86.97%, with median width $268. The distribution has a large mass
+at the opening, so central quantiles do not generally attain exactly
+80% even if calibrated. For the first 12 days in November, log CRPS
+was 0.019587 and 0.019528, respectively. The difference, $0.09
+reduction in absolute error, and Brier changes were indistinguishable
+from zero. The small predicted deterioration did not appear. This
+evidence does not address how large concessions or active ads will
+resolve later.
+
+## New mechanism test before measuring any rate matches
+
+New York's published one-year guidelines offer a moving price target independent
+of the archive. The relevant [order index](https://rentguidelinesboard.cityofnewyork.us/rent-guidelines/apartment-loft-orders-explanatory-statements/)
+and [vacancy guidance](https://rentguidelinesboard.cityofnewyork.us/rent-guidelines/vacancy-leases/)
+make clear why these are imperfect proxies. The schedule applies to qualifying
+leases by commencement date and to a legal base subject to other adjustments.
+An ad is neither a lease nor a registration. Its start and the previous posted
+gross ask are the available proxies. Test for price setting near the formula.
+Do not infer any apartment's legal status, maximum rent or compliance.
+
+The one-year rates in orders 54–58, starting each October 1 in 2022–26,
+are 3.25%, 3%, 2.75%, 3% and 0%. I inspected annual price rounding and
+general regulation counts before this plan. No matches to the formula were
+calculated. Use consecutive ads for the same split unit and building, stable
+beds and baths, under 0.10 log square footage difference where both provided.
+Require earlier gross of at least $1,200, end plus seven days before the new
+ad, and openings 305–425 days apart. Define a match as a new opening within
+$1.10 of the earlier gross times one plus a rate. This permits dollar rounding
+at both ends and leaves the three positive comparison windows disjoint.
+Primary marker is affirmative rent stabilization language in the prior ad’s
+earliest available description, excluding explicit negations and income
+ceiling program mentions. Compare to substantial prior descriptions with
+neither a regulation flag nor an income program flag. No current description
+for group assignment. Earlier descriptions are archived retrospectively.
+Check text-free groups based on whether the earlier gross is a multiple of
+five, and report how often the marker was captured before the new ad.
+
+1. For each December through June of orders 54–56, calculate the hit rate
+   at the applicable one-year rate minus the mean hit rate at the other
+   two. Average equally across years to cancel any stable tendency to round
+   to a particular percentage. Contrast the two groups and report each
+   rate-by-year cell. I expect positive selection of the correct rate in
+   the marked group every year and an excess over controls of at least five
+   percentage points. Repeat using latest gross and net outcomes and the
+   previous opening as an alternative anchor. Compare 2016–18 using the
+   same fictitious sequence as a placebo. Report the ordering of actual
+   rates among all six possible permutations, as a descriptive check.
+2. Check the move back to 3% on fresh formula dates under order 57. Compare
+   Dec–June of 2025–26 against 2024–25, for the share at 3% minus the share
+   at 2.75%. Divide the change by two, so a perfect switch counts once.
+   Difference this change against the unmarked controls. Expect at least
+   five points.
+3. Check the move to zero on Oct–Nov ads under order 58 against the same
+   months under 57. Use the same contrast of shares at 0% and 3%. Expect
+   a positive difference of at least five points and slower growth in
+   latest net asks for the marked group relative to controls. Repeat on
+   June–July in each calendar year to check false timing. Compare earlier
+   price grid groups. Show denominators and cluster by building and area.
+   Expect large uncertainty with only two months. These are retrospective
+   calendar checks, not future observations. An unchanged price is common
+   even without any rule. No causal inference on market levels follows from
+   a price spike alone. Keep the prospective test and its weights unchanged.

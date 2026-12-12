@@ -123,7 +123,27 @@ def simulate(
         change_in_first_night_membership=float(np.mean(a["entered"] != b["entered"])),
         interpretation="Same listing opportunity and shared ranks. The imposed change enters at opening. Sensitivity sets the assumed behavioral response, which is not identified. The last net ask is a recorded offer. The history option reconstructs the documented capped movements. Support is for the initial ask only.",
     )
+    if information == "before":
+        from .forecast import quantiles
+
+        d = quantiles(data.copy(), work / "blend")
+        result["factual_forecast"] = dict(
+            method="Calibrated two-price model before observing the opening",
+            **{
+                k: float(d[k].iloc[0])
+                for k in (
+                    "rent_p10",
+                    "rent_p50",
+                    "rent_p90",
+                    "net_p10",
+                    "net_p50",
+                    "net_p90",
+                    "p_stay",
+                )
+            },
+        )
     if information == "opening":
+        from .mixture import HERE, forecast, moves
         from .stay import given_opening
 
         raw, recalibrated = given_opening(data, opening[:1], law)
@@ -131,6 +151,24 @@ def simulate(
             path_probability=float(raw[0]),
             calibrated_probability=float(recalibrated[0]),
             interpretation="Factual probability of a final recorded net ask equal to the opening. The calibrated forecast is separate from both simulated worlds.",
+        )
+        selected = load(HERE / "mixture_dev.json")["improved_both"]
+        logs, info = moves(
+            data, opening[:1], raw, law, rng, k=min(1024, max(48, draws // 10))
+        )
+        predicted = forecast(opening[:1], logs, recalibrated if selected else raw)
+        result["factual_forecast"] = dict(
+            method="Dynamic path with recalibrated stay probability"
+            if selected
+            else "Dynamic path with original stay probability",
+            observed_opening=float(opening[0]),
+            changed_draws=info["retained"],
+            **{
+                k: round(float(v[0]), 2)
+                if k.startswith("net_") or k == "mean_net"
+                else float(v[0])
+                for k, v in predicted.items()
+            },
         )
     return result
 

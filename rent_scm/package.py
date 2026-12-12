@@ -161,6 +161,7 @@ def evidence() -> dict:
         fixed=fixed,
         bounds=bounds,
         returns=returns,
+        odds=load(HERE / "results" / "odds.json"),
         chain=dict(
             supported=opening["supported"],
             baseline=opening["supported_baseline"],
@@ -283,6 +284,10 @@ def bundle(work: Path) -> Path:
                 != expected
             ):
                 raise ValueError(f"Saved index changed in {member}")
+        scores = "policy_scores.parquet"
+        policy_record = load(HERE / "results" / "policy_record.json")
+        if add(work / scores, Path("data/model/scm") / scores) != policy_record[scores]:
+            raise ValueError("Cross-fitted policy record changed")
         add(
             work / "endpoint" / "endpoint_dev.json",
             Path("data/model/scm/endpoint/endpoint_dev.json"),
