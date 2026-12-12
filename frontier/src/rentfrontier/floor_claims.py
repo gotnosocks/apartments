@@ -1,0 +1,114 @@
+"""Look for the advertised floor of one apartment. Never infer from flights alone."""
+
+from __future__ import annotations
+
+import html
+import re
+
+SPECIAL = r"GARDEN|GDN|^GF?$|^GRD|GROUND|BSMT|BASEMENT|CELLAR|LOWER|^LL\d*$|^PH|PENT"
+
+
+def eligible_label(page):
+    label = re.search(r"/([^/?#]+)/?$", page or "")
+    if not label:
+        return False
+    value = re.sub(r"^(APT|UNIT|NO)[-_.]?", "", label[1].upper())
+    return not re.search(SPECIAL, re.sub(r"[^0-9A-Z]", "", value))
+
+
+ORDINALS = (
+    "first",
+    "second",
+    "third",
+    "fourth",
+    "fifth",
+    "sixth",
+    "seventh",
+    "eighth",
+    "ninth",
+    "tenth",
+    "eleventh",
+    "twelfth",
+)
+ORD = re.compile(
+    r"(?<![\d.#/-])\b(?P<n>[1-9][0-9]?(?P<suffix>st|nd|rd|th)|"
+    + "|".join(ORDINALS)
+    + r")[- ]+floor\b"
+)
+FLIGHT = re.compile(
+    r"\b(\d+|one|two|three|four|five|six|seven|eight|nine)[- ]+flights?\b"
+)
+OTHER = re.compile(
+    r"\b(?:duplex|triplex|multi[- ]?(?:level|unit)|two[- ]levels?|floor[s]? (?:are|available)|ground[- ]floor|basement|cellar|mezzanine|live[ /-]work|also available|other (?:units?|apartments?)|penthouse|commercial|office space|garden unit|roommate|room for rent|several (?:units?|apartments?)|\d+[ -]?story (?:walk|building))\b"
+)
+OBJECT = r"(?:apartment|apt\.?|unit|residence|loft|flat|home|condo|studio|one[- ]bedroom|two[- ]bedroom|three[- ]bedroom|[1-5][ -]?(?:bed(?:room)?|br))"
+AMENITY = re.compile(
+    r"\b(?:gym|fitness|lounge|deck|pool|rooftop|roof|terrace|garden|playroom|laundry|bike|bicycle|amenit\w*|storage|parking|elevator|courtyard|garage|retail|gallery|conference|landscaped|doorman|concierge|shared|common|outdoor|grill|recreation|level|club|pet|treatment|office|commercial|sunroom|skyline|lobby)\b"
+)
+DIRECT = re.compile(
+    r"^[ -]+(?:walk[- ]?up |front |rear |spacious |renovated |floor[- ]?through |corner |sunny |bright |luxury |full[- ]floor )?"
+    + OBJECT
+    + r"\b"
+)
+MULTI = re.compile(
+    r"\b(?:floor (?:no\.? |number |#)?\d{1,2}|\d+(?:st|nd|rd|th)?[- ]+floors|(?:first|second|third|fourth|fifth|\d+(?:st|nd|rd|th)) (?:and|or|&|to) (?:the )?(?:first|second|third|fourth|fifth|\d+(?:st|nd|rd|th)))\b"
+)
+
+
+def plain(text):
+    return " ".join(
+        html.unescape(re.sub(r"<[^>]{1,300}>", " ", text))
+        .lower()
+        .replace("–", "-")
+        .replace("—", "-")
+        .split()
+    )
+
+
+def number(m):
+    n = m["n"]
+    if n in ORDINALS:
+        return ORDINALS.index(n) + 1
+    value = int(n[:-2])
+    suffix = (
+        "th"
+        if 10 < value % 100 < 14
+        else {1: "st", 2: "nd", 3: "rd"}.get(value % 10, "th")
+    )
+    return value if m["suffix"] == suffix and value <= 80 else None
+
+
+def direct_floor(text: str | None) -> int | None:
+    if not text:
+        return None
+    s = plain(text)
+    matches = list(ORD.finditer(s))
+    if len(matches) != 1 or OTHER.search(s) or MULTI.search(s):
+        return None
+    m = matches[0]
+    level = number(m)
+    if not level:
+        return None
+    before = s[max(0, m.start() - 100) : m.start()]
+    after = s[m.end() : m.end() + 95]
+    # Never read "forty second floor" as 2. Treat flights as a veto, not a source.
+    if re.search(
+        r"\b(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[ -]$", before
+    ):
+        return None
+    if FLIGHT.search(s):
+        return None
+    if re.search(
+        r"\b(?:units|apartments|amenities|facilities) (?:are |is )?(?:all )?(?:located |situated )?on (?:the )?$",
+        before,
+    ):
+        return None
+    clause = re.split(r"[.!?;]", before)[-1]
+    if AMENITY.search(clause) or re.search(
+        r"\b(?:views? (?:from|of)|access to|leads? to|steps? (?:to|from)|from|up to|use of|on each|reaches) (?:the |a )?$",
+        before,
+    ):
+        return None
+    if DIRECT.match(after):
+        return level
+    return None

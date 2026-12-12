@@ -49,3 +49,64 @@ affected closed ads across the two halves of the alternate test draw
 and at least 100 affected ground-floor or fifth-floor-and-up ads.
 Keep scope to actual newly observed floors and the existing mean
 columns. Predictions and design checks must precede any fit.
+
+## Masked results and implementation
+
+The [paired reads](floor-claims-2026-12-12/reviews.csv) rotate all three
+pairings of Google, Anthropic and OpenAI across six shuffled packets.
+Both readers matched the direct claim on 98 of 100 ads. One reader
+abstained when an ad described its fourth floor as the top floor. In
+another case a reader reported 6 for an explicit 7. Both remain failures.
+On the 60 comparisons the readers agreed on an ordinal 32 times, both
+abstained 24 times and disagreed four times. This is a conservative
+screen that misses real statements.
+
+Only the direct route passed [all checks](floor-claims-2026-12-12/checks.csv).
+It matched 5,478 of 6,188 unit labels exactly and 5,979 within one.
+Against earlier descriptions the corresponding counts were 780 and
+824 of 835. Subject claims got unanimous readings but only 4,444 of
+4,681 label comparisons within one, below 95%. Location phrases got
+94 of 100 and 4,047 of 4,455 within one. Repeated wording, shared
+templates, discrepancies between the marketed and physical floors
+and a reused unit page can all distort these checks.
+
+The [optional builder](../../frontier/src/rentfrontier/b0floorclaims.py)
+replays the raw description screen on the last captured ad, independent
+of all review decisions. It adds a nullable ordinal to the B0 frame.
+It leaves the pipeline rows, observed floors, floor counts and history
+untouched. An earlier description may have been different. There
+are 11,057 additions before enforcing [history timing](ask-chronology-2026-12-12.md)
+and 11,046 after. The [preflight](floor-claims-2026-12-12/trial.py)
+found exact agreement with the original screen and no difference in
+any existing field or row order. On the stricter draw 958 closed
+and 44 open test ads have additions. Of the 958, 473 are in the
+reserved building half and 371 are on the first or fifth and higher
+floors. The [design replay](floor-claims-2026-12-12/design.py) checked
+all 220,140 ads in those 6,527 buildings. Only the 11,046 selected rows
+changed, in nine existing floor columns.
+
+### Predictions before scoring
+
+Applying mean coefficients from the previous fractional-bedroom fit
+to these column changes gives a median absolute shift of .00256 log
+points for the 958 closed ads. Only 82 shift by over .01 and just four
+by over .02. Before spending on a full fit, score the test-only change
+on the stricter chronology posterior if that fit passes diagnostics.
+For each saved draw, add the change in the floor columns times that
+draw's coefficients to the predicted location. Hold training and
+uncertainty components fixed. Reproduce the unchanged density and CDF
+first, use exact predictive medians in both arms and the same
+building-clustered comparison. This tests the use of additional ad
+information at prediction time. It cannot estimate what the training
+changes would do.
+
+Expect a small positive change of 0–10 nats on the 958 and under 2%
+relative change in median absolute log error. Expect most movement in
+elevator buildings. Report each building half, both elevator groups
+and the 44 active ads separately. Proceed to a full comparison against
+the same timing control only if closed ELPD improves by over two
+building SE, the reserved half is positive, median absolute log error
+does not increase, and central 80% coverage moves no more than one
+point further from 80% on the 958. Keep the same coefficient set,
+chain settings and split. This rule controls further spend. It does
+not confer independent replication on a subsequent fit.

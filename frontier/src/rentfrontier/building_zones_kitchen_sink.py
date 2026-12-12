@@ -385,6 +385,22 @@ def asof_base(
     lower = lab.str.contains(LOWER).to_numpy() & ~ph & ~garden
     floor = np.where(np.isnan(listed) & (garden | lower), 1.0, listed)
     floor = np.where(np.isnan(floor) & ph, count, floor)
+    if "text_floor" in frame:
+        # Use only the current ad. Never feed this claim to past_max, including
+        # when the building has no lot height and another ad is a penthouse.
+        claim = frame.text_floor.to_numpy(dtype=float, na_value=np.nan)
+        cap = rows.building_floor_count.to_numpy(dtype=float, na_value=np.nan)
+        allowed = (
+            np.isnan(floor)
+            & ~ph
+            & (claim >= 1)
+            & (claim <= 80)
+            & (claim == np.floor(claim))
+            & (claim <= cap)
+        )
+        if np.any(~np.isnan(claim) & ~allowed):
+            raise ValueError("invalid or conflicting text_floor")
+        floor = np.where(allowed, claim, floor)
     top = (count >= 2) & (floor >= count)
     group = {"elev": base["bld:elevator"], "walkup": ~base["bld:elevator"]}
     cols = {}
