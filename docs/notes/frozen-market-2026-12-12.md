@@ -32,3 +32,22 @@ accounting. Count the impact of eligibility decisions. A final
 advertised ask is not a signed lease. Right censoring, edits and
 listing reuse limit inferences, especially on the six-day sample.
 No new fit, live data writes, rank selection or manual relabeling.
+
+### Outcome rule before counting
+
+Use an earlier ACTIVE answer collected on the scoring day or the
+preceding New York day. Report paused and stale ads separately.
+Require an unchanged, nonempty page, canonical unit, building and
+first date, unchanged beds and baths, and no change between two
+known areas. The later market must still include the ad. Require a
+different response captured after the earlier scoring day, with
+RENTED, NO_LONGER_AVAILABLE or DELISTED and a dated exit strictly
+after that day. Require the most recent payload to agree with the
+response time, listing and terminal status. Read its ordered status
+changes and require a single active span, with no conflicting exit
+or later return. An earlier paused ad never supplies a fresh active
+forecast. Reject later asks dated past the exit and missing or
+nonpositive prices. The outcome is the later market's net-effective
+latest ask. Keep all earlier open rows in a separate evaluation
+file and make the outcome missing on every rejection. These are
+eligibility rules for evaluating later evidence, not training rules.
