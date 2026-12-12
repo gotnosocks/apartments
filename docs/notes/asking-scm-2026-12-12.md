@@ -179,3 +179,35 @@ The recorded pipeline cohort can itself depend on eventual price or status. This
 diagnostic cannot recover omitted listings, identify fees paid, or rule out anticipation.
 Measure entries including buildings with zero new ads over the four weeks before
 and after the same dates. I expect some displacement of entry before the change.
+
+## Prediction follow-up before fitting on disjoint buildings
+
+The natural cold sample is small. Remove every historical ad from 20% of buildings by
+a deterministic hash of bid before refitting the reference, history, location, scales
+and calibration. Assign one half of that 20% to development and the other half to
+evaluation. Only introduce those buildings on their first day observed in May–June
+and July–November 2026 respectively, retaining all simultaneous ads and no subsequent
+ones. Their prices cannot inform their own forecasts. Earlier test days may inform
+future market states. Fit and calibrate on the remaining 80% with the original timing.
+Remove development-only buildings from the evaluation stream. Compare on identical
+ads to an independent refit of the state model under this mask. No challenge building
+was in that fit. These are new information sets for old dates and ads, not new dates.
+Report the genuine first-building subset separately. Also evaluate against the
+original model on the complete history, clearly labeled as a retrospective reanalysis.
+Reserve the unseen December openings as a short chronological check of any winner.
+Only first appearances after 10 years there may be too rare for conclusions.
+
+Try the following increments, each with an ablation. First use lot and street-block
+physical attributes from the last PLUTO release published before 2026, matching by
+borough, normalized address and proximity and flagging uncertain links. Second add
+a fixed, price-blind set of interior, layout and quality details from the earliest
+answer, including explicit indicators for whole-house and garden use and physical
+features of high-end homes. No monetary text, availability terms or unrestricted
+text model. Third test local peers from other buildings, adjusting for differences
+in time, type and layout. My forecast is the first two changes together improve
+unseen-building net median error by 0.3 points and log score by 0.02 nats per ad.
+I expect about 0.005 nats more from the third. Choose on the development set using
+net log score with an error and 80% coverage check. Report opening results,
+uncertainty by building and the calibration of the no-change probability. More
+experiments require a separate note before fitting. The blind December sample
+remains sealed through development.
