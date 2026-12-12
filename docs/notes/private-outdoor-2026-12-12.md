@@ -56,3 +56,18 @@ these corrected groups and retain the forecast and criteria above.
 Neither the evidence rule nor any fit input changed. One heading
 (o103) has only two unmasked words before a masked area. Count this
 against the evidence threshold, even if both readings favor it.
+
+### Blind evidence
+
+[Paired reads](private-outdoor-2026-12-12/reads.csv) agree on private
+space for 158/160 directly connected claims. Both readers found ads
+o005 and o076 ambiguous because the claim could describe a different
+unit. The connected rule met the evidence threshold. Among headings,
+79/80 received two private votes, but both quotes for o103 contained
+only two words. With o103 held out and o038 disputed, 78/80 meet the
+evidence rule. The heading group fell short. In the 60 controls,
+48 received two private readings and four received two clear negative
+readings. One ad compared a nearby park to having one's own outdoor
+space. A conservative screen misses real claims. This evidence does
+not support the pooled refit. Retain the planned conditional location
+comparison without using votes to select individual rows.
