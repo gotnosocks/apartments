@@ -902,3 +902,26 @@ under full attribution for the explicit group, with no strictly positive
 lower bound at four weeks. These are plug-in logical bounds, separate
 from the existing sampling intervals. Do not link snapshots into a
 single path without joint probabilities.
+
+## Coarsened regimes and identification
+
+In the matched 2025 explicit group, 8.72% were still active a week after
+June 11 at a price 4–20% above June 10's starting price. Under full
+attribution of each state gap, 0.51% would have been in that state in
+the other regime. Across all ways of pairing outcomes with these
+marginals, 8.21–8.72% would newly enter that state. The range for going
+from *another live offer* to this state is 0–8.72%. Entry from absence
+alone is logically sufficient. This discrepancy persists with the earlier
+control year alone. No explicit ad in the matched 2025 cohort was in this
+state at 28 days. The same conclusions follow from linear programming on
+the four by four joint probability table. The shock here includes any
+anticipation after June 4. Earlier exits can differ across regimes.
+
+Full attribution of the detailed status differences implies a negative
+removal probability (−0.65%) and is therefore infeasible. The maximum
+permissible fraction is 93.9% on those point estimates. The four-week
+broad state distribution also fails (maximum 90.1% for the original
+ad). These are specification warnings subject to sampling noise. The
+code rejects impossible scenarios. It never redistributes negative mass
+to force agreement. The bounds on each contrast are separate. The
+maximal agreement pairing is only one possible shared-shock model.
