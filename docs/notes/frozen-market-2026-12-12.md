@@ -71,3 +71,11 @@ moves up and the later targets to differ most over the longest
 horizon. The same ads can recur across dates, coverage changed and
 closure selects a particular group. Do not pool results, tune the
 model or infer the effect of switching models from this comparison.
+
+Before attaching outcomes, additionally reject an ambiguous timestamp
+with two distinct status claims and an earlier canonical unit and page
+shared by multiple open listings. The latter avoids double weighting
+an offer with two ad IDs. Strip exit dates as well as amounts from
+every rejection. The ads export uses timestamp instants and the model
+uses the net ask in the rows file. A capture outside the two allowed
+New York dates is reported as `outside_capture_window`.

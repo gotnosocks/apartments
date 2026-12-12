@@ -38,6 +38,7 @@ def item():
         included=True,
         same_identity=True,
         same_layout=True,
+        open_on_page=1,
         first_day=FIRST,
         later_first=FIRST,
         off_day=END,
@@ -52,6 +53,29 @@ def item():
     ("change", "why"),
     [
         ({}, "observed"),
+        ({"prior_at": stamp(DAY - timedelta(days=1)).timestamp()}, "observed"),
+        (
+            {"prior_at": stamp(DAY + timedelta(days=1)).timestamp()},
+            "outside_capture_window",
+        ),
+        ({"open_on_page": 2}, "multiple_open_ads"),
+        ({"later_response_id": None}, "no_fresh_answer"),
+        ({"ask": 0}, "invalid_ask"),
+        ({"ask": None}, "invalid_ask"),
+        ({"ask": -50}, "invalid_ask"),
+        ({"off_day": LATER + timedelta(days=1)}, "unconfirmed_exit"),
+        (
+            {
+                "changes": json.dumps(
+                    [
+                        event(FIRST, "ACTIVE"),
+                        event(END, "IN_CONTRACT"),
+                        event(END, "RENTED"),
+                    ]
+                )
+            },
+            "invalid_history",
+        ),
         ({"earlier_status": "TEMPORARILY_OFF_MARKET"}, "paused"),
         (
             {"prior_at": stamp(DAY - timedelta(days=2)).timestamp()},
@@ -81,7 +105,7 @@ def item():
                     [
                         event(FIRST, "ACTIVE"),
                         event(DAY, "DELISTED"),
-                        event(DAY, "ACTIVE"),
+                        event(DAY + timedelta(days=1), "ACTIVE"),
                         event(END, "RENTED"),
                     ]
                 )
@@ -175,6 +199,8 @@ def test_outcomes_do_not_rewrite_or_expose_features(tmp_path):
     result = mo.build(early, late, out)
     assert result["open"] == 3
     saved = pq.read_table(out / "outcomes.parquet")
+    assert saved.schema == mo.SCHEMA
+    assert saved["off_day"].to_pylist() == [END, None, None]
     assert saved["listing_id"].to_pylist() == ["1", "2", "3"]
     assert saved["followup_ask"].to_pylist() == [2550.0, None, None]
     assert saved["reason"].to_pylist() == [
@@ -192,3 +218,29 @@ def test_outcomes_do_not_rewrite_or_expose_features(tmp_path):
     with pytest.raises(ValueError, match="manifest"):
         mo.build(early, late, tmp_path / "bad")
     assert not (tmp_path / "bad").exists()
+
+
+def test_repeated_page_and_inconsistent_source(tmp_path):
+    early = fixture_market(tmp_path / "early", False)
+    late = fixture_market(tmp_path / "late", True)
+    ads = early / "ads.parquet"
+    manifest = early / "manifest.json"
+    records = pq.read_table(ads).to_pylist()
+
+    def rewrite():
+        pq.write_table(pa.Table.from_pylist(records), ads)
+        m = json.loads(manifest.read_text())
+        m["market"]["ads_sha256"] = m["build"]["ads"]["sha256"] = mo.sha256(ads)
+        manifest.write_text(json.dumps(m))
+
+    records[2]["page"] = records[0]["page"]
+    rewrite()
+    out = tmp_path / "out"
+    mo.build(early, late, out)
+    data = pq.read_table(out / "outcomes.parquet")
+    assert data["reason"][0].as_py() == "multiple_open_ads"
+    assert data["followup_ask"].null_count == 3
+    records[0]["status"] = "RENTED"
+    rewrite()
+    with pytest.raises(ValueError, match="inconsistent source ads"):
+        mo.build(early, late, tmp_path / "bad")

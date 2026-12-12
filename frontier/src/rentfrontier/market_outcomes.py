@@ -53,7 +53,13 @@ def registered(db, src, prefix):
     ):
         raise ValueError("market rows or ads do not match their manifest")
     db.read_parquet(str(rows)).create_view(prefix)
-    db.read_parquet(str(ads)).create_view(prefix + "_ads")
+    ads_table = db.read_parquet(str(ads))
+    if (
+        str(ads_table.types[ads_table.columns.index("fetched")])
+        != "TIMESTAMP WITH TIME ZONE"
+    ):
+        raise ValueError("expected timestamps with time zone")
+    ads_table.create_view(prefix + "_ads")
     n, ids, opened, bad = (
         db.sql(f"""select count(*), count(distinct listing_id), countif(open),
         countif(open is distinct from coalesce(status in {OPEN},false) or open is null)
@@ -85,7 +91,11 @@ def history_reason(row):
     starts = []
     exits = []
     previous = None
+    last_time = None
     for when, status in events:
+        if not isinstance(status, str) or (when == last_time and status != previous):
+            return "invalid_history"
+        last_time = when
         if status == "ACTIVE" and previous != "ACTIVE":
             starts.append(when.astimezone(NY).date())
         if previous in ("ACTIVE", "IN_CONTRACT") and status not in (
@@ -118,12 +128,15 @@ def classify(row, day):
     if not row["included"]:
         return "later_ineligible"
     if (
-        row["prior_response_id"] == row["later_response_id"]
+        row["later_response_id"] is None
+        or row["prior_response_id"] == row["later_response_id"]
         or datetime.fromtimestamp(row["later_at"], NY).date() <= day
     ):
         return "no_fresh_answer"
     if not row["same_identity"]:
         return "identity_changed_or_unknown"
+    if row["open_on_page"] != 1:
+        return "multiple_open_ads"
     if not row["same_layout"]:
         return "layout_changed_or_unknown"
     if row["later_first"] != row["first_day"]:
@@ -152,8 +165,9 @@ def observations(db, records, day, expected):
           epoch(a.fetched) prior_at, epoch(b.fetched) later_at,
           p.first_day, b.first_day later_first, b.off_day, l.final_day, l.latest_ask ask,
           l.listing_id is not null included,
+          count(*) over (partition by a.page,a.unit_id) open_on_page,
           a.page!='' and a.page=b.page and a.unit_id!='' and a.unit_id=b.unit_id
-            and p.building=l.building and a.building_id=b.building_id same_identity,
+            and p.building!='' and p.building=l.building and a.building_id!='' and a.building_id=b.building_id same_identity,
           p.bedrooms=l.bedrooms and p.full_baths=l.full_baths and p.half_baths=l.half_baths
             and (a.square_feet is null or b.square_feet is null or a.square_feet=b.square_feet) same_layout,
           a.status is not distinct from p.status and a.first_day is not distinct from p.first_day
@@ -185,6 +199,7 @@ def observations(db, records, day, expected):
         reason = classify(row, day)
         yield {k: row[k] for k in SCHEMA.names if k in row} | {
             "reason": reason,
+            "off_day": row["off_day"] if reason == "observed" else None,
             "followup_ask": row["ask"] if reason == "observed" else None,
         }
 
