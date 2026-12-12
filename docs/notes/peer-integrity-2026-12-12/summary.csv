@@ -1,0 +1,13 @@
+split,pool,cohort,potential,different,path_changed,buildings,overridden,discounted
+original,exclude_test,closed,311,1,1,1,0,0
+original,exclude_test,open,3,0,0,0,0,0
+original,exclude_test,train,5088,6,6,6,0,1
+original,training,closed,311,1,1,1,0,0
+original,training,open,3,0,0,0,0,0
+original,training,train,5088,6,6,6,0,1
+replication,exclude_test,closed,349,0,0,0,0,0
+replication,exclude_test,open,3,0,0,0,0,0
+replication,exclude_test,train,5050,7,7,7,0,0
+replication,training,closed,349,0,0,0,0,0
+replication,training,open,3,0,0,0,0,0
+replication,training,train,5050,7,7,7,0,0
