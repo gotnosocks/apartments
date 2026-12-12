@@ -31,7 +31,12 @@ def draw(c):
            order by md5('laundrybuild:'||o.building),listing_id""").fetchall()
     used = set()
     texts = set()
-    for group, n in [("unset", 120), ("building", 120), ("excluded", 30), ("loose", 30)]:
+    for group, n in [
+        ("unset", 120),
+        ("building", 120),
+        ("excluded", 30),
+        ("loose", 30),
+    ]:
         for k, g, b, t in rows:
             if g != group or b in used:
                 continue

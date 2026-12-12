@@ -21,6 +21,11 @@ def panel(reader, j, ids):
         assert None not in r and r["verdict"] in VALID and r["reason"].strip(), r["id"]
         if not 5 <= len(r["reason"].split()) <= 18:
             print("length exception", reader, r["id"])
+    if reader == "evidence":
+        for row, line in zip(
+            rows, (BLIND / f"ads-{j}.jsonl").read_text().splitlines(), strict=True
+        ):
+            assert row["reason"] in json.loads(line)["description"], row["id"]
     return {r["id"]: r["verdict"] for r in rows}
 
 
@@ -28,7 +33,7 @@ def merge():
     key = json.loads((OUT / "key.json").read_text())
     rows = []
     for j, (a, b) in enumerate(
-        [("google", "claude"), ("google", "openai"), ("claude", "openai")], 1
+        [("google", "claude"), ("google", "evidence"), ("claude", "evidence")], 1
     ):
         ids = [
             json.loads(line)["id"]
@@ -50,13 +55,21 @@ def check():
     with (HERE / "reads.csv").open() as f:
         rows = list(csv.DictReader(f))
     for name, n in dict(unset=120, building=120, excluded=30, loose=30).items():
-        g = [r for r in rows if r["group"] == "private"]
+        g = [r for r in rows if r["group"] == name]
         assert len(g) == n
         votes = Counter((r["first"], r["second"]) for r in g)
         print(name, votes)
         if name in ("unset", "building"):
-            exceptions = [r["id"] for r in g if not r["first"] == r["second"] == "private"]
-            print("supported", n - len(exceptions) >= 118 and not any({"shared","excluded"}.intersection(v) for v in votes), "exceptions", exceptions)
+            exceptions = [
+                r["id"] for r in g if not r["first"] == r["second"] == "private"
+            ]
+            print(
+                "supported",
+                n - len(exceptions) >= 118
+                and not any({"shared", "excluded"}.intersection(v) for v in votes),
+                "exceptions",
+                exceptions,
+            )
 
 
 if __name__ == "__main__":

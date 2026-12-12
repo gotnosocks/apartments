@@ -46,3 +46,26 @@ positive in both halves and lower median error in a group passing the
 reader gate before pursuing training and scale effects. Separate the
 two incumbent codes, always show control scores, and preserve the
 outcome and split. No fees or rents enter candidate selection.
+
+### Masked findings
+
+Two readers agreed on private laundry for 117/120 unstated and
+116/120 in-building cases. Both groups failed the evidentiary
+threshold. [Reconciled votes](laundry-evidence-2026-12-12/reads.csv)
+use a replacement independent read for the last 200 because the
+initial second read used a single generic reason for 178 private
+calls. Each replacement rationale was verified as a literal, case
+sensitive 5–18 word extract from its own ad.
+
+Two hard failures in the unset group were plumbing only (w047)
+and an option to add equipment for a monthly charge (w107). Two
+in the building group joined one amenity to another across a lost
+boundary, as in “AC in unit Laundry in building” (w058) and water
+heater controls followed by W/D in the building (w130). Other
+uncertainties included “avail”, “most residences” and a contradictory
+location. Of the controls, both readers chose private on 14/30
+vetoed and 14/30 loosely matched ads. Vetoes cost recall.
+
+Leave the shared parser and training snapshots unchanged. No paid
+trial. The conditional mean calculation remains a diagnostic on
+the whole prespecified set, with the exceptions left in.
