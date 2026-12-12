@@ -63,3 +63,29 @@ same cohort including any retracted outcomes. Do not infer the time
 a forecast was generated from the build time, or availability at an
 unobserved instant from the status sequence. Keep these diagnostic
 labels out of the strict outcome tables and all model inputs.
+
+### Stability and event checks before auditing the other snapshots
+
+Five accepted December 5 outcomes disappeared on the next export.
+All 1,462 that remained had the same response ID. Count earlier
+outcomes that received new independent observations separately from
+ones merely carried forward. Repeat for the other six historical
+builds. Keep the two November 23 builds separate and do not add
+counts across overlapping cohorts. Independently check observed
+outcomes against the dated answers and episode table.
+
+For a broader view, find every listing in the December 12 answer
+archive with a recorded ACTIVE answer followed by a terminal
+answer. Use the first such terminal answer per listing. Distinguish
+a later ACTIVE record, another successful reply, missing replies
+only and no further information. Report the observation horizon
+and repeated payloads. Use only actual capture times in this check.
+A reappearance can be a new episode. An absence of new observations
+cannot confirm closure. Keep this retrospective check out of training.
+
+For the 270 additional same-day cases, match the last retained gross
+event by ordinal, including edits on the exit day. Separate earlier,
+final minute, simultaneous and post-exit events. Compare the two
+net asks to gross changes and complete discount field loss. Check
+whether any new gross was observed on an active page before exit.
+Withhold ambiguous evidence. Do not modify any price or label.
