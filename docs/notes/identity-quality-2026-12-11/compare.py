@@ -148,10 +148,33 @@ def main(path, baseline):
         "model",
         "sampler_settings",
         "ablate_variant",
-        "sizes",
         "registry",
     ):
         assert control[k] == treatment[k], k
+    # These four indicators are identically zero in a history that has a
+    # single bedroom count. The design drops them. Check the exact difference
+    # before comparing any scores, including all other monitored quantities.
+    absent = (
+        set()
+        if baseline
+        else {
+            "ad:beds_up_prev",
+            "ad:beds_down_prev",
+            "ad:beds_above_low",
+            "ad:beds_below_high",
+        }
+    )
+    groups = control["kitchen_sink"]["groups"].copy()
+    groups["ad"] = [k for k in groups["ad"] if k not in absent]
+    assert groups == treatment["kitchen_sink"]["groups"]
+    assert (
+        control["sizes"]
+        | {"coefficients": control["sizes"]["coefficients"] - len(absent)}
+        == treatment["sizes"]
+    )
+    assert set(control["diagnostics"]["per_quantity"]) - {
+        f"beta[{k}]" for k in absent
+    } == set(treatment["diagnostics"]["per_quantity"])
     for k in ("heldout", "listing", "building", "day", "y"):
         assert np.array_equal(a[k], b[k]), k
     assert a["heldout"].sum() == len(a["listing"]) == len(np.unique(a["listing"]))

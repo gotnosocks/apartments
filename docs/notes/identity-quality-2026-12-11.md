@@ -220,3 +220,56 @@ a check of the proposed keys, not a rebuild of historical model rows.
 One related 28B ad belongs to the frozen test set. The proposals cover
 specific listing IDs and would require checking new ads on these pages.
 Do not infer a model gain or apply a blanket label rule from this test.
+
+## Results of the first history test
+
+**Reject the first implementation.** Run
+`drift-building-phase-unitkn-ablate-b0-onefit-56930cef-mbq-hist-1212`
+cost $2.90. Maximum split R-hat was 1.00667, minimum bulk ESS 823.
+The [paired scores](identity-quality-2026-12-11/paired.csv) match every
+listing ID, building, day, outcome and split position. The [comparison](identity-quality-2026-12-11/compare.py)
+explicitly checks the four omitted bedroom coefficients explained below.
+
+| Population | Ads | ELPD change ± building SE | Median absolute log error | Central 80% coverage |
+|---|---:|---:|---:|---:|
+| Primary, reserved buildings | 1,409 | +387.2 ± 32.1 | .07570 → .05813 | 66.50% → 76.93% |
+| Same rule, discovery buildings | 1,459 | +367.5 ± 36.9 | .07711 → .06133 | 65.04% → 75.46% |
+| All with different earlier bedroom count | 5,612 | +1,086.3 ± 60.8 | .06280 → .05069 | 71.20% → 76.55% |
+| All held-out ads | 226,320 | +1,353.7 ± 99.5 | .03885 → .03855 | 79.84% → 79.48% |
+| Open ads | 9,981 | −0.8 ± 18.7 | .04674 → .04654 | 77.93% → 77.59% |
+
+Both primary point forecasts had the wrong sign. Median absolute log
+error fell 23.2%. The interval coverage prediction cleared its one-point
+threshold. There were gains in 715 of 1,197 primary buildings and +358.7
+nats remained after removing the five largest building gains. Primary
+1% tails fell from 29 low and 35 high to 16 and 18. Overall, the tails
+grew from 2,690 low and 2,153 high to 2,948 and 2,324. Overall coverage
+drifted 0.36 points farther from nominal against a 0.2 point limit.
+
+The [secondary replay](identity-quality-2026-12-11/ranking.csv) displaced
+13 of 100 listings, missing the stability forecast. The same frozen
+support, inclusion filters, fields and ranking code were used. One
+additional reader saw 13 new entrants shuffled with 20 other ads.
+Two entrants required conversion to reach their coded bedroom counts.
+The departing ads included one misleading case. Counts went from 14
+to 15 misleading and four to two unclear. These are small, partly
+single-reader changes.
+
+### Why uncertainty changed elsewhere
+
+The original model looks back through numeric history pieces such as
+`~1` when measuring changes in an apartment's advertised layout. The
+trial appended a nonnumeric bedroom suffix to every unit. It broke that
+lookup, including for many apartments whose training histories stayed
+intact. The previous and range indicators for bedrooms became constant
+and dropped out of the design. The total number of ads carrying a
+count-change warning fell from 313,681 to 48,777.
+
+The [noise comparison](identity-quality-2026-12-11/scales.py) verifies
+identical fixed factor names and values. Of 26,526 predictions with
+lower noise, 23,721 changed by exactly the reciprocal of the 1.547816
+count-change multiplier. In the lower-noise group, extreme tails rose
+from 464 to 910. Among 199,182 with the same multiplier, the count
+went from 4,344 to 4,351. The remaining 612 went from 35 to 11. The
+first test changed two things in effect. The [follow-up](layout-history-2026-12-12.md)
+keeps the whole-unit lookup intact.

@@ -72,3 +72,43 @@ def test_hash_mismatch(tmp_path):
     (src / "rows.parquet").write_bytes(b"edited")
     with pytest.raises(ValueError, match="manifest"):
         trial.build(src, tmp_path / "trial")
+
+
+def test_preserved_layout_keeps_prior_marks(tmp_path):
+    import numpy as np
+    import pandas as pd
+
+    from rentfrontier import drift_building_bedtext_layout as layout
+    from rentfrontier import drift_building_bedtext_layout_range as ranges
+
+    ids = ["a", "a~1", "a", "a", "a~01", "a~manual", "a~manual~1"]
+    beds = [1, 2, 2, 1, 2, 1, 2]
+    src = source(tmp_path, ids, beds)
+    out = tmp_path / "new"
+    result = trial.build(src, out, preserve_layout=True)
+    assert result["history_trial"]["preserve_layout"]
+    rows = pq.read_table(out / "rows.parquet").to_pandas()
+    assert rows.unit_id.tolist() == [
+        "a~01",
+        "a~102",
+        "a~02",
+        "a~01",
+        "a~0102",
+        "a~manual~01",
+        "a~manual~102",
+    ]
+    rows["building"] = "x"
+    rows["full_baths"] = [1, 1, 2, 2, 2, 1, 2]
+    rows["half_baths"] = 0
+    rows["price_at"] = pd.date_range("2025-01-01", periods=len(rows))
+    old = rows.assign(unit_id=ids)
+    train = np.array([True, True, False, True, False, True, False])
+    for extract in (layout.previous, ranges.earlier_range):
+        pd.testing.assert_frame_equal(extract(old, train), extract(rows, train))
+    assert ranges.marks(rows, train).any(axis=1).sum() >= 3
+
+
+@pytest.mark.parametrize("unit,beds", [("a\n", 1), ("a", 100), ("a", -1)])
+def test_layout_piece_rejects_lossy_ids(unit, beds):
+    with pytest.raises(ValueError, match="layout"):
+        trial.layout_piece(unit, beds)

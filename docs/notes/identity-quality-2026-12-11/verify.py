@@ -1,5 +1,6 @@
 """Verify identical source values, holdouts, and a subdivision without any merges."""
 
+import argparse
 import json
 from pathlib import Path
 
@@ -16,13 +17,17 @@ HIST = Path(
 )
 
 
-def verify():
+PIECES = Path("/data1/apartments/frontier/datasets/b0-46c28a792e87f72e-mbq-pieces-1212")
+
+
+def verify(preserve_layout=False):
+    trial = PIECES if preserve_layout else HIST
     baseline = json.loads((BASE / "result.json").read_text())
     src = Path(baseline["dataset"])
-    assert sha256(src / "inputs.json") == sha256(HIST / "inputs.json")
+    assert sha256(src / "inputs.json") == sha256(trial / "inputs.json")
     assert sha256(src / "rows.parquet") == baseline["dataset_observations_sha256"]
-    rows = HIST / "rows.parquet"
-    ds = json.loads((HIST / "manifest.json").read_text())
+    rows = trial / "rows.parquet"
+    ds = json.loads((trial / "manifest.json").read_text())
     assert sha256(rows) == ds["rows_sha256"]
     before = pq.ParquetFile(src / "rows.parquet")
     after = pq.ParquetFile(rows)
@@ -43,12 +48,19 @@ def verify():
             assert a.column(k).equals(b.column(alt)), k
     with duckdb.connect(config=DB) as db:
         setup(db)
-        print(
-            db.sql(f"""select count(*),count(distinct unit_id),count(distinct onefit_reference_unit_id),
-            countif(unit_id<>onefit_reference_unit_id||'|bedrooms='||bedrooms::int::varchar)
-            from '{rows}'""").fetchone(),
-            flush=True,
-        )
+        expected = "onefit_reference_unit_id || '|bedrooms=' || bedrooms::int::varchar"
+        if preserve_layout:
+            expected = """regexp_replace(onefit_reference_unit_id, '~[0-9]+$', '') || '~'
+                 || regexp_extract(onefit_reference_unit_id, '~([0-9]+)$',1)
+                 || lpad(bedrooms::int::varchar,2,'0')"""
+        stats = db.sql(f"""select count(*),count(distinct unit_id),count(distinct onefit_reference_unit_id),
+            countif(unit_id<>({expected})),
+            countif(regexp_replace(unit_id,'~[0-9]+$','')<>
+                regexp_replace(onefit_reference_unit_id,'~[0-9]+$',''))
+            from '{rows}'""").fetchone()
+        print(stats, flush=True)
+        assert stats[:4] == (2719218, 1461360, 1447257, 0)
+        assert stats[4] == (0 if preserve_layout else 2719218)
     frame = pq.read_table(rows, columns=keys).to_pandas()
     held = splits.one_fit_split(frame)
     with np.load(BASE / "pred_scores.npz") as z:
@@ -58,4 +70,6 @@ def verify():
 
 
 if __name__ == "__main__":
-    verify()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--preserve-layout", action="store_true")
+    verify(parser.parse_args().preserve_layout)
