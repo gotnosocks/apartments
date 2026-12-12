@@ -68,3 +68,17 @@ apartments near construction and whether it also appears away from the line.
 These are changes at opening, possibly including removal of construction
 nuisance, anticipation and local spillovers. The fixed site and the change
 in service are separate causes.
+
+## Second prediction experiment
+
+The detailed model on 23,813 settled May–June ads gives 3.84% median
+absolute percentage error and 79.7% coverage. Omitting the detailed fields
+gives 3.90% and 79.5%. The largest problem is unseen buildings (7.70%
+with details). The score improved from 300 to 500 to 750 trees.
+Test an online latent-state filter, including fine spatial cells, against
+the detailed fit at the same 750 rounds. I expect at least 0.01 nats per
+ad in mean log score and below 7.6% median error at unseen buildings. Also
+evaluate a longer fit on the development months only. For the joint law,
+estimate the probability the price stays unchanged without looking at
+either opening or latest price. Compare its Brier score with the calibration
+period base rate. No test results have been read.
