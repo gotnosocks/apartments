@@ -37,3 +37,16 @@ median absolute log error and coverage no more than .5 points farther
 from 80% before considering a refit. Report both arms even if a
 review falls short. These are diagnostic tests, with no changes to
 the active model or statement about legal status.
+
+### Coverage before scoring
+
+The [archive count](stabilization-claims-2026-12-12/archive.csv)
+has 781 additional unit claims and 6,963 single building mentions.
+The [December 5 count](stabilization-claims-2026-12-12/fit.csv)
+is 781 and 6,957. The [exposure check](stabilization-claims-2026-12-12/exposure.csv)
+on the model sample found 160 affected closed ads for the proposed
+addition (88 direct) and 1,196 for the subtraction (598 direct).
+There are 1 and 38 affected open ads. The history cross-check caught
+seven current claims without earlier training data whose empty
+history was initially counted as null. Counting actual earlier rows
+made both calculations agree to 1e−12 on every prediction.
