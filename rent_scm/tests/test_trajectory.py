@@ -124,3 +124,25 @@ def test_temperature_calibration_and_class_offset():
     score = np.zeros((1000, 2))
     params = rescale(score, (np.arange(1000) < 250).astype(int))
     assert expit(params[1]) == pytest.approx(0.25, abs=0.005)
+
+
+def test_reverse_time_check_never_skips_an_ineligible_ad():
+    import duckdb
+
+    from rent_scm.placebo import pairs
+
+    db = duckdb.connect(config={"threads": 1})
+    db.sql("""
+        create view p as
+        select i as listing_id, 9 as uid,5 as bid,'area' as area,'brooklyn' as boro,
+        date '2023-01-01'+(200*i)::integer as day, 2 as beds,1 as baths,700 as sqft,
+        false as regulated, false as reno, 3000 as p0,3000 as p7,3000 as p14,
+        2900 as p21,2900 as p28,true as exit28
+        from range(1,5) t(i)
+    """)
+    db.sql("""create view ref as select i as listing_id, ln(3000)+i*.01 as expected
+               from range(1,5) t(i) where i<>2""")
+    f = pairs(db)
+    assert len(f) == 1 and (f.day - f.earlier).dt.days.iloc[0] == 200
+    assert f.cut.iloc[0] == 1 and f.delta_cut.iloc[0] == 0
+    assert f.difference.iloc[0] == pytest.approx(-0.01 / np.log(1.05))

@@ -30,12 +30,14 @@ from .transition import (
 )
 
 
-def population(panel: Path, folder: Path, fit: bool) -> pd.DataFrame:
+def population(
+    panel: Path, folder: Path, fit: bool, historical: bool = False
+) -> pd.DataFrame:
     """Obtain out-of-time pressure, never a residual against the ad's own fitted value."""
     f = load_panel(panel)
     day = dates(f, "day")
     eligible = f.p0.notna().to_numpy()
-    if fit:
+    if fit or historical:
         if (
             day.max() >= days(PATH_CUTOFF)
             or not (

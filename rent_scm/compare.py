@@ -21,6 +21,7 @@ def labelled(path: Path, stage: str, masked: bool) -> pd.DataFrame:
     frame = pd.read_parquet(path)
     frame["day"] = pd.to_datetime(frame.day)
     frame["end_day"] = pd.to_datetime(frame.end_day)
+    frame["captured"] = pd.to_datetime(frame.captured)
     if stage == "fit":
         for target in TARGETS:
             frame[target + "_mu"] = frame[target + "_1800"]

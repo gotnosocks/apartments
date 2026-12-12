@@ -48,7 +48,22 @@ def compute(panel: bytes, variant: str, models: bytes | None) -> tuple[bytes, fl
         input_file.write_bytes(panel)
         out = base / "results"
         out.mkdir()
-        if variant == "behavior":
+        if variant == "vintage":
+            from rent_scm.edition import fit_vintage
+
+            fit_vintage(input_file, out)
+        elif variant == "placebo":
+            from rent_scm.behavior import population
+
+            if models is None:
+                raise ValueError("A fixed out-of-time price reference is required")
+            unpack(models, base / "model")
+            frame = population(input_file, base / "model", False, historical=True)
+            frame[["listing_id", "expected"]].to_parquet(
+                out / "premiums.parquet", index=False
+            )
+
+        elif variant == "behavior":
             from rent_scm.behavior import fit_behavior, replay_behavior
 
             if models is None:

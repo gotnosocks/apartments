@@ -94,6 +94,11 @@ def launch(work: Path, arm: str, stage: str, complete: bool, cloud: bool) -> Non
                 folder / destination, index=False
             )
 
+    # The December replay also contains every July–November prediction. Share
+    # it with the scenario API unless a separately scored file already exists.
+    if stage == "december" and not (folder / "predictions.parquet").exists():
+        (folder / "predictions.parquet").hardlink_to(folder / destination)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

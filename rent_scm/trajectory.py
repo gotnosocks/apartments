@@ -111,7 +111,20 @@ def rollout(
                     result["by_week"][week][label][model + "_brier"] = float(
                         (error**2).mean()
                     )
-    for name in ("raise", "lower"):
+    result["baseline_supported"] = {
+        label: v[overlap].mean(axis=0).tolist()
+        for label, v in summaries_by_name["baseline"].items()
+    }
+    result["start_gross_supported"] = float(previously[overlap].mean())
+    extras = []
+    if g.day.min() >= pd.Timestamp("2026-07-01"):
+        for name, change in [("half_raise", 0.05), ("half_lower", -0.05)]:
+            p, e = base.run(xs, noise, change, 0.5)
+            summaries_by_name[name] = summaries(
+                p, e, xs.p0.to_numpy() * (1 + change), draws
+            )
+            extras.append(name)
+    for name in ("raise", "lower", *extras):
         diff = {}
         for label in ("exit", "cut", "increase", "log_gross", "gross"):
             v = summaries_by_name[name][label] - summaries_by_name["baseline"][label]

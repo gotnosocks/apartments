@@ -337,3 +337,20 @@ and a smaller but nonzero reverse-time relationship. Prior outcomes can
 influence current strategy. A nonzero reverse association is a warning
 against equating the forecast response with a causal elasticity, not a way
 of adjusting it away.
+
+## Prior-export check, specified before any December scores
+
+The immutable snapshot used for the first experiments combines histories and later
+edits. Test the chosen peer specification on six later dates using earlier exports.
+Rebuild the fit inputs from rows-46c28a792e87f72e (available on December 5).
+For each day December 6–11 use only its ads in the next morning's export. Use the
+first archived answer only when its content is verified available by that export.
+Freeze historical price and closing information from the base archive. Accept no
+subsequent edits to forecasts or to the labels used for performance. The later
+December 12 panel may be used for an audit of overlap and revisions *after* the
+prior-export evaluation. Compare opening performance on the common ads, and
+report the selection differences. I expect the six-day performance to be within
+0.5 percentage points in median error of the ordinary December replay and to
+achieve 75–85% coverage. This is a retrospective test of data vintages. The
+records are already public when an offer is replayed. There was no sealed
+real-time deployment. Keep watching for changes in ad attributes and unit keys.

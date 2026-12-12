@@ -103,3 +103,80 @@ def test_neighbor_exclusion_and_information_clock():
     check = comparables(f, x)
     for key in out:
         np.testing.assert_allclose(out[key][-1], check[key][-1])
+
+
+def test_no_archived_details_for_external_ad(tmp_path):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from rent_scm.attach import enrich
+
+    pq.write_table(
+        pa.table({"bid": [7], "lot_area": [70.0]}), tmp_path / "parcel.parquet"
+    )
+    pq.write_table(
+        pa.table(
+            {
+                "listing_id": [1, 2],
+                "space_brick": [False, True],
+                "space_open": [False, True],
+            }
+        ),
+        tmp_path / "interior.parquet",
+    )
+    pq.write_table(
+        pa.table({"bid": [7, 7, 8], "listing_id": [1, 2, 3]}),
+        tmp_path / "stream.parquet",
+    )
+    external = tmp_path / "batch.parquet"
+    pq.write_table(
+        pa.table(
+            {
+                "bid": [7, 8],
+                "listing_id": [2, 3],
+                "space_open": [False, True],
+                "net": [10000, 2000],
+            }
+        ),
+        external,
+    )
+    enrich(
+        tmp_path,
+        tmp_path / "stream.parquet",
+        tmp_path / "out.parquet",
+        "peers",
+        external,
+    )
+    data = pq.read_table(tmp_path / "out.parquet").to_pydict()
+    assert "net" not in data
+    assert data["lot_area"] == [70.0, 70.0, None]
+    assert data["space_brick"] == [False, None, None]
+    assert data["space_open"] == [False, False, True]
+
+
+def test_cold_calibration_changes_only_the_unseen_and_both_margins_agree():
+    from rent_scm.cold import adjust
+    from rent_scm.distribution import P, apply
+    from rent_scm.joint import bounds
+
+    n = 100
+    f = pd.DataFrame(
+        dict(
+            boro="manhattan",
+            gap=np.nan,
+            property_n3650=0,
+            rent_mu=8.0,
+            rent_scale=0.1,
+            rent=np.exp(np.linspace(7.6, 8.4, n)),
+        )
+    )
+    orig = {"manhattan_new": {"q": list(4 * (P - 0.5))}}
+    new = adjust(f, "rent", orig)
+    assert new["manhattan_cold"]["width"] > 1.0
+    f.loc[0, "property_n3650"] = 1
+    a = apply(f, "rent", orig)
+    b = apply(f, "rent", new)
+    np.testing.assert_allclose(a.iloc[0], b.iloc[0])
+    assert b.hi80.iloc[1] > a.hi80.iloc[1]
+    knots = bounds(f, {"rent": new}, "rent")
+    assert knots[0, -1] < knots[1, -1]

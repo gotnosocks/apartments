@@ -96,7 +96,13 @@ def link(source: pd.DataFrame, lots: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def build(work: Path, root: Path, pluto: Path, export: Path | None) -> None:
+def build(
+    work: Path,
+    root: Path,
+    pluto: Path,
+    export: Path | None,
+    vintage: Path | None = None,
+) -> None:
     meta = manifest(root, SNAPSHOT)
     paths = [(export or Path(meta["export"])) / p for p in meta["buildings"]["files"]]
     for p, h in zip(paths, meta["buildings"]["files"].values(), strict=True):
@@ -104,12 +110,14 @@ def build(work: Path, root: Path, pluto: Path, export: Path | None) -> None:
     verify(pluto, DIGEST)
     db = duckdb.connect(
         config={
-            "memory_limit": "1900MB",
-            "threads": 3,
+            "memory_limit": "950MB",
+            "threads": 2,
             "temp_directory": str(work / "tmp"),
         }
     )
-    db.read_parquet([str(p) for p in paths]).create_view("buildings")
+    db.read_parquet(
+        [str(p) for p in paths] if vintage is None else str(vintage)
+    ).create_view("buildings")
     db.read_parquet(str(work / "panel.parquet")).create_view("p")
     db.read_parquet(str(pluto)).create_view("pluto")
     # Strip all addresses locally. Retain no identifiers from the land-use source.

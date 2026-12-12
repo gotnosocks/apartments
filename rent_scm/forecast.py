@@ -26,7 +26,7 @@ def mask(archive: Path, ads: Path | None, out: Path) -> str:
 
     With no external file, use the first test day's ads as the unlabeled batch.
     """
-    db = duckdb.connect(config={"threads": 3, "memory_limit": "2000MB"})
+    db = duckdb.connect(config={"threads": 2, "memory_limit": "1100MB"})
     db.read_parquet(str(archive)).create_view("archive")
     if ads:
         db.read_parquet(str(ads)).create_view("batch")
@@ -64,6 +64,44 @@ def mask(archive: Path, ads: Path | None, out: Path) -> str:
         [str(out)],
     )
     return date
+
+
+def prepare_batch(archive: Path, ads: Path | None, model: Path, output: Path) -> str:
+    """Attach approved measurement side tables after stripping prices from the stream."""
+    from .attach import enrich
+
+    variant = json.loads((model / "fit.json").read_text())["variant"]
+    if variant == "state":
+        return mask(archive, ads, output)
+    if variant not in ("parcel", "interior", "peers"):
+        raise ValueError("Use a fitted joint price model")
+    slim = output.with_suffix(".slim")
+    date = mask(archive, ads, slim)
+    enrich(archive.parent, slim, output, variant, ads)
+    slim.unlink()
+    return date
+
+
+def check_augmented(work: Path, model: Path, cloud: bool) -> dict:
+    """Reprice the first test day with all target and future outcomes removed."""
+    from tempfile import TemporaryDirectory
+
+    with TemporaryDirectory() as tmp:
+        masked = Path(tmp) / "stream.parquet"
+        date = prepare_batch(work / "panel.parquet", None, model, masked)
+        if cloud:
+            from .remote import pack, submit
+
+            submit(work, model, masked, "masked", pack(model, weights=True))
+        else:
+            forecast(masked, model, date).to_parquet(
+                model / "batch.parquet", index=False
+            )
+    result = verify(model, model / "batch.parquet")
+    (work / "verification_extended.json").write_text(
+        json.dumps(result, indent=2) + "\n"
+    )
+    return result
 
 
 def forecast(masked: Path, model: Path, date: str) -> pd.DataFrame:
@@ -114,7 +152,7 @@ if __name__ == "__main__":
 
     with TemporaryDirectory() as tmp:
         masked = Path(tmp) / "stream.parquet"
-        day = mask(args.archive, args.ads, masked)
+        day = prepare_batch(args.archive, args.ads, args.model, masked)
         forecast(masked, args.model, day).to_parquet(args.out, index=False)
     if args.ads is None:
         print(verify(args.model, args.out))
