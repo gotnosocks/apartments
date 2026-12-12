@@ -48,7 +48,14 @@ def compute(panel: bytes, variant: str, models: bytes | None) -> tuple[bytes, fl
         input_file.write_bytes(panel)
         out = base / "results"
         out.mkdir()
-        if variant in ("endpoint_dev", "endpoint_test"):
+        if variant in ("chain_dev", "chain_test"):
+            from rent_scm.chain import stage
+
+            if models is None:
+                raise ValueError("Missing opening and trajectory mechanisms")
+            unpack(models, base / "model")
+            stage(input_file, base / "model", out, variant == "chain_test")
+        elif variant in ("endpoint_dev", "endpoint_test"):
             from rent_scm.endpoint import fit_stage, test_stage
 
             if models is None:
@@ -117,6 +124,7 @@ def pack(folder: Path, weights: bool = False) -> bytes:
                 folder / "restricted",
                 folder / "response",
                 folder / "endpoint",
+                folder / "entry",
             ):
                 continue
             if p.is_file() and (
@@ -158,6 +166,7 @@ def unpack(blob: bytes, folder: Path) -> None:
                     Path("restricted"),
                     Path("response"),
                     Path("endpoint"),
+                    Path("entry"),
                     Path("state"),
                     Path("complete_peers"),
                 )

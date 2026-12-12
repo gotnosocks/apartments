@@ -71,11 +71,17 @@ def crps(draws: np.ndarray, actual: np.ndarray) -> np.ndarray:
     return term - gap
 
 
-def scores(draws: np.ndarray, actual: np.ndarray, p0: np.ndarray) -> tuple[dict, dict]:
+def scores(
+    draws: np.ndarray,
+    actual: np.ndarray,
+    p0: np.ndarray,
+    simulated_opening: np.ndarray | None = None,
+) -> tuple[dict, dict]:
     """Use raw recorded net asks, including when the training response was clipped."""
     logcrps = crps(np.log(draws), np.log(actual))
     q = np.quantile(draws, [0.1, 0.5, 0.9], axis=1)
-    stay = (np.abs(draws / p0[:, None] - 1) < 1e-7).mean(axis=1)
+    start = p0[:, None] if simulated_opening is None else simulated_opening
+    stay = (np.abs(draws / start - 1) < 1e-7).mean(axis=1)
     brier = (stay - (p0 == actual).astype(float)) ** 2
     fair = brier - stay * (1 - stay) / (draws.shape[1] - 1)
     table = dict(
@@ -91,7 +97,7 @@ def scores(draws: np.ndarray, actual: np.ndarray, p0: np.ndarray) -> tuple[dict,
         ),
         median_width=float(np.median(q[2] - q[0])),
         p_stay=float(stay.mean()),
-        below=float((draws < p0[:, None] - 1e-6).mean()),
+        below=float((draws < start - 1e-6).mean()),
     )
     return table, dict(crps=logcrps, stay_brier=fair)
 

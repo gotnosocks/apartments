@@ -173,11 +173,17 @@ class Revision:
     def sample(self, rng: np.random.Generator, n: int) -> tuple[np.ndarray, np.ndarray]:
         """Draw the opening shock first, then persistence and a correlated revision."""
         first = np.interp(rng.random(n), np.r_[0.0, self.opening.cumsum()], self.edges)
+        return first, self.conditional(first, rng)
+
+    def conditional(self, first: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+        """Draw log net asks given natural openings. This is conditioning, not intervention."""
+        if first.ndim != 1 or not np.isfinite(first).all():
+            raise ValueError("Expected finite log opening prices")
         bin_id = (
             np.searchsorted(self.edges, first, side="right").clip(1, len(self.opening))
             - 1
         )
-        stay = rng.random(n) < self.shared[bin_id] / np.maximum(
+        stay = rng.random(len(first)) < self.shared[bin_id] / np.maximum(
             1e-15, self.opening[bin_id]
         )
         result = first.copy()
@@ -194,4 +200,4 @@ class Revision:
             np.r_[0.0, (self.net - self.shared).cumsum() / rest],
             self.edges,
         )
-        return first, result
+        return result

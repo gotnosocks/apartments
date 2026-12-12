@@ -101,8 +101,19 @@ def curves(y: np.ndarray, up: np.ndarray) -> list:
 
 
 def fit(train: pd.DataFrame, cal: pd.DataFrame, folder: Path) -> dict:
-    a, y, info = facts(train)
-    b, z, cinfo = facts(cal)
+    return fit_movements(facts(train), facts(cal), folder)
+
+
+def fit_movements(
+    train: tuple, cal: tuple, folder: Path, direct_only: bool = False
+) -> dict:
+    """Fit signed revisions and nonnegative discounts on a common support.
+
+    In the first-day equation the discount is needed only for ads without a
+    weekly path. All other discounts are generated later by the endpoint law.
+    """
+    a, y, info = train
+    b, z, cinfo = cal
     spec = dict(
         train=info,
         calibration=cinfo,
@@ -113,6 +124,11 @@ def fit(train: pd.DataFrame, cal: pd.DataFrame, folder: Path) -> dict:
         ),
     )
     for step in STEPS:
+        if direct_only and step == "discount":
+            skip = a.entered.eq(0).to_numpy()
+            a, y = a.loc[skip].reset_index(drop=True), y[skip]
+            skip = b.entered.eq(0).to_numpy()
+            b, z = b.loc[skip].reset_index(drop=True), z[skip]
         x, label = data(step, a, y)
         check, truth = data(step, b, z)
         n = len(label)
