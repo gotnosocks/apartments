@@ -50,3 +50,17 @@ Keep a private queue of disagreements about prices or paths and flag
 whether any involve concessions or manual edits. No amount inferred
 from other ads will overwrite a source or be used as a predictor.
 A discrepancy blocks use of the affected target until resolved.
+
+### Follow-up on shared identifiers
+
+The first pass set aside 27,467 incumbent training ads only under
+the broader identity cutoffs. The fitted ID can split one page into
+several time series by bedroom count. Consequently, a later row on
+that page need not read any held-out ask. Count the underlying pairs,
+distinct test ads, dates and sources of overlap. Separate simultaneous
+or earlier posts with a late update from subsequent postings. Measure
+how many test histories lose their last remaining training example
+due solely to those broader checks. Distinguish this group from ads
+that were already outside the same fitted history. Check actual lease
+terms and model features separately. These are sensitivity exclusions,
+not findings that a home was misidentified.
