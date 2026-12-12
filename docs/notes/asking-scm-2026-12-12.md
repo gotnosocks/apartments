@@ -1579,3 +1579,45 @@ days, otherwise opening). Keep the recording model fixed. Evaluate both
 marginal log scores and medians on affected ads. Anticipate improvements
 on both margins in August–September. Treat this as diagnostic, with no
 future-archive dates admitted into the prospective forecast.
+
+### Availability result
+
+For 2023–25 the 1,306 annual repeats with prior prices off $5 had
+90 old and 13 new hits in 793 ads available before October. For the
+513 available later, there were 12 old and 54 new. The within-week
+half-switch was 7.60 percentage points and on-grid controls 0.58.
+The difference was 7.02 (4.76 to 9.27, neighborhoods). On the earlier
+placebo the difference was 1.73 (−0.52 to 3.98). Prior-language
+differences were 11.1 and 3.23 respectively. The 2026 freeze scored
+only 2.24 points off-grid relative to controls (−1.79 to 6.27).
+The 2023–25 mean growth contrast was also imprecise, 0.0064 log
+(−0.0021 to 0.0149). The 1,113 August–September 2026 ads gaining
+the later rate on advertised availability gained 0.0068 opening
+and 0.0134 net nats, with both intervals crossing zero. None had
+that field captured in the archive by opening day. Leave the clock
+unchanged. Availability, marketing timing, and the price are chosen
+together, so this supports a mechanism rather than exchangeability.
+
+## Do other units in the building predict price endings?
+
+The largest changes from the rounding model came from conventional
+endings. Test the hypothesis that prices posted by a building in the
+previous 730 days, across units, contain information beyond the last
+price on this unit. Use the counts of fixed, disjoint ending categories
+and the strength of the building history. Do not update until the day
+has ended. Include a frozen December 12 lookup. Compare with an
+intermediate model using only pre-ad volume, the location and scale of
+the smooth distributions, predicted revision propensity and the last
+eligible nominal ending. No ad outcomes, descriptions, advertised
+availability or concession reports in these new predictors.
+
+Fit a penalized softmax tilt of the frozen style shares, holding copy
+and annual weights fixed. Use posterior memberships of the old styles
+as soft targets for one regularized likelihood lower-bound step. Use
+the same March–April data, release rules, May–June validation, and
+two-margin acceptance criteria as for the grid. I expect a positive
+gain from context alone, then at least 0.05 more net nats from building
+history. Check the largest errors against the rest including the effect
+of recorded discounts on the post hoc price endings. If accepted,
+lock before replay and then fix the joint-law excess of equal prices
+while preserving the selected marginals.
