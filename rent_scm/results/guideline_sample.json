@@ -1,0 +1,16 @@
+{
+  "n": 198890,
+  "tags": 70552,
+  "excluded_negated": 25,
+  "n_marked": 3344,
+  "n_controls": 186931,
+  "prior_captured_in_time": 19,
+  "schedule_bp": {
+    "2022": 325,
+    "2023": 300,
+    "2024": 275,
+    "2025": 300,
+    "2026": 0
+  },
+  "method": "One-year rates by October of commencement year"
+}

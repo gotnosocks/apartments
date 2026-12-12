@@ -1369,3 +1369,77 @@ five, and report how often the marker was captured before the new ad.
    calendar checks, not future observations. An unchanged price is common
    even without any rule. No causal inference on market levels follows from
    a price spike alone. Keep the prospective test and its weights unchanged.
+
+## Guideline test results
+
+The 2022–24 rotations used 32,599 pairs. Among 735 with an earlier
+stabilization marker, 125 matched the correct rate within $1.10 versus
+nine total matches to either other rate. The three year-specific scores
+were 13.01, 16.53 and 19.03 points. With equal years this is 16.19
+points vs 1.80 unmarked. Excess 14.40 points (9.90 to 18.90 by area,
+10.97 to 17.82 by building). The true order ranked first of six with
+next highest 1.46 points. Excess was 13.37 for last gross, 12.78 for
+last net and 15.40 anchoring openings on earlier openings. The 2016–18
+placebo gave −0.36 points (−2.62 to 1.89). Using only an earlier gross
+off the $5 grid instead of any text gave 9.01 points, vs −0.23 on the
+placebo. **None** of the 735 earlier descriptions was already archived
+at the later opening, making the separate price-only result essential.
+
+Returning to 3% from 2.75% gave a differential half-switch of 17.50
+points (11.72 to 23.28). Comparing October–November 2026 with those
+months in 2025, the shift from 3% to no change gave 9.28 points
+(4.42 to 14.14). Only 58 tagged ads contributed in the last two
+months. Zero matches rose from 2 of 66 to 9 of 58 and 3% matches
+fell from 7 to zero. In June–July the score moved the other way
+(−8.31 points), so this is not a clean level trend experiment. The
+marked differential in net growth was −0.78 log points (−3.47 to
++1.91) and for the price grid groups it was +3.21 points. All main
+directional predictions held, but the price bunching is much clearer
+than any average rent effect. The ad's timing, underlying legal rent,
+renewal history and actual stabilization status remain unknown.
+
+## A formula component in the generative model
+
+Use one additional latent pricing rule conditional on the one-year
+pair screen. It sets opening and latest net equal to the previous gross
+amount plus the scheduled one-year increment, with independent dollar
+rounding at both observations. Use the previous gross plus a uniform
+centering error in (−0.5,0.5), multiply and round to the nearest dollar.
+With the remaining probability draw the original calibrated pair.
+Only the rule component responds to the rate. This is a structural
+restriction. It allows changing the schedule and holding owner type
+and price shocks fixed. Do not interpret an estimated mixture weight as
+a probability of legal coverage. No rate choice for a specific household
+or advice on compliance is supported.
+
+Estimate the rule share from the joint event (opening hits and latest
+net equals opening) minus the average at the two other positive rates,
+truncated to a probability. Use the three Dec–June cohorts of 2022–24
+and only releases by the end of September 2025. Start with a constant
+probability for eligible ads. Split by the earlier $5 grid, then earlier
+marker, then add a building estimate shrinking to that group. Pool rare
+cells towards their parent by 40 ads, buildings within cells by 8.
+Compare all to zero. Check an unconditional 3% alternative using the
+same weight as the chosen rule. The positive rate is assigned by the
+opening date. From October 2026 the candidate rate is zero. Treat ads
+near a date boundary as a stress test. All are optional variants, with
+no change to the reserved forecast.
+
+Validate on May–June 2026 for eligible ads, with releases before July
+for net. Use log probability of the observed nearest dollar, under the
+same bins for both forecasts. Also report median absolute percentage
+error, central coverage and probability of an unchanged pair. Choose
+the best net log score among candidates with nonnegative gains on both
+targets. Expect a rule to improve net log score by >0.025 nats per
+eligible ad with little change to the median. Expect a building
+component to improve on a global rule. If selected, freeze before
+comparing to July–September and October–November of 2026. These periods
+were already examined for pricing errors and the fall formula test,
+so this is a comparison of alternative mechanisms on the same archive.
+Expect gains to be smaller in July–September, particularly September,
+as the lease start can be in the next period. Expect a larger score
+than a constant 3% rule in October–November. Check the return to 3%
+under order 57 on the existing calendar evidence. Test the rate simulator
+against analytical rounding and under zero attribution. Report a range
+from no attribution to full response, leaving underlying market prices,
+entry, other regulations and earlier contracts fixed.
