@@ -128,3 +128,24 @@ def test_calendar_and_later_availability_have_the_same_denominators():
                 - means(f"resumed_active_{h}"),
                 means(f"absent_{h}"),
             )
+
+
+def test_opening_selection_uses_the_development_gate_and_all_listings():
+    study = json.loads((RESULTS / "chain_test.json").read_text())
+    dev = json.loads((RESULTS / "chain_dev.json").read_text())
+    counts = json.loads((RESULTS / "path_test.json").read_text())["2026-07-01"]
+    assert study["all_openings"] == counts["openings"] == study["reconstruction"]["n"]
+    assert study["active"] == counts["usable"]
+    assert study["active"] + study["reconstruction"]["direct"] == counts["openings"]
+    assert study["reconstruction"]["max_dollar_error"] < 0.0001
+    for results in (study, dev):
+        for key in ("conditional", "blind"):
+            row = results[key]
+            assert row["selected"] == all(
+                row["dynamic"][metric] < row["static"][metric]
+                for metric in ("crps_mean", "stay_fair_brier")
+            )
+        for scenario in results["interventions"].values():
+            delta = sum(c["mean"] for c in scenario["components"].values())
+            assert np.isclose(delta, scenario["log_net"]["mean"])
+    assert dev["conditional"]["selected"] and not dev["blind"]["selected"]

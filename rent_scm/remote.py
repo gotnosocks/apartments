@@ -104,9 +104,13 @@ def compute(panel: bytes, variant: str, models: bytes | None) -> tuple[bytes, fl
                         .aggregate("max(day)::date")
                         .fetchone()[0]
                     )
-                forecast(input_file, base / "model", str(last)).to_parquet(
-                    out / "batch.parquet", index=False
-                )
+                pressure = base / "model" / "pressure.txt"
+                forecast(
+                    input_file,
+                    base / "model",
+                    str(last),
+                    pressure if pressure.exists() else None,
+                ).to_parquet(out / "batch.parquet", index=False)
             else:
                 replay(input_file, base / "model", TEST_START).to_parquet(
                     out / "predictions.parquet", index=False
@@ -114,7 +118,7 @@ def compute(panel: bytes, variant: str, models: bytes | None) -> tuple[bytes, fl
         return pack(out), time.monotonic() - start
 
 
-def pack(folder: Path, weights: bool = False) -> bytes:
+def pack(folder: Path, weights: bool = False, *, pressure: Path | None = None) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(
         buf, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=3
@@ -141,6 +145,8 @@ def pack(folder: Path, weights: bool = False) -> bytes:
                 }
             ):
                 z.write(p, str(p.relative_to(folder)))
+        if pressure is not None:
+            z.write(pressure, "pressure.txt")
         spec = folder / "fit.json"
         if (
             weights

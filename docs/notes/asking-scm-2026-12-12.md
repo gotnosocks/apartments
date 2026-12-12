@@ -1001,3 +1001,37 @@ dynamic observation law once the opening is known. Retain both objects
 for structural simulations. With full response a 5% higher opening gave
 a 4.26% increase in the geometric mean latest net in the support subset.
 Lock the weights in rent_scm/results/chain_frozen.json before replay.
+
+## Opening-to-final replay and exact probability audit
+
+Among 70,937 July–October ads, 96.92% made the active first-night group,
+versus a modeled 97.16%. Of these, 1,430 had already changed their first
+ask. All 70,937 capped records reconstructed to within $4.4e−11, including
+2,184 direct observations. In a sample of 3,000, conditional log-price CRPS
+was 0.02756 for no change, 0.02006 under the previous model and 0.01783
+for the full path. The latter difference is 11.1% (0.00223, paired building
+interval 0.00163–0.00283). The fair Brier improvement was 0.00616
+(0.00102–0.01130). Mean absolute errors were $139, $131 and $115.
+The 80% dynamic interval included 87.27%, partly because the distribution
+has a large atom at the opening. It predicted 58.91% would stay at the
+opening against 63.33% observed. Before seeing the opening, the dynamic
+law did not improve either score, as anticipated.
+
+On the 2,643 supported ads, a 5% increase at the opening and full behavioral
+response gave a $192 mean increase in the latest net ask (4.13% for the
+geometric mean). Half response gave $212. No behavioral response gives
+$231. The corresponding full-response probability of entering at the first
+midnight and then exiting within four weeks fell by 2.98 percentage points.
+
+Before any further calibration, integrate the probability of an unchanged
+effective ask conditional on the opening. With continuous nonzero movement
+sizes the model gives zero probability to an exact reversal. Sum the zero-
+change probability across the direct branch, four first exit weeks and
+no exit. Compare this calculation to the stored Monte Carlo forecast and
+the data for all 70,937 ads. Separate the gaps at first night, four weeks,
+gross endpoint and final discount, and count actual reversals separately.
+Expect all-date stay probability to be underestimated by 2–6 points, the
+mean in the recorded sample to agree with the simulation within 0.5
+points, and actual reversals to account for less than half the miss. Check
+by month, borough, opening premium and prior history. The opening is
+known here. Do not change the selected pre-opening predictor.

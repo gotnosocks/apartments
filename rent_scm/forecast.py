@@ -107,10 +107,12 @@ def run_batch(
     cloud: bool,
     adjust: bool = False,
     program_option: bool = False,
+    with_paths: bool = False,
 ) -> str:
     """Forecast in one isolated directory. Never send the unmasked inputs."""
     work = archive.parent
-    if adjust or program_option:
+    pressure = None
+    if adjust or program_option or with_paths:
         from .evaluate import fingerprint, load
 
         results = Path(__file__).with_name("results")
@@ -121,6 +123,11 @@ def run_batch(
                 raise ValueError(
                     "Use the frozen combination for conditional calibration"
                 )
+    if with_paths:
+        from .prepare import verify as verify_file
+
+        pressure = model.parent / "trajectory" / "pressure.txt"
+        verify_file(pressure, load(results / "trajectory_frozen.json")["pressure.txt"])
     if program_option:
         from .program import alternative, indicators
 
@@ -148,10 +155,16 @@ def run_batch(
         if cloud:
             from .remote import pack, submit
 
-            submit(work, dest, masked, "masked", pack(model, weights=True))
+            submit(
+                work,
+                dest,
+                masked,
+                "masked",
+                pack(model, weights=True, pressure=pressure),
+            )
         else:
             dest.mkdir()
-            forecast(masked, model, date).to_parquet(
+            forecast(masked, model, date, pressure).to_parquet(
                 dest / "batch.parquet", index=False
             )
         batch = dest / "batch.parquet"
@@ -169,13 +182,15 @@ def run_batch(
     return date
 
 
-def forecast(masked: Path, model: Path, date: str) -> pd.DataFrame:
+def forecast(
+    masked: Path, model: Path, date: str, pressure: Path | None = None
+) -> pd.DataFrame:
     spec = json.loads((model / "fit.json").read_text())
     if spec["variant"] == "blend":
         from .blend import mix
 
         folders = model if (model / "state").is_dir() else model.parent
-        state = replay(masked, folders / "state", date)
+        state = replay(masked, folders / "state", date, pressure=pressure)
         peers = replay(masked, folders / "complete_peers", date)
         records = mix(state, peers, spec["weight"])
     else:
@@ -237,6 +252,11 @@ if __name__ == "__main__":
         help="Append separate opening quantiles using the program flag in --ads",
     )
     parser.add_argument(
+        "--with-paths",
+        action="store_true",
+        help="Append first-day predictors for use with rent_scm.opening --batch",
+    )
+    parser.add_argument(
         "--modal",
         action="store_true",
         help="Use the shared budget for a masked cloud replay",
@@ -250,6 +270,7 @@ if __name__ == "__main__":
         args.modal,
         args.adjust_intervals,
         args.program_alternative,
+        args.with_paths,
     )
     print("Scored", day, "at", args.out)
     if args.ads is None:

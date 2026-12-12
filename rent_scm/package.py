@@ -203,6 +203,7 @@ def report(work: Path) -> None:
 
 def bundle(work: Path) -> Path:
     from .behavior import weights
+    from .chain import hashes as first_day_hashes
     from .endpoint import frozen
 
     hashes = load(HERE / "results" / "blend_fit.json")["hashes"]
@@ -219,6 +220,12 @@ def bundle(work: Path) -> Path:
         HERE / "results" / "endpoint_dev.json"
     ):
         raise ValueError("Final offer selection changed")
+    hashes["entry"] = load(HERE / "results" / "chain_frozen.json")
+    if hashes["entry"] != first_day_hashes(work / "entry"):
+        raise ValueError("First-day weights changed")
+    for name in ("chain_dev.json", "chain_test.json"):
+        if load(work / "entry" / name) != load(HERE / "results" / name):
+            raise ValueError(f"Opening-to-exit result changed in {name}")
     dest = work / "nyc-rent-scm.zip"
     manifest = {}
     with zipfile.ZipFile(
@@ -249,6 +256,10 @@ def bundle(work: Path) -> Path:
         add(
             work / "endpoint" / "endpoint_dev.json",
             Path("data/model/scm/endpoint/endpoint_dev.json"),
+        )
+        add(
+            work / "entry" / "chain_dev.json",
+            Path("data/model/scm/entry/chain_dev.json"),
         )
         note = Path("docs/notes/asking-scm-2026-12-12.md")
         if note.is_file():

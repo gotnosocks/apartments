@@ -254,7 +254,12 @@ def fit_model(panel: Path, out: Path, variant: str) -> None:
 
 
 def replay(
-    panel: Path, model_dir: Path, start: str, stop: str | None = None
+    panel: Path,
+    model_dir: Path,
+    start: str,
+    stop: str | None = None,
+    *,
+    pressure: Path | None = None,
 ) -> pd.DataFrame:
     """Score later ads with frozen weights. Recompute the information set on each event date."""
     specs = json.loads((model_dir / "fit.json").read_text())
@@ -278,6 +283,16 @@ def replay(
     if specs["variant"] not in ("minimal", "full"):
         model = lgb.Booster(model_file=model_dir / "change.txt")
         records["p_change"] = predict(model, x, sel)[sel]
+    if pressure is not None:
+        from .transition import STATIC
+
+        if specs["variant"] != "state":
+            raise ValueError("Weekly forecasts require the state measurement process")
+        reference = lgb.Booster(model_file=pressure)
+        x["expected"] = predict(reference, x, sel) + x["anchor"]
+        for key in STATIC:
+            if key not in records:
+                records[key] = x[key][sel]
     return records
 
 
