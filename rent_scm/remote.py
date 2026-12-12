@@ -4,6 +4,7 @@ import argparse
 import fcntl
 import io
 import json
+import os
 import time
 import zipfile
 from pathlib import Path
@@ -109,6 +110,24 @@ def launch(work: Path, variant: str, score: bool) -> None:
     if not score and output.exists():
         raise FileExistsError(output)
     models = pack(output, weights=True) if score else None
+    if check:
+        path = work / "masked.parquet"
+        mask(work / "panel.parquet", None, path)
+    else:
+        path = subset(work, not score)
+    submit(work, output, path, variant, models)
+    if check:
+        result = verify(output, output / "batch.parquet")
+        print(result)
+        (work / "verification.json").write_text(json.dumps(result, indent=2) + "\n")
+
+
+def submit(
+    work: Path, output: Path, path: Path, variant: str, models: bytes | None
+) -> None:
+    """Share one atomic spending ledger between the primary and extension runs."""
+    score = models is not None
+    panel = path.read_bytes()
     ledger = work / "modal.jsonl"
     # Reserve more than a full timeout at list rates plus headroom for startup,
     # image builds and transfers. Failed and interrupted runs retain their reservation.
@@ -118,12 +137,6 @@ def launch(work: Path, variant: str, score: bool) -> None:
         fp.seek(0)
         if sum(json.loads(line).get("reserve", 0.0) for line in fp) + reserve > 95:
             raise RuntimeError("Modal budget exhausted")
-        if check:
-            path = work / "masked.parquet"
-            mask(work / "panel.parquet", None, path)
-            panel = path.read_bytes()
-        else:
-            panel = subset(work, not score).read_bytes()
         started = time.time()
         print(
             json.dumps(
@@ -132,13 +145,40 @@ def launch(work: Path, variant: str, score: bool) -> None:
             file=fp,
             flush=True,
         )
-    with modal.enable_output(), app.run():
-        blob, seconds = compute.remote(panel, variant, models)
+    # Persist the call id before waiting. A laptop restart must not require
+    # discarding the fitted weights or paying for a second fit.
+    with modal.enable_output(), app.run(detach=True):
+        call = compute.spawn(panel, variant, models)
+        record = dict(
+            variant=variant,
+            score=score,
+            call=call.object_id,
+            app=app.app_id,
+            start=started,
+        )
+        with ledger.open("a") as fp:
+            print(json.dumps(record), file=fp, flush=True)
+            os.fsync(fp.fileno())
+        print("Submitted", call.object_id, flush=True)
+        blob, seconds = call.get()
+    finish(work, output, record, blob, seconds)
+
+
+def recover(work: Path, output: Path, call_id: str) -> None:
+    """Collect a previously submitted job into a new folder without a new execution."""
+    ledger = work / "modal.jsonl"
+    records = [json.loads(line) for line in ledger.read_text().splitlines()]
+    matches = [row for row in records if row.get("call") == call_id and "app" in row]
+    if len(matches) != 1 or output.exists():
+        raise ValueError("Need a recorded call and an unused destination")
+    blob, seconds = modal.FunctionCall.from_id(call_id).get()
+    finish(work, output, matches[0], blob, seconds)
+
+
+def finish(work: Path, output: Path, record: dict, blob: bytes, seconds: float) -> None:
+    ledger = work / "modal.jsonl"
+    variant, score, started = record["variant"], record["score"], record["start"]
     unpack(blob, output)
-    if check:
-        result = verify(output, output / "batch.parquet")
-        print(result)
-        (work / "verification.json").write_text(json.dumps(result, indent=2) + "\n")
     cost = seconds * (CORES * 0.0000131 + MEM / 1024 * 0.00000222)
     with ledger.open("a") as fp:
         print(
@@ -146,6 +186,7 @@ def launch(work: Path, variant: str, score: bool) -> None:
                 dict(
                     variant=variant,
                     score=score,
+                    call=record["call"],
                     seconds=seconds,
                     elapsed=time.time() - started,
                     compute_estimate=cost,

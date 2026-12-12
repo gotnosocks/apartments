@@ -276,3 +276,25 @@ all. These mechanisms agree observationally. Neither the independence of residua
 pricing from hidden quality and urgency nor a causal price elasticity follows
 from forecast accuracy. Check overlap, restrict the simulation to modest changes,
 and keep this intervention distinct from the policy price shift.
+
+## Building challenge development results and a scale correction to test
+
+The first three fits were compared on 1,230 settled net outcomes from the withheld
+buildings in May–June. Median absolute percentage errors were 8.50%, 8.36% and
+8.00% for the baseline, then adding parcel data and then interior details. The
+combined 0.045 gain in mean log score (building bootstrap 0.022 to 0.066) and
+0.50 point change in median error exceeded the initial predictions. The interior
+arm's opening error was 8.00% across 1,799 ads. Its 80% net interval covered only
+76.10%, with 14.63% below the band. The peer fit is running, its score unseen.
+
+Try a separate calibration for ads with no prior property ad in 3,650 days.
+Keep location and scale trees fixed. Estimate a common additive standardized
+residual shift and a multiplicative spread adjustment from the median and
+10–90 percentiles. Pool half the shift and one quarter of the spread back toward
+the current estimates. For the artificial masking evaluate a deterministic split
+by building within the development fold before freezing a correction. For full
+history learn it only from natural cold cases in April–June and net labels
+released before July. Check both directions in the tails. Expect coverage to
+improve at least one point and median error to be within 0.2 points. Retain
+the correction on the challenge if it improves log score and coverage and
+does not worsen median error by more than 0.2 points in that check.

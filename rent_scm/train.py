@@ -129,6 +129,26 @@ def design(
     return x
 
 
+def extend(f: pd.DataFrame, x: dict, variant: str) -> None:
+    """Hold the original reference and the measurement process fixed between arms."""
+    if variant in ("minimal", "full"):
+        return
+    if variant not in ("state", "parcel", "interior", "peers"):
+        raise ValueError("Unknown variant")
+    x.update(state_features(f, x))
+    if variant == "state":
+        return
+    for prefix in ("lot_",) if variant == "parcel" else ("lot_", "space_"):
+        names = sorted(k for k in f if k.startswith(prefix))
+        if not names:
+            raise ValueError(f"Missing {prefix} attributes")
+        x.update({k: number(f, k) for k in names})
+    if variant == "peers":
+        from .peers import comparables
+
+        x.update(comparables(f, x))
+
+
 def assemble(f: pd.DataFrame, x: dict, sel: np.ndarray) -> pd.DataFrame:
     d = f.loc[
         sel,
@@ -169,8 +189,7 @@ def fit_model(panel: Path, out: Path, variant: str) -> None:
     end = closed(f)
     detail = variant != "minimal"
     x = design(f, out, detail, True)
-    if variant == "state":
-        x.update(state_features(f, x))
+    extend(f, x, variant)
     # Development runs stop before the sealed period.
     if (when >= days(TEST_START)).any():
         raise ValueError("Training input contains test rows")
@@ -181,9 +200,11 @@ def fit_model(panel: Path, out: Path, variant: str) -> None:
         seen = end if target == "net" else when
         train = (when >= days(TRAIN_START)) & (seen < days(TRAIN_END))
         y = np.log(number(f, target)) - x["anchor"]
-        rounds = 1800 if variant == "state" else 750
+        rounds = 1800 if variant not in ("minimal", "full") else 750
         model = tree(x, y, train, out / f"{target}.txt", rounds, dict(alpha=0.10))
-        for count in (750, 1200, 1800) if variant == "state" else (300, 500, 750):
+        for count in (
+            (750, 1200, 1800) if variant not in ("minimal", "full") else (300, 500, 750)
+        ):
             location = predict(model, x, sel, count) + x["anchor"]
             records[f"{target}_{count}"] = location[sel]
         specs[target] = {"rounds": rounds, "n": int(train.sum())}
@@ -207,7 +228,7 @@ def fit_model(panel: Path, out: Path, variant: str) -> None:
         specs[target]["scale_n"] = int(scale_train.sum())
         del model, scale_model
         gc.collect()
-    if variant == "state":
+    if variant not in ("minimal", "full"):
         train = (when >= days(TRAIN_START)) & (end < days(TRAIN_END))
         changed = (number(f, "rent") != number(f, "net")).astype(float)
         model = tree(
@@ -239,8 +260,7 @@ def replay(
     specs = json.loads((model_dir / "fit.json").read_text())
     f = load_panel(panel)
     x = design(f, model_dir, specs["variant"] != "minimal", False)
-    if specs["variant"] == "state":
-        x.update(state_features(f, x))
+    extend(f, x, specs["variant"])
     if list(x) != specs["features"]:
         raise ValueError("The feature definition differs from the fit")
     when = dates(f, "day")
@@ -255,7 +275,7 @@ def replay(
             predict(model, x, sel, specs[target]["rounds"]) + x["anchor"]
         )[sel]
         records[target + "_scale"] = np.exp(predict(scale, x, sel)[sel])
-    if specs["variant"] == "state":
+    if specs["variant"] not in ("minimal", "full"):
         model = lgb.Booster(model_file=model_dir / "change.txt")
         records["p_change"] = predict(model, x, sel)[sel]
     return records

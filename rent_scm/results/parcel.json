@@ -1,0 +1,33 @@
+{
+  "source": "NYC PLUTO 25v3",
+  "sha256": "0720baa74002a5c43b76b09938177b98475ba0420f740646a7423a2befa44faa",
+  "groups": {
+    "manhattan": {
+      "buildings": 28114,
+      "linked": 22308,
+      "rows": 1281349,
+      "linked_rows": 958771,
+      "distance_median": 0.22626037895679474,
+      "distance_p95": 5.281830787658691,
+      "observed_mean_area": 22153
+    },
+    "brooklyn": {
+      "buildings": 75949,
+      "linked": 68458,
+      "rows": 1048965,
+      "linked_rows": 871344,
+      "distance_median": 0.21125617623329163,
+      "distance_p95": 0.34465456008911133,
+      "observed_mean_area": 68047
+    },
+    "queens": {
+      "buildings": 39087,
+      "linked": 34203,
+      "rows": 391896,
+      "linked_rows": 316799,
+      "distance_median": 0.21034646034240723,
+      "distance_p95": 0.34046390652656555,
+      "observed_mean_area": 34041
+    }
+  }
+}
