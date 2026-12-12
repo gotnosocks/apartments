@@ -32,3 +32,16 @@ experiment by listing ID to count possible training and test exposure.
 Verify the frozen role file first. Do not change any training role,
 use a later status as a feature, or infer the rent that was paid.
 This is an exploratory check prompted by the earlier result.
+
+### Follow-up before checking the actual training labels
+
+Of 113 terminal losses in the original one-day comparison, 109
+met the frozen experiment's training criteria. Check how often
+their actual model input equals the unchanged page gross, the
+earlier advertised net, or neither. Report median dollar differences
+from that earlier net, building counts and direct exposure of test
+listings sharing the fitted unit within the building. Verify the
+source and protected prices agree. Count overlap with the
+independent, narrower rule for reviewing terms and with the flag
+for last-minute price changes. These are existing ads in every arm.
+Keep their observed labels unchanged and report aggregate counts only.
