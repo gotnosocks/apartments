@@ -152,3 +152,15 @@ uses the [last-active pairs](last-active-2026-12-12.md), and
 [votes.py](exit-prices-2026-12-12/votes.py) uses the two masked
 reader files in the local study directory. No body copy or reader
 quotes are in these results.
+
+### Relation to prior work
+
+The [November timing study](closing-asks-2026-11-11.md) already
+documented clustering of raises at closure. Its
+[five-minute repricing experiment](deals-closingraise-2026-11-20.md)
+found costs elsewhere in the market. The present one-minute measure
+is a review flag, stricter on timing, covering both directions and
+using the actual last exit of a single span. The paired ACTIVE
+responses and original forecast scores add evidence on what was
+observed in real time. These results provide no reason to adopt
+blanket repricing.

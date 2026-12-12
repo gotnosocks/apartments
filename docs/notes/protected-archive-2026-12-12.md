@@ -72,3 +72,38 @@ more calendar days. Count the histories, not only pairs. Repeat
 listings and building templates make such pairs dependent. Preserve
 the main study as specified and supply separate, optional holdouts
 for potential history ambiguity.
+
+Of the new pairs, 46 have a full week or more of overlapping
+reported ACTIVE dates. Before reading the ads, take all 46 and
+46 deterministic comparison pairs from the same buildings with
+a new link, known timing, no such overlap and postings at most
+two years apart. Shuffle and apply the earlier masked identity
+rubric. Do not infer two different homes solely from the simultaneous
+ads. The same unit can be listed by multiple agents at once.
+
+### Link evidence
+
+The [interval check](protected-archive-2026-12-12/links.py)
+intersects ACTIVE spells over calendar dates from the final status
+history. A spell ends at the next distinct status or last fetch.
+Conflicting simultaneous statuses supply no timing evidence.
+A seven-day overlap must occur within one continuous intersection.
+A full- or half-bath difference counts only when both values are
+known. See [pair strata](protected-archive-2026-12-12/links.csv)
+for both-new and mixed pairs, separate pages and posting gaps.
+
+Among the 2,774 [histories](protected-archive-2026-12-12/histories.csv)
+with a new link, 44 differed in bedrooms, 231 in baths and 45 had
+at least a week of overlap. No explicit floor conflict appeared,
+but only four new pairs had two advertised floors. In total 306
+had at least one such flag. Among 14,382 histories in these buildings
+with a pair of retained original ads, 1,439 had a flag on such a
+pair. A history can have both kinds of pair. A conflict can reflect
+a conversion, different ad conventions or relisting.
+
+The private review list includes every member of a history with
+a new pair showing any of these flags, differing page labels or
+unresolved timing. That covers 2,115 ads, including 809 additions.
+Set aside all 809 in a stricter comparison and keep the original
+members. This diagnostic uses final state, so keep the flags out
+of any predictor and recheck the cutoff in a time-based experiment.
