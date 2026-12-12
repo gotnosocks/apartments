@@ -1,0 +1,194 @@
+"""A later outcome is never an earlier input, even for an ad seen repeatedly."""
+
+import json
+from datetime import date, datetime, timedelta, timezone
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+
+from rentfrontier import market_outcomes as mo
+
+DAY = date(2026, 12, 5)
+FIRST = DAY - timedelta(days=9)
+END = DAY + timedelta(days=3)
+LATER = DAY + timedelta(days=6)
+
+
+def stamp(day):
+    return datetime(day.year, day.month, day.day, 15, tzinfo=timezone.utc)
+
+
+def event(day, status):
+    return {"changedAt": stamp(day).isoformat(), "status": status}
+
+
+def item():
+    return dict(
+        listing_id="7",
+        raw_id="7",
+        raw_status="RENTED",
+        earlier_status="ACTIVE",
+        later_status="RENTED",
+        prior_response_id=10,
+        later_response_id=11,
+        prior_at=stamp(DAY).timestamp(),
+        later_at=stamp(LATER).timestamp(),
+        record_at=stamp(LATER).timestamp(),
+        included=True,
+        same_identity=True,
+        same_layout=True,
+        first_day=FIRST,
+        later_first=FIRST,
+        off_day=END,
+        final_day=END,
+        ask=2550.0,
+        matches=1,
+        changes=json.dumps([event(END, "RENTED"), event(FIRST, "ACTIVE")]),
+    )
+
+
+@pytest.mark.parametrize(
+    ("change", "why"),
+    [
+        ({}, "observed"),
+        ({"earlier_status": "TEMPORARILY_OFF_MARKET"}, "paused"),
+        (
+            {"prior_at": stamp(DAY - timedelta(days=2)).timestamp()},
+            "outside_capture_window",
+        ),
+        ({"first_day": LATER}, "invalid_start"),
+        ({"later_at": None}, "missing"),
+        ({"later_status": "ACTIVE"}, "still_open"),
+        ({"later_status": "IN_CONTRACT"}, "unresolved"),
+        ({"included": False}, "later_ineligible"),
+        ({"later_response_id": 10}, "no_fresh_answer"),
+        ({"same_identity": None}, "identity_changed_or_unknown"),
+        ({"same_layout": False}, "layout_changed_or_unknown"),
+        ({"later_first": DAY}, "start_changed"),
+        ({"off_day": DAY}, "unconfirmed_exit"),
+        ({"final_day": LATER}, "ask_outside_episode"),
+        ({"ask": float("nan")}, "invalid_ask"),
+        ({"matches": 2}, "capture_mismatch"),
+        ({"record_at": stamp(END).timestamp()}, "capture_mismatch"),
+        ({"raw_id": "77"}, "capture_mismatch"),
+        ({"raw_status": "ACTIVE"}, "capture_mismatch"),
+        ({"changes": "[]"}, "invalid_history"),
+        ({"changes": "bad"}, "invalid_history"),
+        (
+            {
+                "changes": json.dumps(
+                    [
+                        event(FIRST, "ACTIVE"),
+                        event(DAY, "DELISTED"),
+                        event(DAY, "ACTIVE"),
+                        event(END, "RENTED"),
+                    ]
+                )
+            },
+            "reopened",
+        ),
+    ],
+)
+def test_guards(change, why):
+    assert mo.classify(item() | change, DAY) == why
+
+
+def fixture_market(path, later):
+    day = LATER if later else DAY
+    path.mkdir()
+    rows, ads, records = [], [], []
+    for i in range(1, 5):
+        opened = i != 4 and (not later or i == 3)
+        status = "ACTIVE" if opened else "RENTED"
+        lid = str(i)
+        rows.append(
+            dict(
+                listing_id=lid,
+                status=status,
+                open=opened,
+                building="b",
+                first_day=FIRST,
+                off_day=None if opened else END,
+                final_day=FIRST,
+                bedrooms=1.0,
+                full_baths=1.0,
+                half_baths=0.0,
+                latest_ask=2550.0 if later else 2700.0,
+            )
+        )
+        ads.append(
+            dict(
+                listing_id=lid,
+                status=status,
+                building_id="b",
+                response_id=i + 10 * later,
+                page=f"b/{lid}",
+                unit_id="u" if not later or i != 2 else "other",
+                square_feet=700,
+                first_day=FIRST,
+                off_day=None if opened else END,
+                fetched=stamp(day),
+            )
+        )
+        raw = dict(id=i, status=status, statusChanges=json.loads(item()["changes"]))
+        records.append(
+            dict(
+                listing_id=i,
+                collected_at=stamp(END).timestamp()
+                if later
+                else stamp(day).timestamp(),
+                last_collected_at=stamp(day).timestamp(),
+                raw_listing_json=json.dumps(raw),
+            )
+        )
+
+    def write(name, values):
+        file = path / f"{name}.parquet"
+        pq.write_table(pa.Table.from_pylist(values), file)
+        return dict(path=str(file), sha256=mo.sha256(file))
+
+    rowfile = write("rows", rows)
+    adfile = write("ads", ads)
+    recfile = write("records", records)
+    m = dict(
+        rows=len(rows),
+        rows_sha256=rowfile["sha256"],
+        build=dict(ads=adfile, records=recfile),
+        market=dict(
+            ads=adfile["path"],
+            ads_sha256=adfile["sha256"],
+            scoring_day=str(day),
+            backtest=False,
+            open=sum(r["open"] for r in rows),
+        ),
+    )
+    (path / "manifest.json").write_text(json.dumps(m))
+    return path
+
+
+def test_outcomes_do_not_rewrite_or_expose_features(tmp_path):
+    early = fixture_market(tmp_path / "early", False)
+    late = fixture_market(tmp_path / "late", True)
+    out = tmp_path / "results"
+    before = {p: mo.sha256(p) for p in tmp_path.glob("*/*")}
+    result = mo.build(early, late, out)
+    assert result["open"] == 3
+    saved = pq.read_table(out / "outcomes.parquet")
+    assert saved["listing_id"].to_pylist() == ["1", "2", "3"]
+    assert saved["followup_ask"].to_pylist() == [2550.0, None, None]
+    assert saved["reason"].to_pylist() == [
+        "observed",
+        "identity_changed_or_unknown",
+        "still_open",
+    ]
+    assert all(mo.sha256(p) == sha for p, sha in before.items())
+    assert not (out / "rows.parquet").exists()
+    with pytest.raises(FileExistsError):
+        mo.build(early, late, out)
+    with pytest.raises(ValueError, match="later market day"):
+        mo.build(late, early, tmp_path / "bad")
+    (late / "ads.parquet").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="manifest"):
+        mo.build(early, late, tmp_path / "bad")
+    assert not (tmp_path / "bad").exists()
