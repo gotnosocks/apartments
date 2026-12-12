@@ -25,3 +25,24 @@ states, not the presence or condition of real machines. Investigate
 the model inputs separately. Require evidence of improved held-out
 density and absolute error on the exposed group before a paid fit.
 No change to the served model.
+
+### Frozen posterior screen specified before scoring
+
+After verifying against the unit-feature snapshot use only one distinct
+record per ad, so there is no ambiguity about the active-record cutoff.
+The December 5 timing control includes 17,491 candidate changes, 1,578
+closed held-out ads and 16 active ones. Screen only the two direct
+laundry columns in the conditional mean of the held-out ads. Freeze
+training unit means, histories, unit effects and variance, including
+the attribute-change markers. This isolates the marginal value of
+replacing the current listing's code. It does not replay changes in
+training or claim to be the effect of a refit. One same-unit history
+can change several features.
+
+The stored direct coefficient means imply log increases of .0074
+from unstated and .0067 from building. Expect +4 to +15 nats on the
+1,578 and lower median error. Require over two building SE gain,
+positive in both halves and lower median error in a group passing the
+reader gate before pursuing training and scale effects. Separate the
+two incumbent codes, always show control scores, and preserve the
+outcome and split. No fees or rents enter candidate selection.
