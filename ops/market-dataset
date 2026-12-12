@@ -333,9 +333,6 @@ print("non-finite design values", int((~np.isfinite(d.x)).sum()), "non-finite y 
 # runs in a scope capped at CAPPED_MEM (6 GB), and the machine has about 15 GB, so the two
 # chains are the most that run at once; a failure in either stops the run with its status.
 chain() {
-    local gate=$1
-    shift
-    [[ " ${steps[*]} " == *" $gate "* ]] || return 0
     local s
     for s in "$@"; do
         [[ " ${steps[*]} " == *" $s "* ]] || continue
@@ -348,9 +345,9 @@ if [[ " ${steps[*]} " == *" codes "* || " ${steps[*]} " == *" amenities "* ||
     " ${steps[*]} " == *" age "* ]]; then
     pids=()
     status=0
-    chain codes codes amenities units &
+    chain codes amenities units &
     pids+=($!)
-    chain attrs attrs age &
+    chain attrs age &
     pids+=($!)
     for pid in "${pids[@]}"; do
         wait "$pid" || status=$?
