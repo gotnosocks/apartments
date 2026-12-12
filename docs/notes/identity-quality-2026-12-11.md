@@ -189,3 +189,34 @@ The same candidate rule applied separately to the December 5 snapshot
 touches 465 model rows in 56 histories. Just 23 are holdouts, six in
 confirmation, none open. That sample cannot credibly support a dedicated
 refit. This is distinct from the broad statistical sharing test above.
+
+### Testing the whole proposed split
+
+A correct judgment on an adjacent pair does not guarantee the other ads
+on either page belong together. The screen finds 56 affected histories.
+Of these, 39 have exactly two labels, with 304 ads. Re-read those complete
+histories with two readers per history. Keep the 17 histories with more
+labels out of a binary repair. Across 39 histories, both readers supported
+**only three** complete partitions, both saw conflicts in eight, both
+abstained on 17 and the remaining 11 had mixed votes. This is a stronger
+question than whether an individual pair appears different. Reused plans,
+inconsistent floor claims and generic ads matter.
+
+[Complete-history decisions](identity-quality-2026-12-11/family-votes.csv)
+and [three staged ledger proposals](identity-quality-2026-12-11/2026-12-11-separations.ndjson)
+are available for review. These entries are outside the active ledger.
+They would separate 41K from 28B at 15 William Street, 4J from 2I at
+The Jefferson, and the two 6F listings from 7F at One Essex Crossing.
+The first two have corroborating size and bath differences. The last
+has explicit unit names, repeated distinct plan identifiers and a terrace
+claim. A property ID is reused in the latter two buildings.
+
+[The dry run](identity-quality-2026-12-11/check_proposals.py) uses the real
+ledger parser alongside all existing entries and replays the unit status
+and placement SQL with the exported page keys, stubbing unused columns.
+Both pinned builds recognize all three proposals and change exactly four
+ad keys. An intentionally changed page makes its entry stale. This is
+a check of the proposed keys, not a rebuild of historical model rows.
+One related 28B ad belongs to the frozen test set. The proposals cover
+specific listing IDs and would require checking new ads on these pages.
+Do not infer a model gain or apply a blanket label rule from this test.
