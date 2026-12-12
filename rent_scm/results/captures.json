@@ -1,0 +1,19 @@
+{
+  "all_repeats": 49053,
+  "ads": 26362,
+  "records": 169483,
+  "status": {
+    "ACTIVE": 116641,
+    "DELISTED": 3423,
+    "DRAFT": 4560,
+    "IN_BROKERAGE_REVIEW": 20,
+    "IN_CONTRACT": 17479,
+    "IN_STREETEASY_REVIEW": 328,
+    "NO_LONGER_AVAILABLE": 4283,
+    "RENTED": 7982,
+    "TEMPORARILY_OFF_MARKET": 14767
+  },
+  "first": "2026-10-15",
+  "last": "2026-12-12",
+  "sha256": "ee5cd2b7908854e1388275c80cbb92435007cd6248ebad001761222ba8ffeac3"
+}

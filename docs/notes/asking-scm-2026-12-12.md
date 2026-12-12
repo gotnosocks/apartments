@@ -1949,3 +1949,44 @@ building. Inspect earlier changes as a placebo. These directly observed
 changes condition on remaining advertised. Pricing and discount timing
 are joint decisions. Do not use the ratio as an identified response to
 forcing a waiver. Keep every outcome here out of the pricing fit.
+
+### Live price changes
+
+Of 49,053 IDs with repeated records, 26,362 were in the three-borough
+panel. There are 84,586 eligible intervals on 18,582 active ads ending
+on only 13 dates from October 15 through December 12. The displayed net
+consistency check passed on all eligible intervals. For the first new
+discount on an ad, gross held on 161 / 220 and effective held within
+$1.10 on 2 / 220. The first prediction passed and the second failed by
+a wide margin. The mean log gross change was 0.00369 against a 0.06852
+change in log waiver. The 0.054 ratio fell short of 0.1. Relative to
+59,816 stable-term intervals in matching date pairs and boroughs, the
+ratio was 0.065 (0.015–0.115, buildings). For the 119 introductions
+with matching earlier observations the prior gross ratio was −0.016.
+At the 53 removals, 21 held gross fixed, four preserved effective
+price within $1.10 and the matched ratio was 0.409 (0.207–0.610).
+At 215 increases in an existing waiver the ratio was −0.142.
+One constant repricing parameter is too strong as a descriptive model.
+
+### Partial identification under selection into a discount
+
+An owner might have cut the nominal price in the absence of a waiver.
+Bound the missing mean log change within each matched cell by letting
+the density relative to the observed stable-term comparison vary in
+[1/G, G] and integrating to one. Use exact empirical extremes for G
+equal to 1, 2, 5, 10 and 20 and solve for the first allowance at which
+the estimated bounds include zero or full repricing. Report the range
+as a sensitivity check with support and survival assumed, no confidence
+claim. I expect full repricing to be outside the addition bounds for G=5.
+For context compare the realized net movement when instead choosing a
+straight price cut with no discount. This is a different selected group,
+not a control adjustment. Recheck after matching on age, restricting
+gross changes to a factor of 1.25, and removing each comparison date.
+
+Also predict a higher probability of a new waiver when at least two
+other distinct units in the same building introduce one over the same
+interval. Use only units observed and initially undiscounted, require
+at least two other units at risk, exclude self and match stable-building
+comparisons on capture dates and borough. Do not assume these other
+offers are random instruments. Report small sample sizes or lack of
+overlap. Keep estimates separate from the pre-ad model.
