@@ -228,3 +228,17 @@ gain missed two building SE and fell short of the forecast. This
 fit does not qualify for use. The evidence for distinguishing furniture
 in common or outdoor spaces from a furnished home still holds. Keep
 the parser correction and evaluate future builds on their own merits.
+
+### Blind read after the fit
+
+A reader reviewed three shuffled groups of 20 including 14 images
+across three ads. One set showed only exteriors. [Trait counts](furnishing-2026-12-12/trial-traits.csv)
+put in-unit laundry at 4 low, 4 control and 10 high. Two records had
+conflicting laundry claims. The broader [text check](furnishing-2026-12-12/trial-followup.csv)
+in other buildings found laundry wording in 163/923 high misses
+and 8,990/49,960 controls, almost identical shares. Descriptions of
+at most 20 characters were more common among high misses (106/923)
+than controls (1,667/49,960) or low misses (43/1,142). Short copy can
+flag missing details. Substitution from earlier copy remains unsafe
+given the [version audit](description-availability-2026-12-12.md).
+These are exploratory comparisons, with no new fit or row edits.

@@ -71,3 +71,20 @@ readings. One ad compared a nearby park to having one's own outdoor
 space. A conservative screen misses real claims. This evidence does
 not support the pooled refit. Retain the planned conditional location
 comparison without using votes to select individual rows.
+
+### Conditional comparison
+
+The [fixed-coefficient check](private-outdoor-2026-12-12/fixed.csv)
+matched the starting design on all 226,320 predictions. Of 888 affected
+closed ads, 419 scored better. The net change was −5.73 ± 4.45 nats
+(building SE), negative in both building halves. Median absolute log
+error rose 4.15% and 80% coverage moved from 78.94% to 80.29%.
+The 40 open ads changed by +0.05 ± 0.92 nats.
+
+A current claim (376 closed ads) gained 1.99 ± 3.53 nats with median
+error up 3.89%. Changing just an earlier ad (512) lost 7.72 ± 2.68,
+with median error up 3.91%. Even the 822 cases linked to a specific
+unit without relying on headings lost 6.21 ± 4.30. Evidence that an
+ad offers private space does not establish that the existing model
+values a newly filled field correctly. Leave the feature unchanged
+and skip the pooled fit.
