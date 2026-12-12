@@ -134,9 +134,24 @@ ONE_FIT_MIN_AGE_DAYS = 365
 def one_fit_split(
     data: pd.DataFrame, fraction=FRACTION, seed=SEED, min_age_days=ONE_FIT_MIN_AGE_DAYS
 ) -> np.ndarray:
-    """Boolean held-out mask for the one-fit split (see the module docstring)."""
+    """Boolean held-out mask for the one-fit split (see the module docstring).
+
+    A research copy testing different unit histories may carry the original
+    unit assignment. Sample on that assignment so a changed history cannot
+    remove its own difficult test cases. Designs still see the trial unit.
+    """
     if "open" not in data:
         raise ValueError("the one-fit split needs a dataset from rentfrontier.market")
+    if "onefit_reference_unit_id" in data:
+        reference = data["onefit_reference_unit_id"]
+        if reference.isna().any() or data.unit_id.isna().any():
+            raise ValueError("paired unit histories require complete unit IDs")
+        original = data[["building", "price_at", "audit_id", "open"]].assign(
+            unit_id=reference
+        )
+        held = one_fit_split(original, fraction, seed, min_age_days)
+        _check_reassigned_histories(data, held)
+        return held
     open_mask = data.open.to_numpy(bool)
     key = data.building.astype(str) + "|" + data.unit_id.astype(str)
     closed = ~open_mask & ~key.isin(set(key[open_mask])).to_numpy()
@@ -149,6 +164,24 @@ def one_fit_split(
     old = ((at.max() - at).dt.days >= min_age_days).to_numpy()
     held[idx[latest]] = True
     return held & (open_mask | old)
+
+
+def _check_reassigned_histories(data: pd.DataFrame, held: np.ndarray) -> None:
+    """Do not add same-day or later training ads to a held-out unit by merging."""
+    cols = ["building", "unit_id", "onefit_reference_unit_id"]
+    # A subdivision cannot add any new training members. Inspect only units
+    # containing rows from more than one original history.
+    mapping = data[cols].drop_duplicates()
+    merged = mapping[mapping.duplicated(["building", "unit_id"], keep=False)]
+    if merged.empty:
+        return
+    rows = data[cols].assign(at=pd.to_datetime(data.price_at, utc=True), held=held)
+    rows = rows.merge(merged, on=cols, how="inner", validate="many_to_one")
+    keys = ["building", "unit_id"]
+    prior = rows[~rows.held].groupby(keys)["at"].max()
+    first = rows[rows.held].groupby(keys)["at"].min()
+    if prior.reindex(first.index).ge(first).any():
+        raise ValueError("merged history would expose later or concurrent training ads")
 
 
 SPLITS = {
