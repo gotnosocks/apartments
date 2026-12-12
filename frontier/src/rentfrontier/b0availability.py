@@ -23,7 +23,7 @@ import pyarrow.parquet as pq
 from .b0data import sha256
 
 
-def audit(src: Path):
+def audit(src: Path, *, allow_empty=False):
     """Use all predecessors, no prices. Compare dates at UTC day resolution."""
     raw = src / "rows.parquet"
     manifest = json.loads((src / "manifest.json").read_text())
@@ -84,7 +84,7 @@ def audit(src: Path):
             .combine_chunks()
         )
         affected = c.sql("select count(distinct test_id) from late").fetchone()[0]
-    if len(remove) >= count - held:
+    if len(remove) >= count - held and not allow_empty:
         raise ValueError("no training observations would remain")
     info = dict(
         source=str(src.resolve()),
@@ -107,6 +107,13 @@ def build(src: Path, out: Path) -> dict:
     if out.exists():
         raise FileExistsError(out)
     manifest, info, remove = audit(src)
+    return write_filtered(src, out, manifest, info, remove)
+
+
+def write_filtered(src, out, manifest, info, remove, transform=None):
+    """Write one audited split, optionally transforming retained training rows."""
+    if info["training"] <= 0:
+        raise ValueError("no training observations would remain")
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as temp:
         dest = Path(temp) / "data"
@@ -123,6 +130,8 @@ def build(src: Path, out: Path) -> dict:
                     raise ValueError("refusing to drop a test ad")
                 retained = batch.filter(keep)
                 held += pc.sum(retained.column("carried_heldout")).as_py() or 0
+                if transform is not None:
+                    retained = transform(retained)
                 writer.write_batch(retained)
         n = pq.ParquetFile(path).metadata.num_rows
         if held != info["heldout"] or n != info["training"] + held:

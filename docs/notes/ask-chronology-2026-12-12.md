@@ -187,3 +187,21 @@ evidence about the apartment. A separate comparison can recover each
 ad's dated opening ask without using the later change. The stricter fit
 still has retrospective descriptions and market information, so none of
 these numbers measures a fully historical forecast.
+
+### Blind review of the stricter fit
+
+The [trial read](ask-chronology-2026-12-12/trial-traits.csv) again
+covered 20 low, 20 central and 20 high cases in three shuffled batches,
+with seven images on two ads. Renovation appeared 11, 6 and 3 times.
+Sparse descriptions appeared 4, 0 and 10 times. Heat appeared 3, 4
+and 4 times. One ad had conflicting laundry evidence and one mentioned
+a share. A photograph suggesting an extra room could show another unit.
+
+The [nine independent-building checks](ask-chronology-2026-12-12/trial-followup.csv)
+on the same 96,312 ordinary closed ads show +.00367 ± .00058 higher
+signed log errors for renovation language despite its prominence among
+the 20 low cases. Heat remains at −.00723 ± .00091. Loft copy is
+associated with +.01215 ± .00120 higher absolute error. The small
+review counts cannot identify the direction of a useful correction.
+Check short or missing copy separately, including its availability
+across different snapshots and the model's current information flags.
