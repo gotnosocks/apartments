@@ -1,0 +1,59 @@
+{
+  "after": {
+    "ads_file": {
+      "path": "ads-616988157aba8d4d.parquet",
+      "rows": 3223561,
+      "sha256": "616988157aba8d4d9b526745748ac91129fdd527775d07e5b116de19f6832583"
+    },
+    "built": "2026-12-12T06:20:14+00:00",
+    "code": {
+      "clean": true,
+      "commit": "330205141228934f420ac8f2898dc14b8435866c"
+    },
+    "label_rule": "unit-labels-v17",
+    "rows": {
+      "path": "rows-4ad79c2e62a429b2.parquet",
+      "rows": 2875393,
+      "sha256": "4ad79c2e62a429b2e0ef2af20828af120c03152dc18c74d10562c089f287f61c"
+    },
+    "stale_days": 7
+  },
+  "before": {
+    "ads_file": {
+      "path": "ads-2f48b43dc9886e00.parquet",
+      "rows": 3223561,
+      "sha256": "2f48b43dc9886e00e5e9692cef8ab3a35e8f3b923c6865517f5b07a56990b1ae"
+    },
+    "built": "2026-12-12T03:37:43+00:00",
+    "code": {
+      "clean": true,
+      "commit": "c19b2f9fbe337356c8d6d5ee5294a517752dd462"
+    },
+    "label_rule": "unit-labels-v17",
+    "rows": {
+      "path": "rows-522cf2d1506abb27.parquet",
+      "rows": 2875718,
+      "sha256": "522cf2d1506abb27574f28382f0eb62d3e02ad667fc47600d040c288444929a1"
+    },
+    "stale_days": 7
+  },
+  "changed_fields": {
+    "-row": 325,
+    "split_unit": 32
+  },
+  "changes": {
+    "same_response": {
+      "ads": 357,
+      "fields": {
+        "-row": 325,
+        "split_unit": 32
+      }
+    }
+  },
+  "common_rows": 2875393,
+  "history_pairs_on_common_rows": {
+    "gained": 0,
+    "lost": 0,
+    "retained": 2986714
+  }
+}
