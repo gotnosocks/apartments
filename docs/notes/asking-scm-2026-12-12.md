@@ -53,3 +53,18 @@ Score both endpoints without giving either current ask to the predictor.
 Apply the same error and coverage goals to both. Report July–September as
 a maturity check since newer listings may still change price. The initial
 projection solver stopped on its convergence check without returning estimates.
+
+## Additional location test before fitting that contrast
+
+The first two designs rely on language or amenity coding. Add a comparison
+whose assignment uses neither. Measure how much the three new Second Avenue
+Subway stations shortened straight-line distance to a station on the Upper
+East Side. Use the MTA stop coordinates and January 1, 2017 opening. Select
+the corridor within 750 m across and −1,450 to +1,220 m along the avenue
+from 86 St. Use 2014–19, unit effects, quarter by cross-street band and
+quarter by bedroom controls. I expect a positive relative change of 1–4%
+for a 400 m distance gain. Check earlier years, whether it survives removing
+apartments near construction and whether it also appears away from the line.
+These are changes at opening, possibly including removal of construction
+nuisance, anticipation and local spillovers. The fixed site and the change
+in service are separate causes.
