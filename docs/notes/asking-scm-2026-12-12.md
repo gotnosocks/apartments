@@ -1637,3 +1637,56 @@ Expect gain in the July–November replay on both margins, larger in
 buildings with at least 20 price observations, and smaller improvements
 for net prices with discounts. Prices and discounts enter the miss audit
 only after scoring. Retain the smooth forecast for the primary test.
+
+### Building replay and misses
+
+The 81,050 later ads gained 0.312 nats on opening, 0.273 on net. The
+net gain was 0.342 where the building had 20 or more ads in two years,
+0.112 with none. For recorded discounts it was 0.270 vs 0.274 otherwise,
+a negligible difference. On net asks, median error was 3.96%, coverage
+81.85% and MAE $277. The worst percentage errors on either side have a
+larger share without building history (22–23% vs 7%). The worst 1% by
+probability have a different problem. 54.6% have recorded discounts vs
+11.9% overall, and 84.6% are off $5 vs 20.8% overall. Prices from
+formulaic concessions are not just peculiar endings. Of 36,088 discounted
+listings opened from January 2025 through April 2026 and released before
+May 27, 74.2% kept the opening gross ask, yet 0.23% had net equal to
+opening. The recording equation still overpredicts equal prices (66.0%
+against 61.8%). Model the actual concession mechanism before solving
+this joint problem.
+
+## The final gross ask, the package and the recorded effective price
+
+Introduce a package type before observing any price on the ad. The
+two special rules keep a gross price with no discount. On the remaining
+ads estimate a penalized logistic discount propensity from the available
+forecasts and earlier building releases. Approximate the amount waived
+by a finite set of common ratios from training, pooling over equivalent
+terms. Use a mixture of building counts within 180 and 730 days and a
+training prior to predict this ratio. Each ad contributes to history
+only after end plus seven. Only an actual reduction from latest gross
+to recorded net counts as a discount. Check the repository accounting
+identity explicitly using months free and term from the rows file.
+
+Use the same pre-ad opening and underlying effective distribution and
+existing grid style. Given natural discount fraction d, translate the
+desired effective offer to a gross ask by dividing by (1−d), round it
+to a conventional gross price, apply the fraction and round to cents.
+Integrate every possible package and gross integer into the realized
+one-dollar bin. Also try in sequence (i) a centered shift of the latent
+effective location depending on package and amount, estimated from
+earlier residuals and (ii) a refit of the style tilt on openings and
+recorded gross asks. As before use March and April, releases before May
+27, then May–June validation with net releases before July. Include the
+unmodified recording model. Keep the best increasing net log score if
+the opening score does not decline and neither median error increases
+by more than 0.10 percentage points vs the incumbent. Exact ties on
+opening are expected for changes to the final price mechanism alone.
+
+I expect more than 0.05 nats improvement in net log probability and
+a larger gain where there are actual discounts. Also check the Brier
+score against a constant and coverage of the term support. Freeze
+before the later replay. Changing a discount with gross price held
+fixed is accounting. Allow the target gross ask to respond to the
+terms as a separate sensitivity parameter. The data alone cannot
+determine how much of a concession the owner would offset.
