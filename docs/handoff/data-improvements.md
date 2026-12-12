@@ -1,6 +1,23 @@
 # Data improvements — handoff
 
-Updated 2026-10-23 01:30 ET, after the rentals-only outcomes fix in #1254. Thread owner: the Data improvements project thread (bridge session on thelio).
+## 2026-12-12
+
+The [archive review](../notes/archive-quality-2026-12-12.md)
+covers all-region outliers, controlled fits and data fixes. Use the
+[protected archive](../notes/protected-archive-2026-12-12.md) for
+the next membership experiment. Its December 11
+[role table](../notes/recovery-cutoff-2026-12-12.md) freezes the
+test population and separates the two training variants. The
+[next capture](../notes/next-capture-2026-12-12.md) independently
+recovered the same 7,640 IDs and removed the same 325 offers. No
+fit used that exact membership. Do not reuse the roles on a later
+capture. Future evaluation should keep active offers separate from
+terminal asks and record changes to previously accepted outcomes.
+
+The private file index is in `output/quality-candidate/README.md`.
+Nothing was published or added to the shared ledger. The sprint
+spent $35.39 of $40 with no outstanding reservation. The $4.61
+balance is below the $5.95 reservation for another controlled fit.
 
 ## 2026-10-23 01:30 ET
 The delist audit (#1251) found that `latest_ask` matches the outcomes' final ask on only 90.5% of

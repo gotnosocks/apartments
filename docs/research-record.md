@@ -15,7 +15,11 @@ December 11 research samples. The [protected sample](notes/protected-archive-202
 adds 7,640 listings, excludes 325 non-apartment offers and
 preserves every field on all other original rows. The broader
 [model build](notes/market-replay-2026-12-12.md) includes contested
-history changes. Neither sample has a promoted fit.
+history changes. Neither sample has a promoted fit. The
+[December 12 replay](notes/next-capture-2026-12-12.md) reproduced
+the 7,315 net gain and rechecked every stored payload behind it.
+The [frozen comparison](notes/recovery-cutoff-2026-12-12.md)
+establishes train and test membership on the December 11 sample.
 
 The [fractional-bedroom replication](notes/fractional-replication-2026-12-12.md)
 gained 8.93 ± 4.49 nats on 178 affected confirmation cases. It missed

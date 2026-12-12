@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NYC rental data review · December 2026</title>
+<style>
+:root{color-scheme:light dark;--ink:#1a3034;--paper:#fffcf5;--sub:#516366;--line:#cad4cf;--gain:#007664;--risk:#ab441c;--tint:#e9efea}
+@media(prefers-color-scheme:dark){:root{--ink:#eaf3ed;--paper:#152127;--sub:#b2c4c7;--line:#455758;--gain:#72ddbe;--risk:#ffa47e;--tint:#263939}}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{margin:auto;max-width:840px;padding:clamp(18px,5vw,48px)}header{border-top:4px solid var(--gain);padding-top:14px}h1,h2{font-family:Georgia,serif;font-weight:500;letter-spacing:-.025em;line-height:1.12;margin:.45em 0}h1{font-size:clamp(2.25rem,6vw,3.8rem)}h2{font-size:clamp(1.65rem,4vw,2.1rem)}p{margin:.7em 0}small,figcaption,footer{color:var(--sub);font-size:.86rem}section,footer{padding-top:22px;margin-top:32px;border-top:1px solid var(--line)}b{font-weight:650}.label{letter-spacing:.095em;font-weight:700;text-transform:uppercase;font-size:.75rem;color:var(--gain)}.line{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}.line b{white-space:nowrap}.led{font-size:1.22rem}.up{color:var(--gain)}.down{color:var(--risk)}
+figure{margin:24px 0}.datum{display:grid;grid-template-columns:11.5em 1fr 4.5em;gap:10px;align-items:center;margin:14px 0;font-size:.91rem}.datum small{display:block}.datum b{text-align:right}.track{height:12px;background:var(--tint)}.bar{height:100%;background:var(--risk)}.datum:last-of-type .bar{background:var(--gain);min-width:1px}details{border-top:1px solid var(--line);padding:13px 0}summary{cursor:pointer;font-weight:650}details p{font-size:.95em}.view{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}button{border:1px solid var(--line);padding:9px 12px;border-radius:5px;background:transparent;color:var(--ink);font:inherit;font-size:.94em;cursor:pointer}button[aria-pressed=true]{color:var(--paper);background:var(--gain);border-color:var(--gain)}.finding{padding:14px 16px;background:var(--tint);border-left:3px solid var(--gain);margin:20px 0}button:focus-visible,summary:focus-visible{outline:2px solid var(--risk);outline-offset:3px}
+@media(max-width:540px){body{font-size:16px}.datum{grid-template-columns:1fr auto;gap:5px}.track{grid-column:1/3;grid-row:2}.datum small{display:inline;margin-left:5px}.led{font-size:1.1rem}}
+@media print{body{background:white;color:#111}.view{display:none}section,figure,.finding{break-inside:avoid}}
+</style>
+<main>
+<header><div class="label">NYC rentals &nbsp; / &nbsp; December 11–12, 2026</div>
+<h1>Which listings belong in the rent model?</h1>
+<p class="led">A furnished roof deck was enough to make thousands of apartments disappear from the sample. Two consecutive archive builds recovered the same 7,640 listings while preserving the links among retained ads.</p>
+<p class="finding"><b>Keep the current Deals rankings.</b> Use the corrected sample in a controlled comparison. No fit has tested this exact set of changes.</p></header>
+<section><div class="label">01 &nbsp; Archive membership</div>
+<h2>7,315 more listings to study</h2>
+<p>We screened high and low outliers across the archive alongside ordinary ads from similar locations, years and bedroom counts. This includes New Jersey. Model comparisons focus on Manhattan, Brooklyn and Queens.</p>
+<div class="line"><span>December 11 eligible listings</span><b>2,867,342</b></div>
+<div class="line"><span>Commercial or other nonresidential offers</span><b class="down">−285</b></div>
+<div class="line"><span>Individual room offers</span><b class="down">−40</b></div>
+<div class="line"><span>Homes recovered after checking furniture wording</span><b class="up">+7,640</b></div>
+<div class="line"><strong>Protected sample</strong><b>2,874,657</b></div>
+<p>All fields and history links among the 2,867,017 retained listings matched the original. A broader rebuild moved 55 links between retained ads, so we held back additions connected to those changes or to displaced listings.</p>
+<p><b>December 12 gave the same net gain.</b> We reran the rules on 2,867,773 eligible ads. The result contained <b>2,875,088 listings</b>. All 325 exclusions still matched the reviewed records. The 38 recovered homes with new records all repeated earlier descriptions.</p>
+<details><summary>How many can inform a test prediction?</summary><p>We froze 226,769 December 11 test listings across Manhattan, Brooklyn and Queens. Of the recoveries, 7,330 qualified for training after checking dates, eligibility and price evidence. Of those, 6,583 also passed the stricter history screen. The additions supplied earlier ads for 296 closed and 14 open test listings. The stricter version reached 222 closed and 14 open listings. This is a test design. We have yet to fit it.</p></details>
+<details><summary>What about the new links?</summary><p>Building from this branch applies the parser correction. The protected sample and reviewed exclusions require a separate, isolated build.</p><p>The December 11 additions create 10,695 links. December 12 adds three more links to existing listings, for 10,698 total. In two masked samples, both reviewers supported the same home for 28 of 46 pairs with overlapping active dates and 28 of 46 comparison pairs. Conflicting outdoor labels make that result sensitive to interpretation. The stricter comparison sets aside 809 additions in histories flagged for review on each date.</p></details>
+</section>
+<section><div class="label">02 &nbsp; Price evidence</div>
+<h2>Discounts can vanish when listings close</h2>
+<p>On consecutive captures up to one New York calendar day apart, the gross ask stayed fixed. How often did a previously verified offer lose all three structured discount fields?</p>
+<div class="view" role="group" aria-label="Offer evidence"><button type="button" aria-pressed="true" data-date="0">Dec 11 archive</button><button type="button" aria-pressed="false" data-date="1">New Dec 12 pairs</button></div>
+<figure id="offers" aria-live="polite" aria-label="Share of eligible listings losing all discount fields by later status">
+<div class="datum"><span>Rented <small>64 of 211</small></span><div class="track"><div class="bar" style="width:86.66%"></div></div><b>30.33%</b></div>
+<div class="datum"><span>Delisted <small>49 of 193</small></span><div class="track"><div class="bar" style="width:72.54%"></div></div><b>25.39%</b></div>
+<div class="datum"><span>No longer available <small>0 of 107</small></span><div class="track"><div class="bar" style="width:0"></div></div><b>0%</b></div>
+<div class="datum"><span>Still active <small>1 of 2,032</small></span><div class="track"><div class="bar" style="width:.14%"></div></div><b>0.05%</b></div>
+<figcaption><span id="date-note">December 11 archive. Across the three closing statuses, 113 of 511 lost their offer fields.</span> Each bar spans a scale from 0 to 35%. The later status groups differ in composition. Missing fields cannot establish that the landlord withdrew the offer.</figcaption></figure>
+<p>On December 12, <b>11 of 48</b> newly observed closures lost offer fields at unchanged gross, compared with <b>1 of 2,101</b> still-active listings. Both dates use the same one-day window. The closed group excludes pending and paused ads. Including them gives 11 of 59 on December 12. A listing may appear on both dates.</p>
+<details><summary>Do listings in the same building show the same pattern?</summary>
+<p>We checked every pair of consecutive successful captures through December 12, including older offers that later changed. We matched other ads on building, both dates, lease length and free months. Discount fields disappeared on <b>23 of 278</b> matched closures and <b>0 of 801</b> matched active transitions across 125 buildings. A listing can contribute on several days.</p>
+<p>Using only the last answer per ad would leave just 30 matched closures. Another 310 closures had no match even with all captures. They accounted for 106 more losses. This makes the matched share a poor estimate for the full archive.</p></details>
+<details><summary>How does that affect the proposed training data?</summary>
+<p>Of the 113 losses in the December 11 one-day comparison, 109 would enter training. The median gap between the model input and earlier net offer was <b>$406 per month</b>. Five open test homes and no closed ones shared those histories. The planned membership test holds those prices fixed.</p></details>
+<details><summary>How reliable are closed prices?</summary><p>Of 14,848 ads captured active and later closed, 375 appeared active again. Another 14,470 had no later reply and three repeated the same record. This cannot tell us the true reopening rate.</p><p>We kept the December 5 forecasts frozen. Between December 11 and 12, five previously accepted outcomes returned to active status and 264 new outcomes qualified. All 1,462 carried outcomes used the earlier response. Follow-up data needs a capture date of its own.</p></details>
+<p>In a separate check of 310 closely matched cases with up to a week before exit, the missing discount implied a median difference of <b>$388 per month</b>. Keep both the last active offer and the closing ask for evaluation. Neither tells us what the tenant paid.</p>
+</section>
+<section><div class="label">03 &nbsp; Controlled fits</div>
+<h2>Bedroom wording showed the most promise</h2>
+<p>When an ad describes a half bedroom, a separate indicator can capture that distinction while preserving the recorded bedroom count. Select a comparison to see how it performed.</p>
+<div class="view" role="group" aria-label="Comparison group"><button type="button" aria-pressed="true" data-view="0">First test</button><button type="button" aria-pressed="false" data-view="1">Replication</button><button type="button" aria-pressed="false" data-view="2">All closed ads</button></div>
+<div id="metrics" aria-live="polite">
+<div class="line"><span id="cohort">Confirmation ads</span><b id="size">185</b></div>
+<div class="line"><span>Total predictive gain, nats</span><b class="up" id="gain">+21.38 ± 5.57</b></div>
+<p id="result">The first comparison cleared the required margin of two standard errors. The top 100 Deals had the same members.</p></div>
+<small>Higher log predictive density is better. Uncertainty is one standard error clustered by building. The replication uses a different set of closed test homes in the same archive. The first study reserved half the buildings before reading the ads. The replication shares buildings and training data with it. These are retrospective comparisons and the totals cannot be added.</small>
+<p class="finding"><b>Leave the indicator optional.</b> Median absolute log error fell 14.13% on the replication’s 178 confirmation ads. The predictive gain reached 1.990 standard errors, just below the required two. Coverage of the 80% interval moved farther from target, from 80.90% to 84.83%.</p>
+<details><summary>What happened in the earlier furniture test?</summary><p>An earlier sample added 7,305 training listings. Among 311 closed test ads that gained earlier listings, median absolute log error fell 9.40%. The gain of 13.47 ± 7.75 nats missed the threshold. Across all closed ads the estimate was −26.42 ± 23.24 nats.</p></details>
+<details><summary>Why keep the other changes out of Deals?</summary><p>Splitting histories by bedrooms improved affected predictions but reduced overall interval coverage. Estimates using the last price before a cutoff also reduced coverage among affected homes. A heat-included feature improved some listings and hurt others. Bathroom corrections worsened scores on the closed cases where the recorded count changed.</p></details>
+</section>
+<footer><b>Modal spend &nbsp; $35.39 of $40.</b> Twelve attempts included one staging failure and one run that missed convergence. The $4.61 balance falls below the $5.95 required reservation for another controlled fit. No changes were published.<p>Sources include the December 5, 11 and 12 archive snapshots, masked reviews and paired prediction files. The accompanying research notes contain the sample definitions, tests and reproducibility checks.</p></footer>
+</main>
+<script>
+const dates=[
+ [[64,211],[49,193],[0,107],[1,2032]],
+ [[5,15],[4,15],[2,18],[1,2101]]
+];
+const labels=[document.getElementById("date-note").textContent,"New December 12 pairs. Across the three closing statuses, 11 of 48 lost their offer fields."];
+const switches=document.querySelectorAll("button[data-date]");
+switches.forEach(button=>button.addEventListener("click",()=>{
+ switches.forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
+ const study=button.dataset.date;
+ document.querySelectorAll("#offers .datum").forEach((row,i)=>{
+   const [n,d]=dates[study][i];
+   row.querySelector("small").textContent=n+" of "+d.toLocaleString("en-US");
+   row.querySelector(".bar").style.width=(100*n/d/.35)+"%";
+   row.querySelector("b").textContent=(n?(100*n/d).toFixed(2):"0")+"%";
+ });
+ document.getElementById("date-note").textContent=labels[study];
+}));
+const comparisons=[
+["Confirmation ads","185","+21.38 ± 5.57","The first comparison cleared the required margin of two standard errors. The top 100 Deals had the same members."],
+["Confirmation ads","178","+8.93 ± 4.49","The interval intended to cover 80% of asks covered 80.90% before and 84.83% after. The direct gain fell just below the required margin."],
+["Closed ads in replication","216,339","+36.48 ± 10.78","Across the broader sample the median absolute log error fell 0.05%. Coverage moved from 80.17% to 80.18%. Only 346 of these ads had direct edits. The 215,993 others help check overall performance. The decision required a gain of two standard errors on the reserved cases."]
+];
+const controls=document.querySelectorAll("button[data-view]");
+controls.forEach(button=>button.addEventListener("click",()=>{
+ controls.forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
+ ["cohort","size","gain","result"].forEach((id,i)=>document.getElementById(id).textContent=comparisons[button.dataset.view][i]);
+}));
+</script>
+</html>
