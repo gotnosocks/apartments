@@ -33,3 +33,32 @@ of every retained row against the inputs. No fitting, scoring,
 ranking or publishing of this candidate. This is a buildability
 check on the broader candidate. Its regrouped histories require
 further evidence before model use.
+
+### Result
+
+The [independent verification](market-replay-2026-12-12/verify.py)
+passed on the complete isolated build. The [eight hashes and counts](market-replay-2026-12-12/verification.json)
+cover the row files from the initial baseline to the optional final
+step. All 2,875,393 baseline rows retained the source building,
+history identifier, posting instant, ask, bedrooms and full and half
+bath counts. Trimming removed 18 early observations, the NYC filter
+removed 73,663 and the market step set aside 345 drafts. Every open
+listing matched the input snapshots. The normal 10% sample of
+buildings produced 275,281 rows of 243 finite columns and all
+training targets finite.
+
+The three-borough step kept 2,729,578 rows. Independently applying
+the date, lot and status rules returned exactly those IDs and market
+dates. Of 9,816 open, 8,538 were active and 1,278 paused. The
+fractional step changed only missing bedroom text and the smaller
+layout flag on 4,768 rows, two open. No bedroom count or price
+changed. This took 19 minutes 52 seconds locally, without a Modal
+job. The sample is for research, including the unresolved links in
+the [history check](archive-changes-2026-12-12.md).
+
+For partial builds, previously the snapshot runner could return
+success without running amenities or units unless codes was requested
+too. Age had the same dependence on attrs. Each requested step now
+runs independently in its original chain order and propagates a
+failure. The [resume tests](../../tests/test_deals_refresh.py)
+reproduced all three skipped steps before the fix.
