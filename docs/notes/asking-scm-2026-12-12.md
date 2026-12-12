@@ -1621,3 +1621,19 @@ history. Check the largest errors against the rest including the effect
 of recorded discounts on the post hoc price endings. If accepted,
 lock before replay and then fix the joint-law excess of equal prices
 while preserving the selected marginals.
+
+### Development choice on posting conventions
+
+Across the two margins there were 65,256 training outcomes, with no
+contribution from unreleased net outcomes. The upper bound on remaining
+penalized loss improvement was below 3e−12 per training observation in
+each softmax step. On validation the context improved exact log scores
+by 0.104 / 0.112 over the original grid. The preceding 730 days of
+building price endings added 0.221 / 0.184 over context. This exceeded
+the prediction. The selected opening and net median errors were 3.56%
+and 3.75%. Inclusive central coverage was 82.48% and 83.20%. Freeze
+both the tilt and the single-day lookup by the hashes in ending_fit.json.
+Expect gain in the July–November replay on both margins, larger in
+buildings with at least 20 price observations, and smaller improvements
+for net prices with discounts. Prices and discounts enter the miss audit
+only after scoring. Retain the smooth forecast for the primary test.

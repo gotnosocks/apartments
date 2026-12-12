@@ -4,8 +4,10 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from scipy.special import softmax
 
 from .distribution import group
+from .ending import design
 from .formula import bin_probability, cdf, rounding, schedule, shares
 
 STYLES = [
@@ -137,6 +139,11 @@ def as_weights(
             keys = style_key(f)
             for name, row in model["group"].items():
                 w[keys == name] = row
+        if model.get("tilt"):
+            spec = model["tilt"]
+            w = softmax(
+                np.log(w) + design(f, spec["mode"]) @ np.asarray(spec["theta"]), axis=1
+            )
     copy = np.zeros(len(f))
     if model.get("copy"):
         keys = copy_key(f, cal)
