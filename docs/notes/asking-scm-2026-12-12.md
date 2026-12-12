@@ -152,3 +152,30 @@ placebo make a simple opening interpretation unconvincing.
 
 See the self-contained rent_scm/report.html, rent_scm/README.md and
 rent_scm/results/ for exact specifications, uncertainty and diagnostics.
+
+## Follow-up, before extracting the event paths
+
+Keep the first replay and its weights unchanged. Its late-2026 scores and the subgroup
+patterns above have already been seen. Do not present a reanalysis of those ads as a
+new blind test. The first eleven days and partial twelfth day of December have not been
+scored in the report. They can test openings, but are small and too recent for reliable
+final observations.
+
+The explicit historical broker marker predicts higher growth on units returning in
+later years. Check a different margin with no return requirement. Reconstruct the gross
+price at the end of June 10, 2025 for ads first appearing in the prior 60 days that are
+still ACTIVE in the archive's dated status log. Follow those same ads for seven days
+including the effective day, through the first exit, keeping the last advertised price
+if they leave. The primary outcome is the within-ad log change capped at ±log(1.25).
+Record exits separately, along with increases, decreases, day one, days 14 and 28, the
+uncapped result and the previous week. Current ad wording cannot assign exposure.
+Use the explicit 2022–23 marker and the original high no-fee comparison buildings.
+Compare within neighborhood and 0–1 vs 2+ bedrooms with all six groups represented,
+using common harmonic-mean counts and neighborhood uncertainty. Subtract the mean
+of gaps 52 weeks earlier and later, which land on the same weekday. Also report each
+year, the broader proxy, and neighboring placebo dates. Expect a positive excess
+seven-day change below 2%, smaller than on re-entry, and more upward revisions.
+The recorded pipeline cohort can itself depend on eventual price or status. This
+diagnostic cannot recover omitted listings, identify fees paid, or rule out anticipation.
+Measure entries including buildings with zero new ads over the four weeks before
+and after the same dates. I expect some displacement of entry before the change.
