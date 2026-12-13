@@ -120,17 +120,21 @@ def slugify_hood(hood: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", hood.lower()).strip("_")
 
 
-def clean_name(slug: str, hood: str) -> str:
+def clean_name(slug: str, hood_slugs: set[str]) -> str:
     """Turn ``61_15-229-street-oakland_gardens`` into ``61-15 229 Street``.
 
-    Queens and some outer-Brooklyn slugs end with the neighbourhood, and
-    ``_`` marks the hyphen inside a hyphenated house number.
+    Queens and some outer-Brooklyn slugs end with a neighbourhood name (which
+    can differ from the row's own neighbourhood when the source geocoder used a
+    neighbour label), and ``_`` marks the hyphen inside a hyphenated house
+    number.
     """
     base = slug
-    hood_slug = slugify_hood(hood)
-    suffix = "-" + hood_slug
-    if hood_slug and base.endswith(suffix) and len(base) > len(suffix):
-        base = base[: -len(suffix)]
+    # Longest suffix first so ``east_williamsburg`` wins over ``williamsburg``.
+    for hood_slug in sorted(hood_slugs, key=len, reverse=True):
+        suffix = "-" + hood_slug
+        if base.endswith(suffix) and len(base) > len(suffix):
+            base = base[: -len(suffix)]
+            break
     for boro in BORO_SUFFIXES:
         tail = "-" + boro
         if base.endswith(tail) and len(base) > len(tail):
@@ -144,7 +148,7 @@ def clean_name(slug: str, hood: str) -> str:
         word = word.replace("\x00", "-")
         if word.isupper() and 2 <= len(word) <= 3:
             out.append(word)
-        elif word.lower() in {"of", "the", "and"} and out:
+        elif word.lower() in {"of", "the", "and", "by"} and out:
             out.append(word.lower())
         else:
             out.append(word.capitalize())
@@ -474,10 +478,7 @@ def prepare(df: pd.DataFrame) -> pd.DataFrame:
     for src in ("unit_studio", "unit_br1", "unit_br2", "unit_br3"):
         df[src] = df[src].round().astype("Int64")
 
-    df["name"] = [
-        clean_name(slug, hood)
-        for slug, hood in zip(df["building"], df["neighbourhood"], strict=True)
-    ]
+    df["name"] = [clean_name(slug, hood_slugs) for slug in df["building"]]
     df["spotlight"] = ""
     return df
 

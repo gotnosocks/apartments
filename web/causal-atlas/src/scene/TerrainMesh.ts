@@ -14,7 +14,6 @@
 // scale, so buildings, overlays and picking stay glued to the surface.
 
 import {
-  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   DynamicDrawUsage,
@@ -73,7 +72,6 @@ export interface TerrainRaycastHit {
 export const OCEAN_LEVEL = -4.8;
 const MAX_STRATA = 4;
 const MORPH_SPEED = 3.4; // uMorph units per second
-const TAU = Math.PI * 2;
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
@@ -467,10 +465,12 @@ export class TerrainSystem {
     const steps = clamp(Math.ceil(span / 0.32), 64, 1600);
     const dt = span / steps;
     let prevT = t0;
-    let prevX = ray.origin.x + ray.direction.x * t0;
-    let prevZ = ray.origin.z + ray.direction.z * t0;
-    let prevY = ray.origin.y + ray.direction.y * t0;
-    let prevDiff = prevY - this.sampleTerrainY(prevX, prevZ);
+    let prevDiff =
+      ray.origin.y + ray.direction.y * t0 -
+      this.sampleTerrainY(
+        ray.origin.x + ray.direction.x * t0,
+        ray.origin.z + ray.direction.z * t0,
+      );
 
     for (let i = 1; i <= steps; i++) {
       const t = t0 + dt * i;
@@ -516,14 +516,8 @@ export class TerrainSystem {
 
       prevT = t;
       prevDiff = diff;
-      prevX = x;
-      prevZ = z;
-      prevY = y;
     }
 
-    void prevX;
-    void prevZ;
-    void prevY;
     return null;
   }
 
@@ -1029,6 +1023,3 @@ export class TerrainSystem {
     if (cAttr instanceof BufferAttribute) cAttr.needsUpdate = true;
   }
 }
-
-/** Re-export the sweep period so scene code can sync its own accents. */
-export { TAU as TERRAIN_SCAN_TAU };
