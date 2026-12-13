@@ -1,0 +1,38 @@
+{
+  "exp_name": "expC_spatial",
+  "M6_unified_robinson_3level_scm": {
+    "stage1_stats": {
+      "w_lgb": 0.417,
+      "w_cat": 0.583,
+      "oof_rmse_lgb": 0.13402,
+      "oof_rmse_cat": 0.13296,
+      "oof_rmse_blend": 0.13179,
+      "spatial_block_cv": true,
+      "oot_rw2_macro": false
+    },
+    "stage2_hyper": {
+      "sigma_0": 0.0527,
+      "tau_u": 0.0286,
+      "tau_l": 0.0174,
+      "tau_b": 0.0665,
+      "nu_eps": 4.1566,
+      "nu_u": 2.1679,
+      "nu_l": 2.2306,
+      "nu_b": 4.0349
+    },
+    "oob_spatial_block": {
+      "n_test": 205615,
+      "n_seen_bldg": 0,
+      "n_seen_line_active": 0,
+      "n_seen_unit": 0,
+      "rmse_log": 0.12731225944103972,
+      "mae_log": 0.09412232624388532,
+      "mdape_pct": 7.275693296223235,
+      "r2": 0.9183399061618855,
+      "elpd_mean": 0.6755493948233116,
+      "cov80": 0.8210587748948277,
+      "cov95": 0.9542056756559589
+    }
+  },
+  "wall_sec": 1556.3
+}

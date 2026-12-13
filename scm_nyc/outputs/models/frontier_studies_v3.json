@@ -1,0 +1,360 @@
+{
+  "study_6_within_line_floor": {
+    "n_obs_shared_lines": 1477497,
+    "n_unique_shared_lines": 164565,
+    "n_unique_units": 671671,
+    "n_unique_bldgs": 42493,
+    "floorplan_invariance_check": {
+      "within_bldg_log_sqft_sd": 0.252700038623354,
+      "within_line_log_sqft_sd": 0.1627541725232505,
+      "sqft_variance_explained_by_line_pct": 58.518577007491615,
+      "same_bedroom_count_in_line_pct": 35.48552788493176
+    },
+    "walkup_within_line": {
+      "n_obs": 442848,
+      "n_lines": 65146,
+      "n_bldgs": 24924,
+      "curve_vs_floor2": [
+        {
+          "bin": "floor_2_ref",
+          "coef": 0.0,
+          "se": 0.0,
+          "pct": 0.0,
+          "n": 124149
+        },
+        {
+          "bin": "floor_1",
+          "coef": 0.023204866325408035,
+          "se": 0.0009477763468240237,
+          "pct": 2.3476193877910445,
+          "ci95_lo_pct": 2.157670671230516,
+          "ci95_hi_pct": 2.5379212889405034,
+          "n": 94566
+        },
+        {
+          "bin": "floor_3",
+          "coef": 0.0009020924583441361,
+          "se": 0.0005876809857168211,
+          "pct": 0.09024994661228636,
+          "ci95_lo_pct": -0.024973108566073154,
+          "ci95_hi_pct": 0.20560579847854754,
+          "n": 114684
+        },
+        {
+          "bin": "floor_4",
+          "coef": 0.002925323859041708,
+          "se": 0.0008234815905231475,
+          "pct": 0.29296067941877446,
+          "ci95_lo_pct": 0.1312160071306412,
+          "ci95_hi_pct": 0.45496662226822693,
+          "n": 73653
+        },
+        {
+          "bin": "floor_5",
+          "coef": -0.0029092864665900024,
+          "se": 0.0011664530508219868,
+          "pct": -0.2905058593742571,
+          "ci95_lo_pct": -0.5182061001125393,
+          "ci95_hi_pct": -0.062284443880267215,
+          "n": 31542
+        },
+        {
+          "bin": "floor_6p",
+          "coef": -0.00406085377577546,
+          "se": 0.0031121588131984464,
+          "pct": -0.4052619658700629,
+          "ci95_lo_pct": -1.010923967681543,
+          "ci95_hi_pct": 0.20410576262501756,
+          "n": 4254
+        }
+      ]
+    },
+    "elevator_within_line": {
+      "n_obs": 1008344,
+      "n_lines": 85004,
+      "n_bldgs": 13774,
+      "curve_vs_floor2": [
+        {
+          "bin": "floor_2_ref",
+          "coef": 0.0,
+          "se": 0.0,
+          "pct": 0.0,
+          "n": 111769
+        },
+        {
+          "bin": "floor_1",
+          "coef": 0.0039613207959918895,
+          "se": 0.0014614226012229666,
+          "pct": 0.3969177197699958,
+          "ci95_lo_pct": 0.10975343480901234,
+          "ci95_hi_pct": 0.6849057339254783,
+          "n": 63208
+        },
+        {
+          "bin": "floor_3",
+          "coef": 0.0034816568491443014,
+          "se": 0.0007523129470660432,
+          "pct": 0.34877248565481356,
+          "ci95_lo_pct": 0.20091390935201847,
+          "ci95_hi_pct": 0.49684924518300644,
+          "n": 121600
+        },
+        {
+          "bin": "floor_4_5",
+          "coef": 0.012688833357681903,
+          "se": 0.0008197142124802185,
+          "pct": 1.2769678183971456,
+          "ci95_lo_pct": 1.1143828480785212,
+          "ci95_hi_pct": 1.4398142141611725,
+          "n": 215606
+        },
+        {
+          "bin": "floor_6_10",
+          "coef": 0.03128631139845921,
+          "se": 0.0010149423172621623,
+          "pct": 3.178087222527415,
+          "ci95_lo_pct": 2.9730404170172475,
+          "ci95_hi_pct": 3.383542330951439,
+          "n": 229127
+        },
+        {
+          "bin": "floor_11_15",
+          "coef": 0.0524545074645128,
+          "se": 0.0014190291038404016,
+          "pct": 5.385461846937845,
+          "ci95_lo_pct": 5.092760806426644,
+          "ci95_hi_pct": 5.678978109148969,
+          "n": 88427
+        },
+        {
+          "bin": "floor_16_25",
+          "coef": 0.07859625236540996,
+          "se": 0.002177827936445507,
+          "pct": 8.176747282949393,
+          "ci95_lo_pct": 7.715974326185959,
+          "ci95_hi_pct": 8.639491272505428,
+          "n": 103070
+        },
+        {
+          "bin": "floor_26_35",
+          "coef": 0.11745187306737224,
+          "se": 0.0036442281876800276,
+          "pct": 12.462750376917464,
+          "ci95_lo_pct": 11.662326117018429,
+          "ci95_hi_pct": 13.268912283685562,
+          "n": 47595
+        },
+        {
+          "bin": "floor_36p",
+          "coef": 0.1757955244911487,
+          "se": 0.00597269285153551,
+          "pct": 19.21942591982113,
+          "ci95_lo_pct": 17.831923562758533,
+          "ci95_hi_pct": 20.62326648755399,
+          "n": 27942
+        }
+      ]
+    }
+  },
+  "study_7_front_rear_and_sunlight": {
+    "front_vs_rear_noise_mechanism": {
+      "n_obs": 172654,
+      "n_bldgs_with_both": 16432,
+      "n_on_truck_route": 5009,
+      "n_on_elev_rail": 2814,
+      "front_vs_rear_quiet_street": {
+        "coef": -0.005565492339342841,
+        "se": 0.0012223226098741521,
+        "pct": -0.555003367850182,
+        "tstat": -4.553210661721993
+      },
+      "front_x_through_truck_35m": {
+        "coef": 0.010743704968356693,
+        "se": 0.006332428428740463,
+        "pct": 1.0801625808875892,
+        "tstat": 1.6966168807522781
+      },
+      "front_x_elevated_rail_40m": {
+        "coef": -0.008515903568866726,
+        "se": 0.004341576045115414,
+        "pct": -0.8479745973066,
+        "tstat": -1.9614774635694179
+      }
+    },
+    "cardinal_sunlight_exposure": {
+      "n_obs": 132130,
+      "n_bldgs": 10975,
+      "effects_vs_north_only": {
+        "south_only_vs_north": {
+          "coef": 0.00451684776295631,
+          "se": 0.0034502895788362914,
+          "pct": 0.4527064095895206,
+          "tstat": 1.3091213533676052
+        },
+        "west_only_vs_north": {
+          "coef": 0.009791404690892356,
+          "se": 0.004335958213649845,
+          "pct": 0.9839497330476066,
+          "tstat": 2.258187050804238
+        },
+        "east_only_vs_north": {
+          "coef": -0.001198486505023429,
+          "se": 0.004837216559556856,
+          "pct": -0.11977686068977977,
+          "tstat": -0.24776366537809588
+        },
+        "multi_exposure_incl_south_vs_north": {
+          "coef": 0.04081226872371762,
+          "se": 0.003981241575042961,
+          "pct": 4.165653567787286,
+          "tstat": 10.251140995702382
+        },
+        "multi_exposure_no_south_vs_north": {
+          "coef": 0.02772111517395483,
+          "se": 0.005332765872386529,
+          "pct": 2.810892045878721,
+          "tstat": 5.198262184637974
+        }
+      }
+    }
+  },
+  "study_8_placebos_and_oster": {
+    "placebo_falsifications": {
+      "fare_placebo_jun2023": {
+        "n_obs": 107568,
+        "coef": 0.00994481532162637,
+        "se": 0.001661850853152434,
+        "pct_effect": 0.9994429328505472,
+        "tstat": 5.98418041111309,
+        "passes_null": false
+      },
+      "fare_placebo_jun2024": {
+        "n_obs": 113654,
+        "coef": -0.002342214189676708,
+        "se": 0.0017655339664196972,
+        "pct_effect": -0.2339473346319898,
+        "tstat": -1.3266321884627645,
+        "passes_null": true
+      },
+      "sas_placebo_jan2015_per_km": {
+        "n_obs": 20024,
+        "coef": 0.027411782314958572,
+        "se": 0.011089606964771737,
+        "pct_effect": 2.7790941770226008,
+        "tstat": 2.471844349582213,
+        "passes_null": false
+      }
+    },
+    "oster_bounds": {
+      "in_unit_laundry": {
+        "beta_uncontrolled": 0.369912383149306,
+        "beta_controlled": 0.10490342493345804,
+        "r2_uncontrolled": 0.257923415988909,
+        "r2_controlled": 0.8476435856962903,
+        "r2_max": 0.96,
+        "oster_delta_star": 2.077673131994434,
+        "robust_gt_1": true
+      },
+      "dishwasher": {
+        "beta_uncontrolled": 0.3016401701802213,
+        "beta_controlled": 0.04766665293535752,
+        "r2_uncontrolled": 0.23442451468758652,
+        "r2_controlled": 0.8476435856962903,
+        "r2_max": 0.96,
+        "oster_delta_star": 1.024339703096548,
+        "robust_gt_1": true
+      },
+      "balcony": {
+        "beta_uncontrolled": 0.12238643076510584,
+        "beta_controlled": 0.001371038115010298,
+        "r2_uncontrolled": 0.1307004187646731,
+        "r2_controlled": 0.8476435856962903,
+        "r2_max": 0.96,
+        "oster_delta_star": 0.07229292106429519,
+        "robust_gt_1": false
+      },
+      "terrace": {
+        "beta_uncontrolled": 0.24582775681273192,
+        "beta_controlled": 0.05425762949582555,
+        "r2_uncontrolled": 0.14516717715967953,
+        "r2_controlled": 0.8476435856962903,
+        "r2_max": 0.96,
+        "oster_delta_star": 1.7707893472220644,
+        "robust_gt_1": true
+      },
+      "full_bath_2": {
+        "beta_uncontrolled": 0.514628785738223,
+        "beta_controlled": 0.2083014891545545,
+        "r2_uncontrolled": 0.2976493949880544,
+        "r2_controlled": 0.8476435856962903,
+        "r2_max": 0.96,
+        "oster_delta_star": 3.328640615162964,
+        "robust_gt_1": true
+      },
+      "bldg_elevator": {
+        "beta_uncontrolled": 0.21897763167960985,
+        "beta_controlled": 0.08635514412626794,
+        "r2_uncontrolled": 0.18344517960706153,
+        "r2_controlled": 0.8476435856962903,
+        "r2_max": 0.96,
+        "oster_delta_star": 3.849204652007306,
+        "robust_gt_1": true
+      },
+      "bldg_doorman_full": {
+        "beta_uncontrolled": 0.38634829297639073,
+        "beta_controlled": 0.11843650434019729,
+        "r2_uncontrolled": 0.2704145417182192,
+        "r2_controlled": 0.8476435856962903,
+        "r2_max": 0.96,
+        "oster_delta_star": 2.271140809226663,
+        "robust_gt_1": true
+      },
+      "bldg_gym": {
+        "beta_uncontrolled": 0.3379349091480957,
+        "beta_controlled": 0.08438848662409976,
+        "r2_uncontrolled": 0.2417397963397271,
+        "r2_controlled": 0.8476435856962903,
+        "r2_max": 0.96,
+        "oster_delta_star": 1.7948638440506983,
+        "robust_gt_1": true
+      },
+      "statutory_rs_eligible": {
+        "beta_uncontrolled": -0.20029683455586658,
+        "beta_controlled": -0.06378862731543335,
+        "r2_uncontrolled": 0.17377534574221165,
+        "r2_controlled": 0.8476435856962903,
+        "r2_max": 0.96,
+        "oster_delta_star": 2.802603181805406,
+        "robust_gt_1": true
+      },
+      "in_historic_district": {
+        "beta_uncontrolled": 0.163799545431946,
+        "beta_controlled": 0.05057385794163177,
+        "r2_uncontrolled": 0.13623230225290084,
+        "r2_controlled": 0.8476435856962903,
+        "r2_max": 0.96,
+        "oster_delta_star": 2.82816013464674,
+        "robust_gt_1": true
+      },
+      "major_park_front_50m": {
+        "beta_uncontrolled": 0.23134094064931904,
+        "beta_controlled": 0.049711028553139504,
+        "r2_uncontrolled": 0.12871624691185968,
+        "r2_controlled": 0.8476435856962903,
+        "r2_max": 0.96,
+        "oster_delta_star": 1.7512675655592553,
+        "robust_gt_1": true
+      },
+      "on_through_truck_35m": {
+        "beta_uncontrolled": 0.04215642196853088,
+        "beta_controlled": -0.009361868440951316,
+        "r2_uncontrolled": 0.12346086734815909,
+        "r2_controlled": 0.8476435856962903,
+        "r2_max": 0.96,
+        "oster_delta_star": -1.17125478146695,
+        "robust_gt_1": true
+      }
+    }
+  },
+  "wall_sec": 48.3
+}

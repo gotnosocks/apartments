@@ -1,0 +1,662 @@
+{
+  "study_10_congestion_pricing_2025": {
+    "tight_60th_st_band_4margin": {
+      "n_obs": 45618,
+      "n_units": 31963,
+      "n_bldgs": 1727,
+      "log_initial_ask": {
+        "coef": -0.01535,
+        "se": 0.00375,
+        "pct_or_pp": -1.524,
+        "se_pct_or_pp": 0.375,
+        "tstat": -4.09,
+        "n_used": 24039
+      },
+      "log_latest_net": {
+        "coef": -0.01258,
+        "se": 0.00362,
+        "pct_or_pp": -1.251,
+        "se_pct_or_pp": 0.362,
+        "tstat": -3.48,
+        "n_used": 24039
+      },
+      "log_dom": {
+        "coef": -0.01937,
+        "se": 0.04017,
+        "pct_or_pp": -1.918,
+        "se_pct_or_pp": 4.017,
+        "tstat": -0.48,
+        "n_used": 24039
+      },
+      "is_rented": {
+        "coef": 0.00612,
+        "se": 0.01983,
+        "pct_or_pp": 0.612,
+        "se_pct_or_pp": 1.983,
+        "tstat": 0.31,
+        "n_used": 24039
+      }
+    },
+    "placebo_jan2024_60th_st_band": {
+      "coef": -0.00849,
+      "se": 0.00427,
+      "pct_or_pp": -0.845,
+      "se_pct_or_pp": 0.427,
+      "tstat": -1.99,
+      "n_used": 6245
+    },
+    "full_mn_avenue_truck_triple_diff": {
+      "n_obs": 111061,
+      "crz_quiet_side_st_pct": -1.782,
+      "crz_quiet_side_st_se_pp": 0.225,
+      "crz_quiet_side_st_t": -8.0,
+      "crz_x_avenue_truck_triple_diff_pct": -0.255,
+      "crz_x_avenue_truck_triple_diff_se_pp": 0.429,
+      "crz_x_avenue_truck_triple_diff_t": -0.59
+    },
+    "quarterly_event_study_60th_st": [
+      {
+        "quarter": "2023Q1",
+        "pct": 1.213,
+        "se_pp": 0.639
+      },
+      {
+        "quarter": "2023Q2",
+        "pct": 1.621,
+        "se_pp": 0.56
+      },
+      {
+        "quarter": "2023Q3",
+        "pct": 1.493,
+        "se_pp": 0.64
+      },
+      {
+        "quarter": "2023Q4",
+        "pct": 1.524,
+        "se_pp": 0.852
+      },
+      {
+        "quarter": "2024Q1",
+        "pct": 1.011,
+        "se_pp": 0.571
+      },
+      {
+        "quarter": "2024Q2",
+        "pct": 1.118,
+        "se_pp": 0.553
+      },
+      {
+        "quarter": "2024Q3",
+        "pct": 0.214,
+        "se_pp": 0.499
+      },
+      {
+        "quarter": "2024Q4",
+        "pct": 0.0,
+        "se_pp": 0.0
+      },
+      {
+        "quarter": "2025Q1",
+        "pct": 0.088,
+        "se_pp": 0.512
+      },
+      {
+        "quarter": "2025Q2",
+        "pct": 0.186,
+        "se_pp": 0.512
+      },
+      {
+        "quarter": "2025Q3",
+        "pct": 0.87,
+        "se_pp": 0.479
+      },
+      {
+        "quarter": "2025Q4",
+        "pct": -1.087,
+        "se_pp": 0.708
+      },
+      {
+        "quarter": "2026Q1",
+        "pct": -1.001,
+        "se_pp": 0.567
+      },
+      {
+        "quarter": "2026Q2",
+        "pct": -0.656,
+        "se_pp": 0.552
+      }
+    ]
+  },
+  "study_11_school_district_didisc": {
+    "border_pairs": [
+      {
+        "pair_id": "MN:01_02",
+        "label": "MN D02 (Tribeca/Midtown/UES) vs D01 (LES)",
+        "high_sd": "02",
+        "low_sd": "01",
+        "bw_300m": {
+          "n_obs": 97545,
+          "n_bldgs": 1955,
+          "studio_1br_border_jump_pct": -0.95,
+          "studio_1br_se_pp": 3.07,
+          "family_2br_didisc_pct": 5.45,
+          "family_2br_didisc_se_pp": 3.44,
+          "family_2br_didisc_tstat": 1.54,
+          "extra_3brp_didisc_pct": -1.64,
+          "extra_3brp_se_pp": 1.69
+        },
+        "bw_200m": {
+          "n_obs": 61593,
+          "n_bldgs": 1139,
+          "studio_1br_border_jump_pct": -3.11,
+          "studio_1br_se_pp": 4.78,
+          "family_2br_didisc_pct": 8.95,
+          "family_2br_didisc_se_pp": 5.0,
+          "family_2br_didisc_tstat": 1.71,
+          "extra_3brp_didisc_pct": -1.0,
+          "extra_3brp_se_pp": 2.09
+        }
+      },
+      {
+        "pair_id": "MN:02_03",
+        "label": "MN D02 (UES/Midtown) vs D03 (UWS)",
+        "high_sd": "02",
+        "low_sd": "03",
+        "bw_300m": {
+          "n_obs": 22622,
+          "n_bldgs": 167,
+          "studio_1br_border_jump_pct": -16.28,
+          "studio_1br_se_pp": 10.78,
+          "family_2br_didisc_pct": 6.51,
+          "family_2br_didisc_se_pp": 10.31,
+          "family_2br_didisc_tstat": 0.61,
+          "extra_3brp_didisc_pct": -22.55,
+          "extra_3brp_se_pp": 5.72
+        },
+        "bw_200m": {
+          "n_obs": 11131,
+          "n_bldgs": 68,
+          "studio_1br_border_jump_pct": -10.04,
+          "studio_1br_se_pp": 11.24,
+          "family_2br_didisc_pct": 41.77,
+          "family_2br_didisc_se_pp": 19.11,
+          "family_2br_didisc_tstat": 1.83,
+          "extra_3brp_didisc_pct": -25.16,
+          "extra_3brp_se_pp": 6.86
+        }
+      },
+      {
+        "pair_id": "MN:02_04",
+        "label": "MN D02 (UES) vs D04 (East Harlem)",
+        "high_sd": "02",
+        "low_sd": "04",
+        "bw_300m": {
+          "n_obs": 14638,
+          "n_bldgs": 260,
+          "studio_1br_border_jump_pct": 7.74,
+          "studio_1br_se_pp": 4.47,
+          "family_2br_didisc_pct": 7.86,
+          "family_2br_didisc_se_pp": 5.12,
+          "family_2br_didisc_tstat": 1.48,
+          "extra_3brp_didisc_pct": 8.78,
+          "extra_3brp_se_pp": 3.43
+        },
+        "bw_200m": {
+          "n_obs": 8369,
+          "n_bldgs": 151,
+          "studio_1br_border_jump_pct": -3.94,
+          "studio_1br_se_pp": 7.63,
+          "family_2br_didisc_pct": 1.32,
+          "family_2br_didisc_se_pp": 6.69,
+          "family_2br_didisc_tstat": 0.2,
+          "extra_3brp_didisc_pct": 18.51,
+          "extra_3brp_se_pp": 3.98
+        }
+      },
+      {
+        "pair_id": "BK:13_15",
+        "label": "BK D15 (Park Slope/Cobble Hill) vs D13 (Fort Greene/BkHts)",
+        "high_sd": "15",
+        "low_sd": "13",
+        "bw_300m": {
+          "n_obs": 67531,
+          "n_bldgs": 3351,
+          "studio_1br_border_jump_pct": 1.08,
+          "studio_1br_se_pp": 2.56,
+          "family_2br_didisc_pct": 2.62,
+          "family_2br_didisc_se_pp": 3.18,
+          "family_2br_didisc_tstat": 0.81,
+          "extra_3brp_didisc_pct": -0.66,
+          "extra_3brp_se_pp": 2.39
+        },
+        "bw_200m": {
+          "n_obs": 47166,
+          "n_bldgs": 2185,
+          "studio_1br_border_jump_pct": -1.81,
+          "studio_1br_se_pp": 2.93,
+          "family_2br_didisc_pct": 7.11,
+          "family_2br_didisc_se_pp": 3.89,
+          "family_2br_didisc_tstat": 1.76,
+          "extra_3brp_didisc_pct": -1.11,
+          "extra_3brp_se_pp": 2.73
+        }
+      },
+      {
+        "pair_id": "BK:15_17",
+        "label": "BK D15 (Park Slope/Windsor Terr) vs D17 (Crown Hts/PLG)",
+        "high_sd": "15",
+        "low_sd": "17",
+        "bw_300m": {
+          "n_obs": 3064,
+          "n_bldgs": 114,
+          "studio_1br_border_jump_pct": -22.2,
+          "studio_1br_se_pp": 10.24,
+          "family_2br_didisc_pct": 3.54,
+          "family_2br_didisc_se_pp": 6.55,
+          "family_2br_didisc_tstat": 0.53,
+          "extra_3brp_didisc_pct": -0.47,
+          "extra_3brp_se_pp": 3.82
+        }
+      },
+      {
+        "pair_id": "BK:13_16",
+        "label": "BK D13 (Fort Greene/Clinton Hill) vs D16 (Bed-Stuy)",
+        "high_sd": "13",
+        "low_sd": "16",
+        "bw_300m": {
+          "n_obs": 22417,
+          "n_bldgs": 2041,
+          "studio_1br_border_jump_pct": 0.34,
+          "studio_1br_se_pp": 2.36,
+          "family_2br_didisc_pct": -1.99,
+          "family_2br_didisc_se_pp": 2.5,
+          "family_2br_didisc_tstat": -0.8,
+          "extra_3brp_didisc_pct": -1.66,
+          "extra_3brp_se_pp": 1.31
+        },
+        "bw_200m": {
+          "n_obs": 15982,
+          "n_bldgs": 1395,
+          "studio_1br_border_jump_pct": 0.13,
+          "studio_1br_se_pp": 2.89,
+          "family_2br_didisc_pct": -0.78,
+          "family_2br_didisc_se_pp": 3.13,
+          "family_2br_didisc_tstat": -0.25,
+          "extra_3brp_didisc_pct": -2.05,
+          "extra_3brp_se_pp": 1.55
+        }
+      },
+      {
+        "pair_id": "QN:24_30",
+        "label": "QN D30 (Astoria/LIC/Sunnyside) vs D24 (Woodside/Elmhurst)",
+        "high_sd": "30",
+        "low_sd": "24",
+        "bw_300m": {
+          "n_obs": 24002,
+          "n_bldgs": 1923,
+          "studio_1br_border_jump_pct": 2.39,
+          "studio_1br_se_pp": 1.7,
+          "family_2br_didisc_pct": 0.81,
+          "family_2br_didisc_se_pp": 2.22,
+          "family_2br_didisc_tstat": 0.36,
+          "extra_3brp_didisc_pct": -0.56,
+          "extra_3brp_se_pp": 1.72
+        },
+        "bw_200m": {
+          "n_obs": 13202,
+          "n_bldgs": 1202,
+          "studio_1br_border_jump_pct": -1.93,
+          "studio_1br_se_pp": 2.45,
+          "family_2br_didisc_pct": 2.06,
+          "family_2br_didisc_se_pp": 2.98,
+          "family_2br_didisc_tstat": 0.69,
+          "extra_3brp_didisc_pct": -1.18,
+          "extra_3brp_se_pp": 1.67
+        }
+      }
+    ]
+  },
+  "study_12a_good_cause_eviction_2024": {
+    "wide_1995_2008_vs_2009_2019_4margin": {
+      "n_obs": 127046,
+      "n_units": 80021,
+      "n_bldgs": 4589,
+      "log_initial_ask": {
+        "coef": 0.02645,
+        "se": 0.00386,
+        "pct_or_pp": 2.681,
+        "se_pct_or_pp": 0.386,
+        "tstat": 6.86,
+        "n_used": 76271
+      },
+      "log_latest_net": {
+        "coef": 0.02845,
+        "se": 0.00402,
+        "pct_or_pp": 2.886,
+        "se_pct_or_pp": 0.402,
+        "tstat": 7.07,
+        "n_used": 76271
+      },
+      "log_dom": {
+        "coef": -0.00543,
+        "se": 0.03732,
+        "pct_or_pp": -0.541,
+        "se_pct_or_pp": 3.732,
+        "tstat": -0.15,
+        "n_used": 76271
+      },
+      "is_rented": {
+        "coef": -0.01975,
+        "se": 0.02222,
+        "pct_or_pp": -1.975,
+        "se_pct_or_pp": 2.222,
+        "tstat": -0.89,
+        "n_used": 76271
+      }
+    },
+    "tight_2004_2008_vs_2009_2013_4margin": {
+      "n_obs": 36741,
+      "n_units": 24902,
+      "n_bldgs": 2236,
+      "log_initial_ask": {
+        "coef": 0.01431,
+        "se": 0.00551,
+        "pct_or_pp": 1.441,
+        "se_pct_or_pp": 0.551,
+        "tstat": 2.59,
+        "n_used": 19978
+      },
+      "log_latest_net": {
+        "coef": 0.01288,
+        "se": 0.00513,
+        "pct_or_pp": 1.296,
+        "se_pct_or_pp": 0.513,
+        "tstat": 2.51,
+        "n_used": 19978
+      },
+      "log_dom": {
+        "coef": 0.02979,
+        "se": 0.06046,
+        "pct_or_pp": 3.024,
+        "se_pct_or_pp": 6.046,
+        "tstat": 0.49,
+        "n_used": 19978
+      },
+      "is_rented": {
+        "coef": -0.04286,
+        "se": 0.02698,
+        "pct_or_pp": -4.286,
+        "se_pct_or_pp": 2.698,
+        "tstat": -1.59,
+        "n_used": 19978
+      }
+    },
+    "placebo_apr2023_log_net": {
+      "coef": 0.01398,
+      "se": 0.00361,
+      "pct_or_pp": 1.408,
+      "se_pct_or_pp": 0.361,
+      "tstat": 3.88,
+      "n_used": 21235
+    }
+  },
+  "study_12b_l_train_shutdown_cancel": {
+    "n_obs": 55022,
+    "n_treated_obs": 23572,
+    "n_units": 19682,
+    "scare_2017_2018_pct": -2.61,
+    "scare_se_pp": 0.27,
+    "scare_tstat": -9.92,
+    "post_cancel_2019_rebound_vs_pre_pct": -1.21,
+    "cancel_swing_2019_minus_scare_pct": 1.44,
+    "event_study_half_year": [
+      {
+        "half_year": "2014H1",
+        "pct": 1.67,
+        "se_pp": 0.69
+      },
+      {
+        "half_year": "2014H2",
+        "pct": 1.04,
+        "se_pp": 0.65
+      },
+      {
+        "half_year": "2015H1",
+        "pct": 0.48,
+        "se_pp": 0.59
+      },
+      {
+        "half_year": "2015H2",
+        "pct": 0.0,
+        "se_pp": 0.0
+      },
+      {
+        "half_year": "2016H1",
+        "pct": -0.79,
+        "se_pp": 0.57
+      },
+      {
+        "half_year": "2016H2",
+        "pct": -1.55,
+        "se_pp": 0.55
+      },
+      {
+        "half_year": "2017H1",
+        "pct": -2.26,
+        "se_pp": 0.57
+      },
+      {
+        "half_year": "2017H2",
+        "pct": -2.79,
+        "se_pp": 0.58
+      },
+      {
+        "half_year": "2018H1",
+        "pct": -4.67,
+        "se_pp": 0.57
+      },
+      {
+        "half_year": "2018H2",
+        "pct": -6.53,
+        "se_pp": 0.62
+      },
+      {
+        "half_year": "2019H1",
+        "pct": -3.63,
+        "se_pp": 0.57
+      },
+      {
+        "half_year": "2019H2",
+        "pct": -2.85,
+        "se_pp": 0.58
+      },
+      {
+        "half_year": "2020H1",
+        "pct": -3.18,
+        "se_pp": 0.64
+      },
+      {
+        "half_year": "2020H2",
+        "pct": -3.73,
+        "se_pp": 0.67
+      }
+    ]
+  },
+  "study_13a_unmask_alpha_b_manhattan": {
+    "hpd_violations_vs_alpha_b": {
+      "n_hpd_bldgs": 5573,
+      "alpha_b_per_1sd_all_hpd_viol_per_unit": {
+        "pct": -0.975,
+        "se_pp": 0.184,
+        "tstat": -5.32,
+        "corr_with_alpha_b": -0.0694,
+        "n_bldgs": 5573
+      },
+      "alpha_b_per_1sd_class_c_hazardous_per_unit": {
+        "pct": -0.958,
+        "se_pp": 0.163,
+        "tstat": -5.92,
+        "corr_with_alpha_b": -0.088,
+        "n_bldgs": 5573
+      },
+      "alpha_b_per_1sd_rent_impairing_per_unit": {
+        "pct": -0.935,
+        "se_pp": 0.169,
+        "tstat": -5.57,
+        "corr_with_alpha_b": -0.0872,
+        "n_bldgs": 5573
+      }
+    },
+    "noise311_front_vs_rear_mechanism": {
+      "n_obs_front_rear_in_311_bbox": 16490,
+      "n_bldgs": 2000,
+      "front_vs_rear_at_mean_noise_pct": 0.643,
+      "front_vs_rear_se_pp": 0.503,
+      "front_x_1sd_311_bar_street_noise_pct": 1.989,
+      "front_x_1sd_311_noise_se_pp": 0.532,
+      "front_x_1sd_311_noise_tstat": 3.7
+    },
+    "dof_storefront_vacancy_vs_alpha_b": {
+      "n_bldgs": 10464,
+      "alpha_b_per_10pp_block_vacancy_pct": -0.135,
+      "alpha_b_block_vacancy_tstat": -1.08,
+      "alpha_b_in_bldg_vacant_storefront_pct": -0.931,
+      "alpha_b_in_bldg_vacant_tstat": -1.3
+    }
+  },
+  "study_13b_dynamic_search_elasticity": {
+    "covid_slack_2020_21": {
+      "n_obs": 156260,
+      "mean_dom_days": 25.7,
+      "log_dom_per_10pct_overprice": {
+        "effect_pct_or_pp": 21.76,
+        "se_pct_or_pp": 0.84
+      },
+      "price_cut_pp_per_10pct_overprice": {
+        "effect_pct_or_pp": 15.77,
+        "se_pct_or_pp": 0.35
+      },
+      "delist_pp_per_10pct_overprice": {
+        "effect_pct_or_pp": 3.29,
+        "se_pct_or_pp": 0.28
+      },
+      "net_passthrough_pct_per_10pct": {
+        "effect_pct_or_pp": 4.45,
+        "se_pct_or_pp": 0.09
+      },
+      "passthrough_ratio": 0.445,
+      "dom_elasticity": 2.18
+    },
+    "tight_boom_2022_25": {
+      "n_obs": 386942,
+      "mean_dom_days": 20.9,
+      "log_dom_per_10pct_overprice": {
+        "effect_pct_or_pp": 32.07,
+        "se_pct_or_pp": 0.82
+      },
+      "price_cut_pp_per_10pct_overprice": {
+        "effect_pct_or_pp": 23.34,
+        "se_pct_or_pp": 0.44
+      },
+      "delist_pp_per_10pct_overprice": {
+        "effect_pct_or_pp": 4.34,
+        "se_pct_or_pp": 0.26
+      },
+      "net_passthrough_pct_per_10pct": {
+        "effect_pct_or_pp": 6.05,
+        "se_pct_or_pp": 0.08
+      },
+      "passthrough_ratio": 0.605,
+      "dom_elasticity": 3.21
+    },
+    "budget_quartile_q1": {
+      "n_obs": 356889,
+      "mean_dom_days": 25.1,
+      "log_dom_per_10pct_overprice": {
+        "effect_pct_or_pp": 35.38,
+        "se_pct_or_pp": 0.66
+      },
+      "price_cut_pp_per_10pct_overprice": {
+        "effect_pct_or_pp": 25.53,
+        "se_pct_or_pp": 0.31
+      },
+      "delist_pp_per_10pct_overprice": {
+        "effect_pct_or_pp": 2.77,
+        "se_pct_or_pp": 0.23
+      },
+      "net_passthrough_pct_per_10pct": {
+        "effect_pct_or_pp": 5.39,
+        "se_pct_or_pp": 0.06
+      },
+      "passthrough_ratio": 0.539,
+      "dom_elasticity": 3.54
+    },
+    "luxury_quartile_q4": {
+      "n_obs": 448040,
+      "mean_dom_days": 33.8,
+      "log_dom_per_10pct_overprice": {
+        "effect_pct_or_pp": 32.55,
+        "se_pct_or_pp": 0.62
+      },
+      "price_cut_pp_per_10pct_overprice": {
+        "effect_pct_or_pp": 19.76,
+        "se_pct_or_pp": 0.29
+      },
+      "delist_pp_per_10pct_overprice": {
+        "effect_pct_or_pp": 1.97,
+        "se_pct_or_pp": 0.16
+      },
+      "net_passthrough_pct_per_10pct": {
+        "effect_pct_or_pp": 5.78,
+        "se_pct_or_pp": 0.05
+      },
+      "passthrough_ratio": 0.578,
+      "dom_elasticity": 3.25
+    },
+    "summer_peak_may_aug": {
+      "n_obs": 587876,
+      "mean_dom_days": 25.7,
+      "log_dom_per_10pct_overprice": {
+        "effect_pct_or_pp": 34.45,
+        "se_pct_or_pp": 0.54
+      },
+      "price_cut_pp_per_10pct_overprice": {
+        "effect_pct_or_pp": 22.64,
+        "se_pct_or_pp": 0.27
+      },
+      "delist_pp_per_10pct_overprice": {
+        "effect_pct_or_pp": 2.31,
+        "se_pct_or_pp": 0.17
+      },
+      "net_passthrough_pct_per_10pct": {
+        "effect_pct_or_pp": 5.93,
+        "se_pct_or_pp": 0.05
+      },
+      "passthrough_ratio": 0.593,
+      "dom_elasticity": 3.45
+    },
+    "winter_trough_nov_feb": {
+      "n_obs": 259264,
+      "mean_dom_days": 29.7,
+      "log_dom_per_10pct_overprice": {
+        "effect_pct_or_pp": 24.95,
+        "se_pct_or_pp": 0.75
+      },
+      "price_cut_pp_per_10pct_overprice": {
+        "effect_pct_or_pp": 17.43,
+        "se_pct_or_pp": 0.35
+      },
+      "delist_pp_per_10pct_overprice": {
+        "effect_pct_or_pp": 1.56,
+        "se_pct_or_pp": 0.22
+      },
+      "net_passthrough_pct_per_10pct": {
+        "effect_pct_or_pp": 5.44,
+        "se_pct_or_pp": 0.09
+      },
+      "passthrough_ratio": 0.544,
+      "dom_elasticity": 2.5
+    }
+  },
+  "elapsed_sec": 17.9
+}

@@ -1,0 +1,19 @@
+{
+  "exp_name": "expC_spatial",
+  "M7_dynamic_3level_robinson_scm": {
+    "oob_spatial_block": {
+      "n_test": 205615,
+      "n_seen_bldg": 0,
+      "n_seen_line_active": 0,
+      "n_seen_unit": 0,
+      "rmse_log": 0.1274620633979836,
+      "mae_log": 0.09424025067429705,
+      "mdape_pct": 7.285053193469741,
+      "r2": 0.9181476198524079,
+      "elpd_mean": 0.6736001021069993,
+      "cov80": 0.8201541716314471,
+      "cov95": 0.9542737640736327
+    }
+  },
+  "wall_sec": 944.4
+}

@@ -1,0 +1,90 @@
+{
+  "exp_name": "expA",
+  "M6_unified_robinson_3level_scm": {
+    "stage1_stats": {
+      "w_lgb": 0.5765,
+      "w_cat": 0.4235,
+      "oof_rmse_lgb": 0.12172,
+      "oof_rmse_cat": 0.12256,
+      "oof_rmse_blend": 0.12073,
+      "spatial_block_cv": false,
+      "oot_rw2_macro": false
+    },
+    "stage2_hyper": {
+      "sigma_0": 0.0519,
+      "tau_u": 0.028,
+      "tau_l": 0.017,
+      "tau_b": 0.0524,
+      "nu_eps": 4.0368,
+      "nu_u": 2.1783,
+      "nu_l": 2.2635,
+      "nu_b": 3.4058
+    },
+    "oob_unseen_buildings": {
+      "n_test": 277466,
+      "n_seen_bldg": 0,
+      "n_seen_line_active": 0,
+      "n_seen_unit": 0,
+      "rmse_log": 0.11890468262917908,
+      "mae_log": 0.08819503771129183,
+      "mdape_pct": 6.812039706832228,
+      "r2": 0.9276499491561169,
+      "elpd_mean": 0.7441101862541595,
+      "cov80": 0.8190517036321567,
+      "cov95": 0.9555008541587078
+    },
+    "oou_within_building": {
+      "n_test": 238355,
+      "n_seen_bldg": 237700,
+      "n_seen_line_active": 124227,
+      "n_seen_unit": 0,
+      "rmse_log": 0.10303968422764095,
+      "mae_log": 0.07459642123975342,
+      "mdape_pct": 5.611797635039624,
+      "r2": 0.9455714682471966,
+      "elpd_mean": 0.9193660196242498,
+      "cov80": 0.7834910113066644,
+      "cov95": 0.9402026389209373
+    },
+    "oou_seen_arch_line": {
+      "n_test": 124227,
+      "n_seen_bldg": 124227,
+      "n_seen_line_active": 124227,
+      "n_seen_unit": 0,
+      "rmse_log": 0.09714318848803495,
+      "mae_log": 0.07181545157032723,
+      "mdape_pct": 5.516113134940599,
+      "r2": 0.9495981992707222,
+      "elpd_mean": 0.9611455536396653,
+      "cov80": 0.7940302832717525,
+      "cov95": 0.9479903724633131
+    },
+    "oou_unseen_arch_line": {
+      "n_test": 114128,
+      "n_seen_bldg": 113473,
+      "n_seen_line_active": 0,
+      "n_seen_unit": 0,
+      "rmse_log": 0.10909630448263366,
+      "mae_log": 0.07762347436540011,
+      "mdape_pct": 5.711205850690828,
+      "r2": 0.9380875213353002,
+      "elpd_mean": 0.8751571105690341,
+      "cov80": 0.7718176082994532,
+      "cov95": 0.9310248142436562
+    },
+    "within_unit_future": {
+      "n_test": 54648,
+      "n_seen_bldg": 54648,
+      "n_seen_line_active": 38714,
+      "n_seen_unit": 54648,
+      "rmse_log": 0.09157537125296199,
+      "mae_log": 0.06858018938253668,
+      "mdape_pct": 5.344412070894465,
+      "r2": 0.951772153919029,
+      "elpd_mean": 1.0153685931688294,
+      "cov80": 0.7776679841897233,
+      "cov95": 0.93522178304787
+    }
+  },
+  "wall_sec": 1149.0
+}

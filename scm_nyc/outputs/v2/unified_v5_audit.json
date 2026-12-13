@@ -1,0 +1,49 @@
+{
+  "n_rows": 2722210,
+  "n_buildings": 143150,
+  "n_units": 1448402,
+  "jul_nov_2026_n": 81050,
+  "jul_nov_2026_sha256": "e552c550199bfa38c763cac85c8e50bae07a583648d10a30e389714e9374ecc0",
+  "fold9_test_n": 2660,
+  "fold9_test_sha256": "f79875f131cfe6404c37ada2355f6d45631b907b8c888c1f7eb3ed57d79db487",
+  "fold8_dev_n": 1799,
+  "dec_2026_n": 4862,
+  "bed_text_smaller_n": 75932,
+  "income_restricted_v2_n": 6113,
+  "program_ceiling_n": 5478,
+  "shared_space_v2_n": 400,
+  "asof_size_source_counts": {
+    "0": 760008,
+    "1": 190328,
+    "2": 188700,
+    "3": 2593,
+    "4": 542678,
+    "5": 11144,
+    "6": 1026759
+  },
+  "lease_phase_counts": {
+    "0": 1448402,
+    "1": 113900,
+    "2": 100377,
+    "3": 71595,
+    "4": 155082,
+    "5": 301779,
+    "6": 531075
+  },
+  "attr_changes_counts": {
+    "0": 1965154,
+    "1": 384061,
+    "2": 222144,
+    "3": 150851
+  },
+  "rgb_eligible_1yr_n": 85354,
+  "prev_avail_gross_n": 1023749,
+  "dec13_blind_arrivals": {
+    "n_all_new_mbq": 110,
+    "n_opened_dec12": 91,
+    "n_seen_bldg": 106,
+    "n_seen_unit": 73
+  },
+  "panel_size_mb": 533.47,
+  "wall_sec": 93.0
+}

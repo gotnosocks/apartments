@@ -1,0 +1,785 @@
+{
+  "n_obs_total": 2722210,
+  "n_within_unit_search_obs": 1361318,
+  "n_aft_obs": 351132,
+  "n_aft_right_censored": 11132,
+  "mispricing_summary": {
+    "overall_mean_delta0": 0.0182469517254523,
+    "overall_median_delta0": 0.011947247805434547,
+    "overall_sd_delta0": 0.0782365788928009,
+    "pct_overpriced_gt_5pct": 26.497331212507486,
+    "pct_underpriced_lt_m5pct": 12.823477982962373,
+    "by_source": {
+      "PARTNER": {
+        "n": 1870372,
+        "mean_delta0": 0.01670189389785886,
+        "sd_delta0": 0.08026974097362229,
+        "cut_rate_pct": 21.123498427050873,
+        "conc_rate_pct": 9.06600398209554,
+        "median_dom": 11.0
+      },
+      "FEED": {
+        "n": 814114,
+        "mean_delta0": 0.022001758865536392,
+        "sd_delta0": 0.07310677062398963,
+        "cut_rate_pct": 28.74450015599781,
+        "conc_rate_pct": 6.5070739478746225,
+        "median_dom": 20.0
+      },
+      "OWNER": {
+        "n": 37724,
+        "mean_delta0": 0.013819845349383443,
+        "sd_delta0": 0.08034319185297233,
+        "cut_rate_pct": 24.00328703212809,
+        "conc_rate_pct": 1.2379387127558052,
+        "median_dom": 15.0
+      }
+    },
+    "market_clearing_wedge": {
+      "mean_log_p0_minus_rstar": 0.018531671783874323,
+      "mean_log_pgross_minus_rstar": 0.01051442353673352,
+      "mean_log_pnet_minus_rstar": 0.0005434380323701855,
+      "rented_mean_log_pnet_minus_p0": -0.01706621215063325,
+      "delisted_mean_delta0": 0.019715334977842388,
+      "rented_mean_delta0": 0.015732721008354253
+    }
+  },
+  "nonparametric_overpricing_curve": [
+    {
+      "delta0_lo": -0.2,
+      "delta0_hi": -0.12,
+      "delta0_mid": -0.16,
+      "delta0_mean": -0.14985315785904538,
+      "n": 49168,
+      "p_price_cut": 0.051924015619915394,
+      "p_concession": 0.036019362186788154,
+      "mean_dom": 14.97000081353726,
+      "median_dom": 8.0,
+      "p_delisted": 0.20267246989912138,
+      "p_cleared": 0.7973275301008786,
+      "realized_net_to_rstar": 0.9145806410191265,
+      "expected_annual_rev_index": 0.87707030419693
+    },
+    {
+      "delta0_lo": -0.12,
+      "delta0_hi": -0.08,
+      "delta0_mid": -0.1,
+      "delta0_mean": -0.09698623928226639,
+      "n": 80179,
+      "p_price_cut": 0.06635153843275671,
+      "p_concession": 0.03438556230434403,
+      "mean_dom": 14.699622095561182,
+      "median_dom": 8.0,
+      "p_delisted": 0.20736102969605508,
+      "p_cleared": 0.7926389703039449,
+      "realized_net_to_rstar": 0.9300606596239983,
+      "expected_annual_rev_index": 0.8926043850420227
+    },
+    {
+      "delta0_lo": -0.08,
+      "delta0_hi": -0.05,
+      "delta0_mid": -0.065,
+      "delta0_mean": -0.06322687509427927,
+      "n": 135861,
+      "p_price_cut": 0.07941940659939202,
+      "p_concession": 0.03125253015950125,
+      "mean_dom": 14.915619640662147,
+      "median_dom": 8.0,
+      "p_delisted": 0.21128947968879958,
+      "p_cleared": 0.7887105203112004,
+      "realized_net_to_rstar": 0.9478475461337134,
+      "expected_annual_rev_index": 0.909114029762575
+    },
+    {
+      "delta0_lo": -0.05,
+      "delta0_hi": -0.03,
+      "delta0_mid": -0.04,
+      "delta0_mean": -0.03922284918472753,
+      "n": 161124,
+      "p_price_cut": 0.09161887738636082,
+      "p_concession": 0.028934236985179117,
+      "mean_dom": 15.383176932052333,
+      "median_dom": 8.0,
+      "p_delisted": 0.21369255976763238,
+      "p_cleared": 0.7863074402323676,
+      "realized_net_to_rstar": 0.9641770032915228,
+      "expected_annual_rev_index": 0.9235410979889215
+    },
+    {
+      "delta0_lo": -0.03,
+      "delta0_hi": -0.015,
+      "delta0_mid": -0.0225,
+      "delta0_mean": -0.022156360085393078,
+      "n": 176051,
+      "p_price_cut": 0.104867339577736,
+      "p_concession": 0.029582336936455914,
+      "mean_dom": 15.80294914541809,
+      "median_dom": 8.0,
+      "p_delisted": 0.21606239101169547,
+      "p_cleared": 0.7839376089883046,
+      "realized_net_to_rstar": 0.97735558980502,
+      "expected_annual_rev_index": 0.9350402454689136
+    },
+    {
+      "delta0_lo": -0.015,
+      "delta0_hi": 0.0,
+      "delta0_mid": -0.0075,
+      "delta0_mean": -0.007292242999756713,
+      "n": 219886,
+      "p_price_cut": 0.12445085180502624,
+      "p_concession": 0.030693177373730025,
+      "mean_dom": 16.44409375767443,
+      "median_dom": 9.0,
+      "p_delisted": 0.2226653811520515,
+      "p_cleared": 0.7773346188479485,
+      "realized_net_to_rstar": 0.9894705938386447,
+      "expected_annual_rev_index": 0.9448926562618106
+    },
+    {
+      "delta0_lo": 0.0,
+      "delta0_hi": 0.015,
+      "delta0_mid": 0.0075,
+      "delta0_mean": 0.007439429623496575,
+      "n": 232197,
+      "p_price_cut": 0.15862392709638798,
+      "p_concession": 0.03855346968307084,
+      "mean_dom": 17.756486948582452,
+      "median_dom": 9.0,
+      "p_delisted": 0.22669112865368632,
+      "p_cleared": 0.7733088713463137,
+      "realized_net_to_rstar": 1.001138222431716,
+      "expected_annual_rev_index": 0.952434940841755
+    },
+    {
+      "delta0_lo": 0.015,
+      "delta0_hi": 0.03,
+      "delta0_mid": 0.0225,
+      "delta0_mean": 0.02228619345836921,
+      "n": 204955,
+      "p_price_cut": 0.21401283208509184,
+      "p_concession": 0.054973042863067506,
+      "mean_dom": 19.61342245858847,
+      "median_dom": 11.0,
+      "p_delisted": 0.22158522602522504,
+      "p_cleared": 0.778414773974775,
+      "realized_net_to_rstar": 1.011281900065287,
+      "expected_annual_rev_index": 0.9569402586113022
+    },
+    {
+      "delta0_lo": 0.03,
+      "delta0_hi": 0.05,
+      "delta0_mid": 0.04,
+      "delta0_mean": 0.03950088052995688,
+      "n": 215517,
+      "p_price_cut": 0.28058575425604476,
+      "p_concession": 0.08822969881726267,
+      "mean_dom": 22.137970554527023,
+      "median_dom": 13.0,
+      "p_delisted": 0.2195604059076546,
+      "p_cleared": 0.7804395940923454,
+      "realized_net_to_rstar": 1.0209920047093473,
+      "expected_annual_rev_index": 0.9590668240609553
+    },
+    {
+      "delta0_lo": 0.05,
+      "delta0_hi": 0.075,
+      "delta0_mid": 0.0625,
+      "delta0_mean": 0.06169930495357642,
+      "n": 190363,
+      "p_price_cut": 0.35201693606425616,
+      "p_concession": 0.14592646680289761,
+      "mean_dom": 25.435762201688352,
+      "median_dom": 15.0,
+      "p_delisted": 0.21718506222322614,
+      "p_cleared": 0.7828149377767739,
+      "realized_net_to_rstar": 1.0309679722249945,
+      "expected_annual_rev_index": 0.9591228868028799
+    },
+    {
+      "delta0_lo": 0.075,
+      "delta0_hi": 0.1,
+      "delta0_mid": 0.0875,
+      "delta0_mean": 0.08662931939940799,
+      "n": 127365,
+      "p_price_cut": 0.40356455855219253,
+      "p_concession": 0.22092411573038118,
+      "mean_dom": 28.75834020335257,
+      "median_dom": 17.0,
+      "p_delisted": 0.21688847014485926,
+      "p_cleared": 0.7831115298551408,
+      "realized_net_to_rstar": 1.0400036645385253,
+      "expected_annual_rev_index": 0.9580618037233684
+    },
+    {
+      "delta0_lo": 0.1,
+      "delta0_hi": 0.14,
+      "delta0_mid": 0.12000000000000001,
+      "delta0_mean": 0.11787225844936398,
+      "n": 121085,
+      "p_price_cut": 0.435247966304662,
+      "p_concession": 0.31031919725812446,
+      "mean_dom": 32.95011768592311,
+      "median_dom": 20.0,
+      "p_delisted": 0.21535285130280382,
+      "p_cleared": 0.7846471486971962,
+      "realized_net_to_rstar": 1.0501547181570547,
+      "expected_annual_rev_index": 0.9553527413030758
+    },
+    {
+      "delta0_lo": 0.14,
+      "delta0_hi": 0.2,
+      "delta0_mid": 0.17,
+      "delta0_mean": 0.16541601635420394,
+      "n": 83192,
+      "p_price_cut": 0.44488652755072605,
+      "p_concession": 0.4197639196076546,
+      "mean_dom": 37.71887921915569,
+      "median_dom": 22.0,
+      "p_delisted": 0.2212111741513607,
+      "p_cleared": 0.7787888258486393,
+      "realized_net_to_rstar": 1.0654772841212656,
+      "expected_annual_rev_index": 0.9553715060650354
+    },
+    {
+      "delta0_lo": 0.2,
+      "delta0_hi": 0.3,
+      "delta0_mid": 0.25,
+      "delta0_mean": 0.2370680681310763,
+      "n": 41667,
+      "p_price_cut": 0.442172462620299,
+      "p_concession": 0.5148918808649531,
+      "mean_dom": 42.14102287181703,
+      "median_dom": 24.0,
+      "p_delisted": 0.21777425780593757,
+      "p_cleared": 0.7822257421940624,
+      "realized_net_to_rstar": 1.0903539284231882,
+      "expected_annual_rev_index": 0.9644672713381002
+    }
+  ],
+  "within_unit_causal_search_slopes": {
+    "had_price_cut": {
+      "overpricing_slope_per_10pct": 0.1705441199492057,
+      "overpricing_se_per_10pct": 0.0023515492743792564,
+      "underpricing_slope_per_10pct": 0.07061544873623513,
+      "underpricing_se_per_10pct": 0.001522773506546254
+    },
+    "log_ask_revision": {
+      "overpricing_slope_per_10pct": -0.030636105237441442,
+      "overpricing_se_per_10pct": 0.0005807538044436761,
+      "underpricing_slope_per_10pct": -0.01948910555514692,
+      "underpricing_se_per_10pct": 0.0005797706338584399
+    },
+    "has_concession": {
+      "overpricing_slope_per_10pct": 0.09345693478665434,
+      "overpricing_se_per_10pct": 0.0019288888175703926,
+      "underpricing_slope_per_10pct": -0.0044604216239322045,
+      "underpricing_se_per_10pct": 0.0013872398041223756
+    },
+    "log_concession_wedge": {
+      "overpricing_slope_per_10pct": -0.017209366011602077,
+      "overpricing_se_per_10pct": 0.000477537797172321,
+      "underpricing_slope_per_10pct": 0.004350452261282539,
+      "underpricing_se_per_10pct": 0.0002686879754149592
+    },
+    "log_dom": {
+      "overpricing_slope_per_10pct": 0.2610734186040725,
+      "overpricing_se_per_10pct": 0.004679215035897867,
+      "underpricing_slope_per_10pct": 0.2617110346026972,
+      "underpricing_se_per_10pct": 0.0041992776192846075
+    },
+    "dom_days": {
+      "overpricing_slope_per_10pct": 8.86530192837635,
+      "overpricing_se_per_10pct": 0.1777007918809788,
+      "underpricing_slope_per_10pct": 2.992790748701223,
+      "underpricing_se_per_10pct": 0.12437051269939613
+    },
+    "is_delisted": {
+      "overpricing_slope_per_10pct": 0.019833376640904857,
+      "overpricing_se_per_10pct": 0.0013281834914241402,
+      "underpricing_slope_per_10pct": 0.023047802460922015,
+      "underpricing_se_per_10pct": 0.0014347910491048182
+    },
+    "realized_net_minus_rstar": {
+      "overpricing_slope_per_10pct": 0.05697410779887472,
+      "overpricing_se_per_10pct": 0.0005106479877159664,
+      "underpricing_slope_per_10pct": 0.0842946683631802,
+      "underpricing_se_per_10pct": 0.0005418995375815884
+    }
+  },
+  "censored_lognormal_aft_sigma": 1.0378487948152149,
+  "censored_lognormal_aft": {
+    "intercept": {
+      "coef": 2.5276321013216165,
+      "se": 0.005616079214763241,
+      "time_ratio_per_10pct": 12.523815871720338
+    },
+    "delta0_overpricing_pos": {
+      "coef": 3.73288136247931,
+      "se": 0.03828648610171038,
+      "time_ratio_per_10pct": 1.452502798249758
+    },
+    "delta0_underpricing_neg": {
+      "coef": 1.782354289746883,
+      "se": 0.04651632401829848,
+      "time_ratio_per_10pct": 1.1951066508503827
+    },
+    "delta0_pos_x_winter": {
+      "coef": -0.49353157698458255,
+      "se": 0.06564966242743085,
+      "time_ratio_per_10pct": 0.9518449189734225
+    },
+    "winter_nov_feb": {
+      "coef": 0.11754667590427795,
+      "se": 0.004765677649442362,
+      "time_ratio_per_10pct": 1.1247341267009927
+    },
+    "covid_2020_21": {
+      "coef": 0.055326341121811944,
+      "se": 0.004040115641375262,
+      "time_ratio_per_10pct": 1.0568854635910578
+    },
+    "large_bldg_50p_units": {
+      "coef": 0.16471748227523378,
+      "se": 0.004107015323486667,
+      "time_ratio_per_10pct": 1.179059966313832
+    },
+    "statutory_rs": {
+      "coef": -0.15712511831989584,
+      "se": 0.0037512738613361537,
+      "time_ratio_per_10pct": 0.8545971263715811
+    },
+    "src_feed": {
+      "coef": 0.18787523422013042,
+      "se": 0.004692154746853317,
+      "time_ratio_per_10pct": 1.2066829532175862
+    },
+    "src_owner": {
+      "coef": 0.13569538542394433,
+      "se": 0.014993503242973875,
+      "time_ratio_per_10pct": 1.1453329553390874
+    },
+    "boro_bk": {
+      "coef": -0.3543005251838115,
+      "se": 0.004185029636875674,
+      "time_ratio_per_10pct": 0.7016640679436964
+    },
+    "boro_qn": {
+      "coef": -0.3832672350764241,
+      "se": 0.005452025938787124,
+      "time_ratio_per_10pct": 0.6816307193072674
+    },
+    "bed_0": {
+      "coef": -0.06426766876945225,
+      "se": 0.005454123670945239,
+      "time_ratio_per_10pct": 0.9377539584861876
+    },
+    "bed_2": {
+      "coef": 0.06985329210263357,
+      "se": 0.00439330182451476,
+      "time_ratio_per_10pct": 1.0723508473753798
+    },
+    "bed_3p": {
+      "coef": 0.14563551525350954,
+      "se": 0.005277613004850234,
+      "time_ratio_per_10pct": 1.1567744845484704
+    }
+  },
+  "logit_search_models": {
+    "price_cut_logit": {
+      "intercept": {
+        "coef": -1.3779125399587628,
+        "se": 0.014014260251067143
+      },
+      "delta0_overpricing_pos": {
+        "coef": 8.387564393318577,
+        "se": 0.08856774793400542
+      },
+      "delta0_underpricing_neg": {
+        "coef": 14.086194762052683,
+        "se": 0.2197552235532268
+      },
+      "delta0_pos_x_winter": {
+        "coef": -2.3617171487585575,
+        "se": 0.1466999462403238
+      },
+      "winter_nov_feb": {
+        "coef": -0.00424993087858115,
+        "se": 0.012770833054083133
+      },
+      "covid_2020_21": {
+        "coef": 0.0474320791941831,
+        "se": 0.009821129917448818
+      },
+      "large_bldg_50p_units": {
+        "coef": -0.15862518182315824,
+        "se": 0.010220050180526718
+      },
+      "statutory_rs": {
+        "coef": -0.04704840738782148,
+        "se": 0.009301700018138587
+      },
+      "src_feed": {
+        "coef": 0.343945656473585,
+        "se": 0.01103313760005264
+      },
+      "src_owner": {
+        "coef": 0.2300872579799198,
+        "se": 0.03585940646391378
+      },
+      "boro_bk": {
+        "coef": -0.2394868050605729,
+        "se": 0.010328887689244042
+      },
+      "boro_qn": {
+        "coef": -0.26889014253102966,
+        "se": 0.013737753830494843
+      },
+      "bed_0": {
+        "coef": -0.06214179920611943,
+        "se": 0.013489450273648953
+      },
+      "bed_2": {
+        "coef": 0.07899858932019364,
+        "se": 0.010833460538215803
+      },
+      "bed_3p": {
+        "coef": 0.15694314676401008,
+        "se": 0.012896164955968676
+      }
+    },
+    "concession_logit": {
+      "intercept": {
+        "coef": -3.231853836266658,
+        "se": 0.020634036343466597
+      },
+      "delta0_overpricing_pos": {
+        "coef": 12.323776081225462,
+        "se": 0.10654796082915906
+      },
+      "delta0_underpricing_neg": {
+        "coef": 5.735155342272944,
+        "se": 0.26719623412104676
+      },
+      "delta0_pos_x_winter": {
+        "coef": 1.7226017720898141,
+        "se": 0.18538705820182572
+      },
+      "winter_nov_feb": {
+        "coef": 0.1763820294497485,
+        "se": 0.018945760713488986
+      },
+      "covid_2020_21": {
+        "coef": 0.7454156341174032,
+        "se": 0.01272300137525709
+      },
+      "large_bldg_50p_units": {
+        "coef": 0.7302700029021701,
+        "se": 0.013783628012211144
+      },
+      "statutory_rs": {
+        "coef": -0.17240957546022115,
+        "se": 0.013127147610980222
+      },
+      "src_feed": {
+        "coef": -0.10478978998600137,
+        "se": 0.015869861017080735
+      },
+      "src_owner": {
+        "coef": -2.3768921105483685,
+        "se": 0.12800587657446116
+      },
+      "boro_bk": {
+        "coef": 0.018999995026789864,
+        "se": 0.014540218223136324
+      },
+      "boro_qn": {
+        "coef": -0.13210599803160436,
+        "se": 0.01926392396522723
+      },
+      "bed_0": {
+        "coef": 0.06161320010939886,
+        "se": 0.017631958853881323
+      },
+      "bed_2": {
+        "coef": -0.10694542134868432,
+        "se": 0.015292335130796786
+      },
+      "bed_3p": {
+        "coef": -0.3492200335053952,
+        "se": 0.02004021818235798
+      }
+    },
+    "delisted_logit": {
+      "intercept": {
+        "coef": -1.4975542433269318,
+        "se": 0.014186240354537001
+      },
+      "delta0_overpricing_pos": {
+        "coef": 0.7109888103604901,
+        "se": 0.09306517000560874
+      },
+      "delta0_underpricing_neg": {
+        "coef": 1.1953829153359916,
+        "se": 0.11503533529166554
+      },
+      "delta0_pos_x_winter": {
+        "coef": -0.45066360526067467,
+        "se": 0.1600075776282305
+      },
+      "winter_nov_feb": {
+        "coef": 0.13636754475272458,
+        "se": 0.011608346861860014
+      },
+      "covid_2020_21": {
+        "coef": -0.02445051129504522,
+        "se": 0.009574423910065136
+      },
+      "large_bldg_50p_units": {
+        "coef": -0.2596510292593177,
+        "se": 0.010562253198082013
+      },
+      "statutory_rs": {
+        "coef": 0.14166240067991534,
+        "se": 0.009217482708807397
+      },
+      "src_feed": {
+        "coef": -2.8929282703943433,
+        "se": 0.03027413666832112
+      },
+      "src_owner": {
+        "coef": -4.0954035574481225,
+        "se": 0.18000882539994104
+      },
+      "boro_bk": {
+        "coef": 0.6064335550117751,
+        "se": 0.010525562845069338
+      },
+      "boro_qn": {
+        "coef": 0.6519994086664311,
+        "se": 0.013353897613157964
+      },
+      "bed_0": {
+        "coef": -0.017238139034303088,
+        "se": 0.01479308616140883
+      },
+      "bed_2": {
+        "coef": 0.1214279944185449,
+        "se": 0.010868853916691502
+      },
+      "bed_3p": {
+        "coef": 0.2891476235024562,
+        "se": 0.012330686205737438
+      }
+    }
+  },
+  "structural_optimal_markup_curve": [
+    {
+      "markup_pct": -10,
+      "expected_realized_net_ratio": 0.9094821558552528,
+      "expected_dom_days": 12.657568492310755,
+      "expected_delist_prob": 0.1996175786911295,
+      "expected_vacancy_days_incl_delist": 18.646095853044642,
+      "expected_annual_revenue_index": 0.8630210833765933
+    },
+    {
+      "markup_pct": -9,
+      "expected_realized_net_ratio": 0.9171810085506323,
+      "expected_dom_days": 12.993203843717197,
+      "expected_delist_prob": 0.20192235893722169,
+      "expected_vacancy_days_incl_delist": 19.050874611833848,
+      "expected_annual_revenue_index": 0.8693095006321299
+    },
+    {
+      "markup_pct": -8,
+      "expected_realized_net_ratio": 0.9249450327641593,
+      "expected_dom_days": 13.337739094751448,
+      "expected_delist_prob": 0.2042271391833139,
+      "expected_vacancy_days_incl_delist": 19.464553270250867,
+      "expected_annual_revenue_index": 0.8756199865660993
+    },
+    {
+      "markup_pct": -7,
+      "expected_realized_net_ratio": 0.932774780178915,
+      "expected_dom_days": 13.691410240260462,
+      "expected_delist_prob": 0.2065319194294061,
+      "expected_vacancy_days_incl_delist": 19.887367823142647,
+      "expected_annual_revenue_index": 0.8819516701800956
+    },
+    {
+      "markup_pct": -6,
+      "expected_realized_net_ratio": 0.9406708071480306,
+      "expected_dom_days": 14.054459532866,
+      "expected_delist_prob": 0.20883669967549828,
+      "expected_vacancy_days_incl_delist": 20.31956052313095,
+      "expected_annual_revenue_index": 0.888303636194094
+    },
+    {
+      "markup_pct": -5,
+      "expected_realized_net_ratio": 0.9486336747342189,
+      "expected_dom_days": 14.427135648899398,
+      "expected_delist_prob": 0.2111414799215905,
+      "expected_vacancy_days_incl_delist": 20.761380046547114,
+      "expected_annual_revenue_index": 0.8946749233750142
+    },
+    {
+      "markup_pct": -4,
+      "expected_realized_net_ratio": 0.9566639487496418,
+      "expected_dom_days": 14.809693858736328,
+      "expected_delist_prob": 0.2134462601676827,
+      "expected_vacancy_days_incl_delist": 21.213081663766808,
+      "expected_annual_revenue_index": 0.9010645228055109
+    },
+    {
+      "markup_pct": -3,
+      "expected_realized_net_ratio": 0.9647621997961151,
+      "expected_dom_days": 15.202396201648268,
+      "expected_delist_prob": 0.2157510404137749,
+      "expected_vacancy_days_incl_delist": 21.674927414061514,
+      "expected_annual_revenue_index": 0.9074713760908791
+    },
+    {
+      "markup_pct": -2,
+      "expected_realized_net_ratio": 0.9729290033056527,
+      "expected_dom_days": 15.605511665290422,
+      "expected_delist_prob": 0.21805582065986712,
+      "expected_vacancy_days_incl_delist": 22.147186285086434,
+      "expected_annual_revenue_index": 0.9138943735018888
+    },
+    {
+      "markup_pct": -1,
+      "expected_realized_net_ratio": 0.9811649395813554,
+      "expected_dom_days": 16.019316369949053,
+      "expected_delist_prob": 0.2203606009059593,
+      "expected_vacancy_days_incl_delist": 22.630134397127833,
+      "expected_annual_revenue_index": 0.9203323520512844
+    },
+    {
+      "markup_pct": 0,
+      "expected_realized_net_ratio": 0.9894705938386447,
+      "expected_dom_days": 16.44409375767443,
+      "expected_delist_prob": 0.2226653811520515,
+      "expected_vacancy_days_incl_delist": 23.124055192235975,
+      "expected_annual_revenue_index": 0.9267840935016054
+    },
+    {
+      "markup_pct": 1,
+      "expected_realized_net_ratio": 0.9951241041587157,
+      "expected_dom_days": 16.87905851634175,
+      "expected_delist_prob": 0.22464871881614198,
+      "expected_vacancy_days_incl_delist": 23.61852008082601,
+      "expected_annual_revenue_index": 0.9307313407697113
+    },
+    {
+      "markup_pct": 2,
+      "expected_realized_net_ratio": 1.000809916781794,
+      "expected_dom_days": 17.32552858166024,
+      "expected_delist_prob": 0.2266320564802325,
+      "expected_vacancy_days_incl_delist": 24.124490276067213,
+      "expected_annual_revenue_index": 0.9346618918349612
+    },
+    {
+      "markup_pct": 3,
+      "expected_realized_net_ratio": 1.0065282162726408,
+      "expected_dom_days": 17.783808281919708,
+      "expected_delist_prob": 0.22861539414432297,
+      "expected_vacancy_days_incl_delist": 24.6422701062494,
+      "expected_annual_revenue_index": 0.9385744075741426
+    },
+    {
+      "markup_pct": 4,
+      "expected_realized_net_ratio": 1.012279188250559,
+      "expected_dom_days": 18.25420999523523,
+      "expected_delist_prob": 0.23059873180841345,
+      "expected_vacancy_days_incl_delist": 25.172171949487634,
+      "expected_annual_revenue_index": 0.9424675011614335
+    },
+    {
+      "markup_pct": 5,
+      "expected_realized_net_ratio": 1.0180630193954197,
+      "expected_dom_days": 18.737054362474048,
+      "expected_delist_prob": 0.23258206947250393,
+      "expected_vacancy_days_incl_delist": 25.714516446649164,
+      "expected_annual_revenue_index": 0.9463397365023544
+    },
+    {
+      "markup_pct": 6,
+      "expected_realized_net_ratio": 1.0238798974537213,
+      "expected_dom_days": 19.23267050581466,
+      "expected_delist_prob": 0.2345654071365944,
+      "expected_vacancy_days_incl_delist": 26.269632719912494,
+      "expected_annual_revenue_index": 0.9501896266169791
+    },
+    {
+      "markup_pct": 7,
+      "expected_realized_net_ratio": 1.0297300112446843,
+      "expected_dom_days": 19.74139625308703,
+      "expected_delist_prob": 0.2365487448006849,
+      "expected_vacancy_days_incl_delist": 26.837858597107576,
+      "expected_annual_revenue_index": 0.9540156319707588
+    },
+    {
+      "markup_pct": 8,
+      "expected_realized_net_ratio": 1.0356135506663804,
+      "expected_dom_days": 20.263578368046847,
+      "expected_delist_prob": 0.2385320824647754,
+      "expected_vacancy_days_incl_delist": 27.41954084199011,
+      "expected_annual_revenue_index": 0.9578161587512702
+    },
+    {
+      "markup_pct": 9,
+      "expected_realized_net_ratio": 1.0415307067018962,
+      "expected_dom_days": 20.79957278674082,
+      "expected_delist_prob": 0.24051542012886587,
+      "expected_vacancy_days_incl_delist": 28.015035390606798,
+      "expected_annual_revenue_index": 0.9615895570891364
+    },
+    {
+      "markup_pct": 10,
+      "expected_realized_net_ratio": 1.0474816714255335,
+      "expected_dom_days": 21.349744860124062,
+      "expected_delist_prob": 0.24249875779295638,
+      "expected_vacancy_days_incl_delist": 28.624707593912753,
+      "expected_annual_revenue_index": 0.9653341192213173
+    },
+    {
+      "markup_pct": 11,
+      "expected_realized_net_ratio": 1.053466638009043,
+      "expected_dom_days": 21.914469603095004,
+      "expected_delist_prob": 0.24448209545704686,
+      "expected_vacancy_days_incl_delist": 29.24893246680641,
+      "expected_annual_revenue_index": 0.9690480775949056
+    },
+    {
+      "markup_pct": 12,
+      "expected_realized_net_ratio": 1.0594858007278956,
+      "expected_dom_days": 22.494131950117563,
+      "expected_delist_prob": 0.24646543312113733,
+      "expected_vacancy_days_incl_delist": 29.888094943751682,
+      "expected_annual_revenue_index": 0.9727296029095062
+    },
+    {
+      "markup_pct": 13,
+      "expected_realized_net_ratio": 1.0655393549675891,
+      "expected_dom_days": 23.089127017604792,
+      "expected_delist_prob": 0.2484487707852278,
+      "expected_vacancy_days_incl_delist": 30.542590141161625,
+      "expected_annual_revenue_index": 0.9763768020962116
+    },
+    {
+      "markup_pct": 14,
+      "expected_realized_net_ratio": 1.071627497229989,
+      "expected_dom_days": 23.699860373242863,
+      "expected_delist_prob": 0.2504321084493183,
+      "expected_vacancy_days_incl_delist": 31.21282362672241,
+      "expected_annual_revenue_index": 0.9799877162311244
+    },
+    {
+      "markup_pct": 15,
+      "expected_realized_net_ratio": 1.0777504251397088,
+      "expected_dom_days": 24.326748312439015,
+      "expected_delist_prob": 0.25241544611340877,
+      "expected_vacancy_days_incl_delist": 31.899211695841277,
+      "expected_annual_revenue_index": 0.9835603183813127
+    }
+  ]
+}
