@@ -19,7 +19,6 @@ import {
   Mesh,
   PlaneGeometry,
   ShaderMaterial,
-  type BufferGeometry,
 } from 'three';
 import type { ShockMarker, ShockOverlayId } from '../types/atlas';
 import { createShockBeamMaterial, createShockRingMaterial } from './terrainShaders';
@@ -51,7 +50,6 @@ export class ShockWaveSystem {
   private readonly beamGeometry: CylinderGeometry;
   private activeShock: ShockOverlayId = 'none';
   private surfaceHeight: ((wx: number, wz: number) => number) | null = null;
-  private elapsed = 0;
   private disposed = false;
 
   constructor(markers: ShockMarker[]) {
@@ -77,6 +75,11 @@ export class ShockWaveSystem {
     this.surfaceHeight = resolver;
   }
 
+  /** Currently selected overlay id. */
+  get activeShockId(): ShockOverlayId {
+    return this.activeShock;
+  }
+
   /** Show the markers belonging to `shock`; pass 'none' to hide everything. */
   setActiveShock(shock: ShockOverlayId): void {
     this.activeShock = shock;
@@ -89,7 +92,6 @@ export class ShockWaveSystem {
   tick(dt: number, elapsed: number): void {
     if (this.disposed) return;
     const step = clamp(dt, 0, 0.1);
-    this.elapsed = elapsed;
 
     for (const visual of this.visuals) {
       const rate = visual.target > visual.intensity ? 6.0 : 3.4;
