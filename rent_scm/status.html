@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NYC asking rents · Status · December 12, 2026</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.48 system-ui,sans-serif;color:var(--foreground,#182f37);font-variant-numeric:tabular-nums}main{max-width:780px;margin:auto;padding:16px 0}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header,footer,small{font-size:13px;color:var(--muted-foreground,#52656a)}header{border-top:3px solid #198579;padding-top:12px}header b{letter-spacing:.11em;font-size:11px}h1{font:500 clamp(30px,6vw,46px)/1.07 Georgia,serif;letter-spacing:-.035em;margin:21px 0 10px}h2{font-size:18px;line-height:1.26;margin:0 0 6px}p{margin:5px 0 12px}section,footer{border-top:1px solid #84969c55;padding:17px 0 6px}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:18px 0 10px}.metrics strong{display:block;font-size:32px;letter-spacing:-.045em;color:#137b70}.row{display:grid;grid-template-columns: minmax(145px,36%) 1fr 53px;gap:10px;align-items:center;margin:10px 0;font-size:14px}.row b{text-align:right}.bar{background:#84969c22;height:12px}.bar i{display:block;height:100%;background:#198579}.row:last-of-type i{background:#bd792b}aside{border-left:3px solid #bf842e;background:#cf942912;padding:14px 16px;margin:4px 0 18px}aside p:last-child{margin:0}small{display:block}footer{padding-bottom:14px}@media(max-width:520px){body{font-size:14px}.metrics{gap:12px}.row{font-size:13px;gap:5px;grid-template-columns:135px 1fr 44px}}@media print{main{padding:0}body{font-size:13px;print-color-adjust:exact}}
+</style>
+<main>
+<header><b>NYC &nbsp; / &nbsp; RENT MODEL</b><span>12 Dec 2026 &nbsp;·&nbsp; 2:25 PM ET</span></header>
+<h1>Asking rent forecasts are in.<br>The numerical audit is open.</h1>
+<p>The model follows 2,722,210 ads for 1,448,402 apartments in Manhattan, Brooklyn and Queens. It traces opening prices, weekly revisions, exits and the latest ask after recorded concessions. Signed rents are unobserved.</p>
+<section class="metrics">
+<div><b>Opening ask</b><strong>3.58%</strong>median absolute percentage error<small>4,862 new ads · Dec 1–12</small></div>
+<div><b>Latest net ask</b><strong>3.92%</strong>median absolute percentage error<small>81,050 ads · Jul–Nov</small></div>
+</section>
+<p>The December test used fresh listings. The model’s 80% intervals covered 80.44% of opening asks. July–November reused the original test months. Net error fell from 3.96% to 3.92%, with 78.72% interval coverage.</p>
+<section>
+<h2>Errors double where building history is missing</h2>
+<small>Latest net ask · Median absolute percentage error · July–November 2026</small>
+<div class="row"><span>Repeat apartment</span><div class="bar"><i style="width:45.25%"></i></div><b>3.62%</b></div>
+<div class="row"><span>New unit, known building</span><div class="bar"><i style="width:54.875%"></i></div><b>4.39%</b></div>
+<div class="row"><span>No building ads in 10 years</span><div class="bar"><i style="width:95.25%"></i></div><b>7.62%</b></div>
+<p>Median error more than doubled for the 1,951 ads without recent building history. Borough differences were smaller, ranging from 3.80% in Queens to 4.03% in Brooklyn.</p>
+</section>
+<section>
+<h2>What can we infer about broker fees?</h2>
+<p>In matched repeat listings, net asks grew <b>3.63% more</b> in buildings with explicit broker-fee language than in the no-fee comparison group (95% interval 2.10%–5.19%). The gap began widening before the rule changed, and apartments returned at different rates. The citywide causal effect remains unresolved.</p>
+</section>
+<aside><h2>Open check · Reproducing forecasts</h2>
+<p>Rounding affected 54 of 4,114,346 historical input values beyond the audit tolerance. All five price outputs matched for the 15 December 12 listings checked. The impact across the full sample is still unknown.</p>
+<p><b>Next</b> — Replay July–December with revised arithmetic and frozen model weights. Compare every forecast with the saved results and verify that unrelated rows cannot change earlier predictions.</p></aside>
+<footer><span><b>Modal</b> &nbsp; $2.03 billed of $100 authorized</span><span>77 model tests passed · Formatting and lint failed</span></footer>
+</main></html>

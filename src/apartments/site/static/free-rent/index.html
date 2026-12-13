@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Is one month free a trick? We tracked 220 NYC rent offers.</title>
+<meta name="description" content="How often do landlords raise the rent when they throw in free months? Play the guessing game, then put your own lease to the test.">
+<meta property="og:title" content="One month free. What’s the catch?">
+<meta property="og:description" content="Guess how often New York landlords raised the rent when free months appeared. Then check your own offer.">
+<meta property="og:image" content="street.webp">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="story.css">
+</head>
+<body>
+<article>
+<header><b><i>✳</i> NYC RENTS</b><span>FIELD NOTES &nbsp; / &nbsp; 01</span><button id="sound" aria-pressed="false">♫ Sound off</button></header>
+<section class="lead">
+<div class="tag">MANHATTAN &nbsp;✴&nbsp; BROOKLYN &nbsp;✴&nbsp; QUEENS</div>
+<h1>ONE MONTH <em>FREE</em><sup>✳</sup></h1>
+<div class="sub"><i>✳</i> What’s the catch?</div>
+</section>
+<figure><img src="street.webp" alt="Illustration of a yellow cab passing a corner grocery, fire escapes and water towers at sunset in New York." width="1774" height="887" fetchpriority="high"><div id="leaves" aria-hidden="true"></div></figure>
+<section class="copy">
+<p class="lede">Imagine it’s Monday and the apartment is $3,600. On Friday, the same ad is shouting <b>ONE MONTH FREE.</b> Did the landlord quietly bump up the rent?</p>
+<p>We caught 220 moments when free months appeared on active New York listings. Each window below is one of those changes.</p>
+</section>
+<section class="night">
+<div class="tag">01 &nbsp; / &nbsp; TAKE A GUESS</div>
+<h2>How often did the sticker price go up?</h2>
+<div id="choices"><button>Less than 20%</button><button>20 to 50%</button><button>Over 50%</button></div>
+<div class="sky"><canvas id="block" aria-label="Four illustrated apartment buildings with 220 windows. Choose an answer to light up the results."></canvas></div>
+<div id="answer" aria-live="polite">
+<div id="prompt">Pick an answer to light up the block &nbsp; ↑</div>
+<div id="counts" hidden>
+<div class="row"><button><b>36</b> Raised</button><button><b>161</b> Unchanged</button><button><b>23</b> Lowered</button></div>
+<p id="verdict"></p>
+<div class="row"><small>Tap a group to isolate its windows</small><button id="reset">↻ Replay</button></div>
+</div></div>
+</section>
+<section class="copy second">
+<div class="tag">02 &nbsp; / &nbsp; FOLLOW THE MONEY</div>
+<h2>How much of the discount survived?</h2>
+<p>On that $3,600 apartment with a 12-month lease, a $50 bump still leaves you $3,050 ahead. A $330 bump eats up the entire free month. So we compared price changes with 59,816 other pairs of quotes in the same boroughs over the same dates, where the free-rent terms stayed put.</p>
+<div class="money"><strong>6½¢</strong><div>in extra asking rent for every <b>$1</b> of advertised discount, on average.</div></div>
+<div class="dollar" role="img" aria-label="About 6.5 percent offset by higher gross asking rents and 93.5 percent remaining"><div></div></div>
+<div class="row legend"><span>6.5% offset</span><span>93.5% left</span></div>
+<p class="fine">That’s an estimate across the sample. The ads adding free rent might have cut prices anyway. We can’t see what tenants signed.</p>
+</section>
+<section class="calc">
+<div class="tag">03 &nbsp; / &nbsp; CHECK YOUR LISTING</div>
+<h2>Would you take the deal?</h2>
+<p>Compare a new offer with the original monthly price. Type a price or slide the new rent up until the discount disappears.</p>
+<div class="desk">
+<div class="fields">
+<label>Original rent ($)<input id="old" type="number" step="1" min="1" max="50000" value="3600"></label>
+<div class="pair"><label>Lease<select id="term"></select></label><label>Free months<select id="free"></select></label></div>
+<label>New sticker price ($)<input id="price" type="number" step="0.01" min="1" max="150000" value="3600"></label><label><input aria-label="New monthly asking rent" id="ask" type="range" min="2700" max="5400" step="5" value="3600"></label>
+<button id="even">Find the break-even rent ↗</button>
+</div>
+<div class="ticket" aria-live="polite">
+<b>NYC RENTS &nbsp; / &nbsp; RENT CHECK</b>
+<div id="receipt"></div>
+<div class="barcode"></div>
+</div></div>
+</section>
+<section class="outro">
+<h2>Send this to the group chat.</h2>
+<p>See who gets closest. Then look for apartments priced below their predicted range, even without a flashy offer.</p>
+<div class="row"><button id="share">Share the story ↗</button><a href="/deals?utm_source=field_notes&amp;utm_medium=story&amp;utm_campaign=free_rent" id="deals">Browse NYC deals →</a></div>
+<small id="status" role="status"></small>
+</section>
+<details><summary>Sources, calculations &amp; limitations</summary>
+<p>NYC Rents · December 12, 2026. We examined 169,483 archived responses for 26,362 repeatedly captured listings in Manhattan, Brooklyn and Queens from October 15 to December 12. Of 84,586 qualifying consecutive active quote pairs no more than eight days apart, 220 added free rent across 168 buildings. An ad can contribute more than once. The buildings are illustrative and window positions are arbitrary.</p>
+<p>The 6½¢ figure is a dollar analogy. We subtracted the mean log sticker-price change among stable offers in each borough and date pair, weighted those differences by the mix of offers adding free rent, then divided by the mean log discount. The area-clustered 95% interval is 1.3% to 11.7%. Different demand or marketing decisions could explain part of that difference. The comparison covers observed changes to existing ads only.</p>
+<p>The opening example and calculator are hypothetical. Effective rent equals gross monthly rent times paid months divided by lease months. Calculations assume an equal lease length, no original discount and no other fees or renewal changes. Dollars are rounded for display. The Deals page uses a separate pricing model.</p>
+<p>Illustration generated with AI. Interactive graphics use Three.js. <a href="LICENSE.txt">Credits and licenses</a></p>
+</details>
+</article>
+<script src="three.js"></script><script src="story.js"></script>
+</body></html>

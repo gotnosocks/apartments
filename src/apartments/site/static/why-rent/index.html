@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What makes the rent? A New York apartment story · NYC Rents</title>
+<meta name="description" content="Follow a Brooklyn one-bedroom from its opening price to its last offer. Fly over 861 parts of NYC and compare your apartment with the neighborhood.">
+<meta property="og:title" content="What makes the rent?">
+<meta property="og:description" content="One Brooklyn apartment. Three boroughs. 2.7 million rental ads. See how your rent compares.">
+<meta property="og:image" content="room.webp"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="story.css">
+</head>
+<body><main>
+<header><button id="home"><span>✳</span> NYC RENTS</button><div class="tools"><button id="music" aria-pressed="false">♫ Sound off</button><button id="mine">Check my rent ↗</button></div></header>
+<nav aria-label="Chapters"></nav>
+<section id="story" aria-live="polite"></section>
+<footer><button id="prev" aria-label="Previous chapter">←</button><label><select aria-label="Go to chapter" id="jump"></select></label><button id="next"></button></footer>
+<details><summary>Data, methods &amp; credits</summary>
+<p>This story follows a real, deliberately chosen listing with several changes. The interior is an AI illustration. The tower is a schematic, floor numbers are inferred from unit labels, and nearby map columns show prices rather than building heights. No exact street address or apartment number is displayed.</p>
+<p>The December 12, 2026 archive contains 2,722,210 ads in Manhattan, Brooklyn and Queens. Prices are nominal monthly asking rents. “Effective” means the latest ask on file after recorded concessions. Listings are grouped by opening date, so a final offer can come later. Ads can repeat and the apartments on offer change. The comparisons cannot establish a causal price for a feature, a moving cost, a signed rent or the right rent for your home.</p>
+<p>The city map uses roughly 410-metre grid cells with five or more one-bedroom ads, labeled by the most common neighborhood. NYC coastline from the repository basemap. The building comparison includes at least eight one-bedroom ads per building. The comparison tool requires at least 20 ads per neighborhood, year and bedroom count, using July through November in every year. Quartiles, medians and display values are rounded to dollars. The monthly chart uses full calendar months.</p>
+<p>The model forecast uses the combined model’s calibrated median and 10th and 90th percentiles. Its July–November evaluation was revisited during development. Its 80% intervals covered 78.7% of effective asks across 81,050 ads. The individual example illustrates a prediction and cannot validate the model by itself. The laundry comparison follows repeat ads with stable room counts. The free-month comparison follows 220 additions across 168 buildings in October–December 2026.</p>
+<p>Graphics use Three.js and Canvas. Fonts by Anton, DM Sans and IBM Plex Mono contributors. <a href="LICENSE.txt">Licenses</a>. Your calculator inputs stay in this browser.</p>
+</details>
+</main><script src="three.js"></script><script src="data.js"></script><script src="story.js"></script></body></html>

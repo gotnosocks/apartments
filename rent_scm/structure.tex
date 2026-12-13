@@ -1,0 +1,63 @@
+% Compile with pdflatex structure.tex. Requires TikZ.
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{ink}{HTML}{163449}
+\definecolor{sea}{HTML}{00786C}
+\definecolor{gold}{HTML}{A25212}
+\definecolor{slate}{HTML}{456278}
+\newsavebox{\diagram}
+\begin{document}
+\begin{lrbox}{\diagram}
+\begin{tikzpicture}[
+  every node/.style={font=\sffamily\large,text=ink,align=center},
+  box/.style={rounded corners=4pt,draw=slate!60,fill=slate!6,minimum height=1.55cm,
+              line width=.7pt,inner sep=5pt},
+  stage/.style={box,draw=sea!75,fill=sea!6,minimum width=8.3cm},
+  flow/.style={-{Latex[length=3mm]},line width=1pt,draw=ink},
+  smalltext/.style={font=\sffamily\normalsize,text=slate},
+  tag/.style={font=\sffamily\bfseries\normalsize,text=sea},
+  scenario/.style={draw=gold,dashed,line width=1pt,-{Latex[length=3mm]}}
+]
+\node[tag,anchor=west] at (0,0) {NYC \quad / \quad MANHATTAN \quad BROOKLYN \quad QUEENS};
+\node[anchor=west,font=\sffamily\bfseries\LARGE] at (0,-.85) {How an advertised rent evolves};
+\node[box,minimum width=17cm] (x) at (8.5,-2.35)
+ {\textbf{Information at listing} \quad $X$\\Apartment and building traits, location, date, prior asks and local market history};
+\node[smalltext] at (9.3,-3.55) {Each fitted stage uses context from $X$ and its own latent draws $U$.};
+\node[box,minimum width=7cm] (o) at (3.5,-5.05)
+ {\textbf{Natural opening ask}\\$O=f_O(X,U_O)$};
+\node[box,draw=gold,fill=gold!5,minimum width=8.3cm] (d) at (12.85,-5.05)
+ {\textbf{Scenario inputs}\\Price shift $s$ and response fraction $\lambda$};
+\draw[flow] (x.south -| o) -- (o);
+\node[stage,minimum width=14cm] (p) at (8.5,-7.4)
+ {\textbf{Posted opening} \quad $P=O(1+s)$\\Behavioral price signal \quad $\log O+\lambda\log(1+s)$};
+\draw[flow] (o) -- (o |- p.north);
+\draw[scenario] (d) -- (d |- p.north);
+\node[box,minimum width=11cm,minimum height=1.15cm] (a) at (8.5,-9.55)
+ {\textbf{Active with a usable first-night price?} \quad $A$};
+\draw[flow] (p) -- (a);
+\node[stage] (f) at (4.15,-11.9) {\textbf{First-night gross ask}\\$P_0=P\exp(r_0)$};
+\node[stage,minimum height=2.35cm] (w) at (4.15,-14.65)
+ {\textbf{Weeks 1 through 4}\\Draw exit, then revision direction and size.\\$P_t=P_{t-1}\exp(r_t)$};
+\node[stage] (e) at (4.15,-17.45)
+ {\textbf{Remaining adjustment}\\$G=P_T\exp(r_{\rm end})$, \quad $D\geq 0$};
+\node[box,minimum width=7.6cm,minimum height=2.35cm] (b) at (13.2,-14.65)
+ {\textbf{Direct adjustment}\\Estimate the last offer directly.\\$G=P\exp(r_{\rm direct})$, \quad $D\geq 0$};
+\draw[flow] (a.south -| f) -- node[right,tag]{Yes} (f);
+\draw[flow] (a.south -| b) -- (13.2,-10.65) node[right,tag]{No} -- (b);
+\draw[flow] (f) -- (w);
+\draw[flow] (w) -- node[right,smalltext]{$T$ = exit week or week 4} (e);
+\node[box,fill=ink,draw=ink,text=white,minimum width=17cm,minimum height=1.85cm] (n) at (8.5,-20.05)
+ {\textbf{Latest recorded net ask} \quad $N=G\exp(-D)$\\$G$ is the last gross ask. $D$ is the log discount from recorded concessions.};
+\draw[flow] (e) -- (e |- n.north);
+\draw[flow] (b) -- (b |- n.north);
+\node[anchor=north west,align=left,smalltext] at (0,-21.32)
+ {The same latent draws drive both scenarios. At $\lambda=0$ only posted amounts scale.\\
+ At $\lambda=1$ behavior responds to the full shift. The data do not identify $\lambda$.};
+\end{tikzpicture}
+\end{lrbox}
+\pdfpagewidth=\dimexpr\wd\diagram+24pt\relax
+\pdfpageheight=\dimexpr\ht\diagram+\dp\diagram+24pt\relax
+\hoffset=-1in \voffset=-1in
+\shipout\vbox{\kern12pt\hbox{\kern12pt\usebox{\diagram}}}
+\end{document}
