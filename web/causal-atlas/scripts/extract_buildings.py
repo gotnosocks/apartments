@@ -478,8 +478,9 @@ def prepare(df: pd.DataFrame) -> pd.DataFrame:
     for src in ("unit_studio", "unit_br1", "unit_br2", "unit_br3"):
         df[src] = df[src].round().astype("Int64")
 
+    hood_slugs = {slugify_hood(h) for h in df["neighbourhood"].dropna().unique()}
+
     df["name"] = [clean_name(slug, hood_slugs) for slug in df["building"]]
-    df["spotlight"] = ""
     return df
 
 
