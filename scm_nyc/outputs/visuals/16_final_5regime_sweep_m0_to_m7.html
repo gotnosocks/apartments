@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Final 5-Regime Zero-Leakage Benchmark: M5a, Fair LightGBM v4, M6 &amp; M7 Dynamic 3L SCM</title>
+<style>
+:root { color-scheme: light dark; }
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: transparent;
+  color: var(--foreground, #e5e7eb);
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  font-size: 13px; line-height: 1.45;
+}
+.wrap { width: 100%; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.card {
+  background: var(--card, rgba(24,24,27,0.85));
+  border: 1px solid var(--border, rgba(255,255,255,0.12));
+  border-radius: var(--radius, 10px);
+  padding: 14px 16px;
+}
+.hdr { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.title { font-size: 14px; font-weight: 650; letter-spacing: -0.01em; }
+.sub { font-size: 11.5px; color: var(--muted-foreground, #9ca3af); }
+.kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.kpi {
+  background: var(--secondary, rgba(255,255,255,0.04));
+  border: 1px solid var(--border, rgba(255,255,255,0.09));
+  border-radius: 8px; padding: 9px 10px;
+}
+.kpi .lbl { font-size: 10.5px; color: var(--muted-foreground, #9ca3af); text-transform: uppercase; letter-spacing: 0.03em; }
+.kpi .val { font-size: 16px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.kpi .note { font-size: 10.5px; color: var(--muted-foreground, #9ca3af); margin-top: 2px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 580px) {
+  .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid2 { grid-template-columns: 1fr; }
+}
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.tab-btn {
+  background: var(--secondary, rgba(255,255,255,0.06));
+  color: var(--foreground, #e5e7eb);
+  border: 1px solid var(--border, rgba(255,255,255,0.14));
+  border-radius: 6px; padding: 5px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.tab-btn.active {
+  background: var(--primary, #3b82f6);
+  color: var(--primary-foreground, #ffffff);
+  border-color: transparent;
+}
+table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 7px; border-bottom: 1px solid var(--border, rgba(255,255,255,0.09)); text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted-foreground, #9ca3af); font-weight: 600; font-size: 10.5px; text-transform: uppercase; }
+tr.hl td { background: color-mix(in srgb, var(--primary, #3b82f6) 14%, transparent); font-weight: 650; }
+.pill {
+  display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 650;
+  background: color-mix(in srgb, var(--success, #22c55e) 18%, transparent);
+  color: var(--success, #22c55e);
+}
+.pill.warn {
+  background: color-mix(in srgb, var(--warning, #f59e0b) 18%, transparent);
+  color: var(--warning, #f59e0b);
+}
+.svg-box { width: 100%; overflow: visible; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted-foreground, #9ca3af); margin-top: 6px; }
+.leg-item { display: inline-flex; align-items: center; gap: 5px; }
+.dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+</style>
+</head><body>
+<div class="wrap">
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="lbl">OOB Unseen Bldgs</div>
+      <div class="val" style="color:var(--chart-1,#3b82f6)">0.1190</div>
+      <div class="note">6.82% MdAPE · 95.5% Cov95 (#1)</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Spatial Block (28 Tiles)</div>
+      <div class="val" style="color:var(--chart-3,#10b981)">0.1275</div>
+      <div class="note">7.29% MdAPE · 95.4% Cov95 (#1)</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Within-Unit Future</div>
+      <div class="val" style="color:var(--chart-4,#a855f7)">0.0836</div>
+      <div class="note">4.88% MdAPE · R² 96.0% (M6: 0.0916)</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">2026 Seen / Unseen</div>
+      <div class="val" style="color:var(--chart-2,#f97316)">0.0976 / 0.1467</div>
+      <div class="note">M7 slashes M6 by -0.0080 on 2026 Seen</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hdr">
+      <div class="title">Zero-Leakage Predictive Accuracy Across All 7 Holdout Regimes (Lower is Better)</div>
+      <div class="tabs" style="margin-bottom:0">
+        <button class="tab-btn active" onclick="setMetric('rmse_log', this)">Log RMSE</button>
+        <button class="tab-btn" onclick="setMetric('mdape_pct', this)">Median APE (%)</button>
+      </div>
+    </div>
+    <svg id="svg-bars" class="svg-box" viewBox="0 0 688 265" height="265"></svg>
+    <div class="legend">
+      <span class="leg-item"><span class="dot" style="background:var(--chart-5,#64748b)"></span>M5a Pure Bayesian (0 trees)</span>
+      <span class="leg-item"><span class="dot" style="background:var(--chart-2,#f97316)"></span>Fair LightGBM Pure v4</span>
+      <span class="leg-item"><span class="dot" style="background:var(--chart-6,#eab308)"></span>Fair LightGBM+OOF-TE v4</span>
+      <span class="leg-item"><span class="dot" style="background:var(--chart-3,#10b981)"></span>M6 Static 3L Robinson</span>
+      <span class="leg-item"><span class="dot" style="background:var(--chart-1,#3b82f6)"></span><b>M7 Dynamic 3L Robinson SCM</b></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hdr">
+      <div class="title">Complete 5-Regime Scorecard: Point Accuracy + Exact Student-t Uncertainty Calibration</div>
+      <div class="sub">All models trained on identical PLUTO v4 features &amp; strictly zero-leakage splits</div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Holdout Regime (N)</th>
+          <th>M5a Pure</th>
+          <th>LGBM Pure</th>
+          <th>LGBM+TE</th>
+          <th>M6 Static</th>
+          <th>M7 Dynamic</th>
+          <th>M7 MdAPE</th>
+          <th>M7 Cov95</th>
+        </tr>
+      </thead>
+      <tbody id="tbl-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const R = [{"key": "oob", "label": "OOB Unseen Bldgs", "n": "277k", "M5a": {"n_test": 277466, "n_seen_bldg": 0, "n_seen_line_active": 0, "n_seen_unit": 0, "rmse_log": 0.13447296872340228, "mae_log": 0.09938744205348718, "mdape_pct": 7.636821397235916, "r2": 0.9074639600457836, "elpd_mean": 0.6224271867657352, "cov80": 0.8103335183409859, "cov95": 0.953006854893933}, "LGBM_Pure": {"n_test": 277466, "rmse_log": 0.12064991155056662, "mae_log": 0.08964675940142017, "mdape_pct": 6.9283250162553, "r2": 0.9257505741062231}, "LGBM_TE": {"n_test": 277466, "rmse_log": 0.12443278341000145, "mae_log": 0.09271897826157353, "mdape_pct": 7.177517755795614, "r2": 0.9208437227768919}, "M6": {"n_test": 277466, "n_seen_bldg": 0, "n_seen_line_active": 0, "n_seen_unit": 0, "rmse_log": 0.11890468262917908, "mae_log": 0.08819503771129183, "mdape_pct": 6.812039706832228, "r2": 0.9276499491561169, "elpd_mean": 0.7441101862541595, "cov80": 0.8190517036321567, "cov95": 0.9555008541587078}, "M7": {"n_test": 277466, "n_seen_bldg": 0, "n_seen_line_active": 0, "n_seen_unit": 0, "rmse_log": 0.11904480158556001, "mae_log": 0.08833882757810421, "mdape_pct": 6.824470025101337, "r2": 0.9274793320441991, "elpd_mean": 0.7428218072246162, "cov80": 0.8192319058911722, "cov95": 0.9551728860472994}}, {"key": "spatial", "label": "Spatial Block (28 Tiles)", "n": "206k", "M5a": {"n_test": 205615, "n_seen_bldg": 0, "n_seen_line_active": 0, "n_seen_unit": 0, "rmse_log": 0.15348224757115428, "mae_log": 0.11130528523681081, "mdape_pct": 8.210684674742504, "r2": 0.8813177629398729, "elpd_mean": 0.4695724534456069, "cov80": 0.7957833815626292, "cov95": 0.9366777715633587}, "LGBM_Pure": {"n_test": 205615, "rmse_log": 0.1289534098614403, "mae_log": 0.09531280397028302, "mdape_pct": 7.348688678975872, "r2": 0.9162292892503452}, "LGBM_TE": {"n_test": 205615, "rmse_log": 0.1315761218240479, "mae_log": 0.0971267372700519, "mdape_pct": 7.450681137520772, "r2": 0.9129331608899351}, "M6": {"n_test": 205615, "n_seen_bldg": 0, "n_seen_line_active": 0, "n_seen_unit": 0, "rmse_log": 0.12731225944103972, "mae_log": 0.09412232624388532, "mdape_pct": 7.275693296223235, "r2": 0.9183399061618855, "elpd_mean": 0.6755493948233116, "cov80": 0.8210587748948277, "cov95": 0.9542056756559589}, "M7": {"n_test": 205615, "n_seen_bldg": 0, "n_seen_line_active": 0, "n_seen_unit": 0, "rmse_log": 0.1274620633979836, "mae_log": 0.09424025067429705, "mdape_pct": 7.285053193469741, "r2": 0.9181476198524079, "elpd_mean": 0.6736001021069993, "cov80": 0.8201541716314471, "cov95": 0.9542737640736327}}, {"key": "oou", "label": "OOU Within Bldg", "n": "238k", "M5a": {"n_test": 238355, "n_seen_bldg": 237700, "n_seen_line_active": 124227, "n_seen_unit": 0, "rmse_log": 0.1096136620730237, "mae_log": 0.07762572423454016, "mdape_pct": 5.656358075583411, "r2": 0.9384047878345697, "elpd_mean": 0.8801433669832118, "cov80": 0.8016739736946991, "cov95": 0.9445952465859747}, "LGBM_Pure": {"n_test": 238355, "rmse_log": 0.10207026585050834, "mae_log": 0.07443942473679845, "mdape_pct": 5.6575214739691555, "r2": 0.9465909009398095}, "LGBM_TE": {"n_test": 238355, "rmse_log": 0.0980117548504551, "mae_log": 0.07097219044781103, "mdape_pct": 5.330709914643211, "r2": 0.9507542766392706}, "M6": {"n_test": 238355, "n_seen_bldg": 237700, "n_seen_line_active": 124227, "n_seen_unit": 0, "rmse_log": 0.10303968422764095, "mae_log": 0.07459642123975342, "mdape_pct": 5.611797635039624, "r2": 0.9455714682471966, "elpd_mean": 0.9193660196242498, "cov80": 0.7834910113066644, "cov95": 0.9402026389209373}, "M7": {"n_test": 238355, "rmse_log": 0.09944678675792967, "mae_log": 0.07239418080210473, "mdape_pct": 5.47425461682658, "r2": 0.9493018979381806, "elpd_mean": 0.9505103249131528, "cov80": 0.7775586834763273, "cov95": 0.9438400704831029}}, {"key": "wuf", "label": "Within-Unit Future", "n": "315k", "M5a": {"n_test": 54648, "n_seen_bldg": 54648, "n_seen_line_active": 38714, "n_seen_unit": 54648, "rmse_log": 0.08869260160276586, "mae_log": 0.0654244288405023, "mdape_pct": 5.044343827434386, "r2": 0.9547607622751044, "elpd_mean": 1.0572841052852124, "cov80": 0.818401405357927, "cov95": 0.9502635046113307}, "LGBM_Pure": {"n_test": 54648, "rmse_log": 0.0919489086007186, "mae_log": 0.06859136991945759, "mdape_pct": 5.325307332919977, "r2": 0.9515971655684007}, "LGBM_TE": {"n_test": 54648, "rmse_log": 0.08170557717134382, "mae_log": 0.06096521177399016, "mdape_pct": 4.74272492344989, "r2": 0.9617481992353454}, "M6": {"n_test": 54648, "n_seen_bldg": 54648, "n_seen_line_active": 38714, "n_seen_unit": 54648, "rmse_log": 0.09157537125296199, "mae_log": 0.06858018938253668, "mdape_pct": 5.344412070894465, "r2": 0.951772153919029, "elpd_mean": 1.0153685931688294, "cov80": 0.7776679841897233, "cov95": 0.93522178304787}, "M7": {"n_test": 54648, "rmse_log": 0.08359557225261227, "mae_log": 0.0624539285349421, "mdape_pct": 4.880858913850087, "r2": 0.9598798769019852, "elpd_mean": 1.090516199230167, "cov80": 0.7588200849070414, "cov95": 0.939467135119309}}, {"key": "oot_all", "label": "2026 Holdout (All)", "n": "57k", "M5a": {"n_test": 190381, "n_seen_bldg": 177921, "n_seen_line_active": 106620, "n_seen_unit": 114930, "rmse_log": 0.121303179961039, "mae_log": 0.08891842004394661, "mdape_pct": 6.867657356289944, "r2": 0.9165950477156428, "elpd_mean": 0.790382484445308, "cov80": 0.7977791901502777, "cov95": 0.940104317132487}, "LGBM_Pure": {"n_test": 190381, "rmse_log": 0.11679234025102478, "mae_log": 0.0868791091577289, "mdape_pct": 6.671977534331148, "r2": 0.9337773061022598}, "LGBM_TE": {"n_test": 190381, "rmse_log": 0.11168112095920694, "mae_log": 0.08259148343779611, "mdape_pct": 6.320498983647475, "r2": 0.939673504550276}, "M6": {"n_test": 190381, "n_seen_bldg": 177921, "n_seen_line_active": 106620, "n_seen_unit": 114930, "rmse_log": 0.11728684787092129, "mae_log": 0.08744295172194658, "mdape_pct": 6.76692260400132, "r2": 0.9220266675960547, "elpd_mean": 0.7383151120033523, "cov80": 0.6957364442880329, "cov95": 0.8954622572630672}, "M7": {"n_test": 190381, "rmse_log": 0.11247266758789505, "mae_log": 0.08399177059869814, "mdape_pct": 6.504822186204352, "r2": 0.9378065182347732, "elpd_mean": 0.7727639184356618, "cov80": 0.6907569557886554, "cov95": 0.9091400927613575}}, {"key": "oot_su", "label": "2026 Seen Unit", "n": "31k", "M5a": {"n_test": 114930, "n_seen_bldg": 114930, "n_seen_line_active": 83288, "n_seen_unit": 114930, "rmse_log": 0.10098705505038884, "mae_log": 0.07637670860746115, "mdape_pct": 6.080592867488664, "r2": 0.9379059621266973, "elpd_mean": 0.941662026589637, "cov80": 0.8260680414165144, "cov95": 0.9535195336291655}, "LGBM_Pure": {"n_test": 114930, "rmse_log": 0.10498531236942953, "mae_log": 0.07996500829543665, "mdape_pct": 6.302174937150852, "r2": 0.943814645138189}, "LGBM_TE": {"n_test": 114930, "rmse_log": 0.09682179696014395, "mae_log": 0.07398261535402331, "mdape_pct": 5.877287958410424, "r2": 0.9539424441179887}, "M6": {"n_test": 114930, "n_seen_bldg": 114930, "n_seen_line_active": 83288, "n_seen_unit": 114930, "rmse_log": 0.10228353896948217, "mae_log": 0.0783691270571154, "mdape_pct": 6.240354540251935, "r2": 0.9363013865495229, "elpd_mean": 0.8595797404800782, "cov80": 0.7106238580005221, "cov95": 0.9054467937005134}, "M7": {"n_test": 114930, "rmse_log": 0.09759318367446544, "mae_log": 0.07513784117427863, "mdape_pct": 6.032426252775291, "r2": 0.9525737599458802, "elpd_mean": 0.8799730137807475, "cov80": 0.6913164534934307, "cov95": 0.9156269033324632}}, {"key": "oot_ub", "label": "2026 Unseen Bldg", "n": "12k", "M5a": {"n_test": 12460, "n_seen_bldg": 0, "n_seen_line_active": 0, "n_seen_unit": 0, "rmse_log": 0.1618066519445382, "mae_log": 0.11934536098878575, "mdape_pct": 9.092764863128657, "r2": 0.8599705078775276, "elpd_mean": 0.43129288880739386, "cov80": 0.7789727126805779, "cov95": 0.9319422150882825}, "LGBM_Pure": {"n_test": 12460, "rmse_log": 0.15203296920061024, "mae_log": 0.11281910573495577, "mdape_pct": 8.736607386247226, "r2": 0.8952964275827606}, "LGBM_TE": {"n_test": 12460, "rmse_log": 0.15581459915992285, "mae_log": 0.11537887177648155, "mdape_pct": 8.860132289681026, "r2": 0.8882176157343462}, "M6": {"n_test": 12460, "n_seen_bldg": 0, "n_seen_line_active": 0, "n_seen_unit": 0, "rmse_log": 0.1462379558819437, "mae_log": 0.10888928332172187, "mdape_pct": 8.453632458627586, "r2": 0.8856208180810426, "elpd_mean": 0.5163498148863724, "cov80": 0.7342696629213483, "cov95": 0.9155698234349919}, "M7": {"n_test": 12460, "n_seen_bldg": 0, "n_seen_line_active": 0, "n_seen_unit": 0, "rmse_log": 0.14666433844311416, "mae_log": 0.10920710332508993, "mdape_pct": 8.409396169015526, "r2": 0.8849528603546208, "elpd_mean": 0.5137294871736799, "cov80": 0.7321027287319423, "cov95": 0.9128410914927769}}];
+const ns = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(ns, tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+const models = [
+  {k:"M5a", col:"var(--chart-5,#64748b)"},
+  {k:"LGBM_Pure", col:"var(--chart-2,#f97316)"},
+  {k:"LGBM_TE", col:"var(--chart-6,#eab308)"},
+  {k:"M6", col:"var(--chart-3,#10b981)"},
+  {k:"M7", col:"var(--chart-1,#3b82f6)"},
+];
+
+let curMetric = "rmse_log";
+function setMetric(m, btn) {
+  curMetric = m;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  drawBars();
+}
+
+function drawBars() {
+  const svg = document.getElementById("svg-bars");
+  svg.innerHTML = "";
+  const W=688, H=265, L=44, Rpad=12, T=16, B=44;
+  const maxV = curMetric === "rmse_log" ? 0.17 : 10.0;
+  const minV = curMetric === "rmse_log" ? 0.06 : 3.5;
+  const ys = v => T + (maxV - v) / (maxV - minV) * (H - T - B);
+  const ticks = curMetric === "rmse_log" ? [0.08, 0.10, 0.12, 0.14, 0.16] : [4, 5.5, 7, 8.5, 10];
+  ticks.forEach(v => {
+    el("line", {x1:L, x2:W-Rpad, y1:ys(v), y2:ys(v), stroke:"currentColor", "stroke-opacity":0.12}, svg);
+    const tx = el("text", {x:L-6, y:ys(v)+3, "text-anchor":"end", fill:"currentColor", "fill-opacity":0.6, "font-size":9.5}, svg);
+    tx.textContent = curMetric === "rmse_log" ? v.toFixed(2) : v.toFixed(1) + "%";
+  });
+
+  const grpW = (W - L - Rpad) / R.length;
+  const bw = 12, gap = 2.5;
+  const totBarW = models.length * bw + (models.length - 1) * gap;
+
+  R.forEach((reg, gi) => {
+    const gx = L + gi * grpW + (grpW - totBarW) / 2;
+    models.forEach((m, mi) => {
+      const val = reg[m.k][curMetric];
+      const x = gx + mi * (bw + gap);
+      const yTop = ys(Math.min(Math.max(val, minV), maxV));
+      const yBot = ys(minV);
+      el("rect", {x:x, y:yTop, width:bw, height:Math.max(yBot - yTop, 2), rx:2.5, fill:m.col, "fill-opacity":m.k==="M7"?0.96:0.78}, svg);
+      if (m.k === "M7") {
+        const lbl = el("text", {x:x + bw/2, y:yTop - 4, "text-anchor":"middle", fill:"var(--chart-1,#3b82f6)", "font-size":9, "font-weight":700}, svg);
+        lbl.textContent = curMetric === "rmse_log" ? val.toFixed(4) : val.toFixed(2) + "%";
+      }
+    });
+    const cx = L + (gi + 0.5) * grpW;
+    const parts = reg.label.split(" ");
+    const l1 = parts.slice(0, 2).join(" "), l2 = parts.slice(2).join(" ");
+    const t1 = el("text", {x:cx, y:H-24, "text-anchor":"middle", fill:"currentColor", "fill-opacity":0.82, "font-size":9.5, "font-weight":600}, svg);
+    t1.textContent = l1;
+    if (l2) {
+      const t2 = el("text", {x:cx, y:H-12, "text-anchor":"middle", fill:"currentColor", "fill-opacity":0.62, "font-size":9}, svg);
+      t2.textContent = l2;
+    }
+  });
+}
+
+function fillTable() {
+  const tb = document.getElementById("tbl-body");
+  tb.innerHTML = "";
+  R.forEach(reg => {
+    const best = Math.min(reg.M5a.rmse_log, reg.LGBM_Pure.rmse_log, reg.LGBM_TE.rmse_log, reg.M6.rmse_log, reg.M7.rmse_log);
+    const fmt = (v) => Math.abs(v - best) < 0.00025 ? `<b>${v.toFixed(4)}</b>` : v.toFixed(4);
+    const cov = reg.M7.cov95 ? (100 * reg.M7.cov95).toFixed(1) + "%" : "—";
+    const tr = document.createElement("tr");
+    if (["oob", "spatial", "wuf", "oot_ub"].includes(reg.key)) tr.className = "hl";
+    tr.innerHTML = `
+      <td>${reg.label} <span style="opacity:0.55">(${reg.n})</span></td>
+      <td>${fmt(reg.M5a.rmse_log)}</td>
+      <td>${fmt(reg.LGBM_Pure.rmse_log)}</td>
+      <td>${fmt(reg.LGBM_TE.rmse_log)}</td>
+      <td>${fmt(reg.M6.rmse_log)}</td>
+      <td style="color:var(--chart-1,#3b82f6)">${fmt(reg.M7.rmse_log)}</td>
+      <td>${reg.M7.mdape_pct.toFixed(2)}%</td>
+      <td><span class="pill">${cov}</span></td>
+    `;
+    tb.appendChild(tr);
+  });
+}
+
+drawBars();
+fillTable();
+</script>
+</body></html>

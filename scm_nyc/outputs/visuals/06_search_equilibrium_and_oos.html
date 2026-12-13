@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  margin: 0 0 3px 0;
+}
+.card-sub {
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+  margin: 0 0 12px 0;
+}
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+@media (max-width: 560px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+.kpi {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.kpi-label { font-size: 10.5px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi-val { font-size: 17px; font-weight: 700; font-family: var(--font-mono); margin-top: 2px; color: var(--foreground); }
+.kpi-sub { font-size: 10.5px; color: var(--muted-foreground); margin-top: 1px; }
+.mono { font-family: var(--font-mono); }
+.pill {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+}
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted-foreground); margin: 4px 0 8px 0; }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.swatch-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+svg text { font-family: var(--font-sans); fill: var(--foreground); }
+svg .axis-label { font-size: 10px; fill: var(--muted-foreground); font-family: var(--font-mono); }
+svg .grid-line { stroke: var(--border); stroke-width: 1; stroke-dasharray: 2,3; }
+svg .zero-line { stroke: var(--muted-foreground); stroke-width: 1.2; stroke-dasharray: 4,3; opacity: 0.7; }
+.tooltip {
+  position: fixed;
+  pointer-events: none;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  font-size: 11.5px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+  z-index: 999;
+  display: none;
+  max-width: 260px;
+}
+table.data-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+table.data-tbl th {
+  text-align: left; font-weight: 600; color: var(--muted-foreground);
+  border-bottom: 1px solid var(--border); padding: 6px 6px; font-size: 10.5px; text-transform: uppercase;
+}
+table.data-tbl td { padding: 6px 6px; border-bottom: 1px solid var(--border); font-family: var(--font-mono); }
+table.data-tbl td.txt { font-family: var(--font-sans); }
+table.data-tbl tr:last-child td { border-bottom: none; }
+.tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.tab-btn {
+  border: 1px solid var(--border); background: var(--secondary); color: var(--muted-foreground);
+  padding: 5px 10px; border-radius: var(--radius); font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.tab-btn.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="card" style="margin-bottom:12px;">
+  <div class="card-title">Structural Search &amp; Pricing Friction: Causal Response to Initial Overpricing δ₀ = log(P₀ / R*)</div>
+  <div class="card-sub">Within-unit FE (+10% initial overpricing on the same apartment): +8.9 Days on Market, +17.1pp Price Cut Risk, +2.0pp Delisting Risk.</div>
+  <div class="legend">
+    <span class="legend-item"><span class="swatch-dot" style="background:var(--chart-1)"></span>Mean Days on Market (Left)</span>
+    <span class="legend-item"><span class="swatch-dot" style="background:var(--destructive)"></span>Price-Cut Probability % (Right)</span>
+    <span class="legend-item"><span class="swatch-dot" style="background:var(--warning)"></span>Delisting Failure % (Right)</span>
+  </div>
+  <div id="search-chart" style="height:215px;"></div>
+</div>
+
+<div class="card">
+  <div class="card-title">Strict Zero-Leakage 4-Split Out-of-Sample Generalization &amp; Posterior Calibration</div>
+  <div class="card-sub">All splits evaluated strictly out-of-sample (unseen BBLs, unseen units, repeat future listings, and forward-looking 2026 forecast trained ≤ 2025). Ideal 95% empirical coverage = 95.0%.</div>
+  <table class="data-tbl">
+    <thead>
+      <tr><th>Model</th><th>Holdout Regime</th><th>RMSE (log)</th><th>MdAPE</th><th>R²</th><th>ELPD</th><th>95% Cov</th></tr>
+    </thead>
+    <tbody><tr style=''><td class='txt'>M0 Naive OLS</td><td class='txt'>Out-of-Building (10% Lots)</td><td>0.1503</td><td>8.99%</td><td>0.8845</td><td>+0.476</td><td>94.7%</td></tr><tr style=''><td class='txt'>M1 Hier Gaussian CRE</td><td class='txt'>Out-of-Building (10% Lots)</td><td>0.1500</td><td>8.90%</td><td>0.8849</td><td>+0.456</td><td>94.4%</td></tr><tr style='font-weight:700;'><td class='txt'>M2 Full Student-t SCM</td><td class='txt'>Out-of-Building (10% Lots)</td><td>0.1515</td><td>8.62%</td><td>0.8826</td><td>+0.508</td><td>94.7%</td></tr><tr style=''><td class='txt'>M0 Naive OLS</td><td class='txt'>Out-of-Unit (Seen Bldg)</td><td>0.1487</td><td>8.66%</td><td>0.8867</td><td>+0.487</td><td>94.9%</td></tr><tr style='font-weight:700;'><td class='txt'>M2 Full Student-t SCM</td><td class='txt'>Out-of-Unit (Seen Bldg)</td><td>0.1161</td><td>6.11%</td><td>0.9309</td><td>+0.814</td><td>94.5%</td></tr><tr style=''><td class='txt'>M0 Naive OLS</td><td class='txt'>Within-Unit Future</td><td>0.1399</td><td>8.61%</td><td>0.8874</td><td>+0.544</td><td>95.8%</td></tr><tr style='font-weight:700;'><td class='txt'>M2 Full Student-t SCM</td><td class='txt'>Within-Unit Future</td><td>0.0912</td><td>5.26%</td><td>0.9522</td><td>+1.025</td><td>94.3%</td></tr><tr style='font-weight:700;'><td class='txt'>M2 Full Student-t SCM</td><td class='txt'>Out-of-Time 2026 (All)</td><td>0.1184</td><td>6.35%</td><td>0.9205</td><td>+0.642</td><td>97.3%</td></tr><tr style='font-weight:700;'><td class='txt'>M2 Full Student-t SCM</td><td class='txt'>Out-of-Time 2026 (Seen Unit)</td><td>0.0955</td><td>5.55%</td><td>0.9444</td><td>+0.759</td><td>98.1%</td></tr></tbody>
+  </table>
+</div>
+
+<div id="tip" class="tooltip"></div>
+<script>
+const tip = document.getElementById('tip');
+function showTip(ev, html) {
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  const x = Math.min(ev.clientX + 12, window.innerWidth - w - 8);
+  const y = Math.max(8, Math.min(ev.clientY - h - 10, window.innerHeight - h - 8));
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+
+const curve = [{"delta0_lo": -0.2, "delta0_hi": -0.12, "delta0_mid": -0.16, "delta0_mean": -0.14985315785904538, "n": 49168, "p_price_cut": 0.051924015619915394, "p_concession": 0.036019362186788154, "mean_dom": 14.97000081353726, "median_dom": 8.0, "p_delisted": 0.20267246989912138, "p_cleared": 0.7973275301008786, "realized_net_to_rstar": 0.9145806410191265, "expected_annual_rev_index": 0.87707030419693}, {"delta0_lo": -0.12, "delta0_hi": -0.08, "delta0_mid": -0.1, "delta0_mean": -0.09698623928226639, "n": 80179, "p_price_cut": 0.06635153843275671, "p_concession": 0.03438556230434403, "mean_dom": 14.699622095561182, "median_dom": 8.0, "p_delisted": 0.20736102969605508, "p_cleared": 0.7926389703039449, "realized_net_to_rstar": 0.9300606596239983, "expected_annual_rev_index": 0.8926043850420227}, {"delta0_lo": -0.08, "delta0_hi": -0.05, "delta0_mid": -0.065, "delta0_mean": -0.06322687509427927, "n": 135861, "p_price_cut": 0.07941940659939202, "p_concession": 0.03125253015950125, "mean_dom": 14.915619640662147, "median_dom": 8.0, "p_delisted": 0.21128947968879958, "p_cleared": 0.7887105203112004, "realized_net_to_rstar": 0.9478475461337134, "expected_annual_rev_index": 0.909114029762575}, {"delta0_lo": -0.05, "delta0_hi": -0.03, "delta0_mid": -0.04, "delta0_mean": -0.03922284918472753, "n": 161124, "p_price_cut": 0.09161887738636082, "p_concession": 0.028934236985179117, "mean_dom": 15.383176932052333, "median_dom": 8.0, "p_delisted": 0.21369255976763238, "p_cleared": 0.7863074402323676, "realized_net_to_rstar": 0.9641770032915228, "expected_annual_rev_index": 0.9235410979889215}, {"delta0_lo": -0.03, "delta0_hi": -0.015, "delta0_mid": -0.0225, "delta0_mean": -0.022156360085393078, "n": 176051, "p_price_cut": 0.104867339577736, "p_concession": 0.029582336936455914, "mean_dom": 15.80294914541809, "median_dom": 8.0, "p_delisted": 0.21606239101169547, "p_cleared": 0.7839376089883046, "realized_net_to_rstar": 0.97735558980502, "expected_annual_rev_index": 0.9350402454689136}, {"delta0_lo": -0.015, "delta0_hi": 0.0, "delta0_mid": -0.0075, "delta0_mean": -0.007292242999756713, "n": 219886, "p_price_cut": 0.12445085180502624, "p_concession": 0.030693177373730025, "mean_dom": 16.44409375767443, "median_dom": 9.0, "p_delisted": 0.2226653811520515, "p_cleared": 0.7773346188479485, "realized_net_to_rstar": 0.9894705938386447, "expected_annual_rev_index": 0.9448926562618106}, {"delta0_lo": 0.0, "delta0_hi": 0.015, "delta0_mid": 0.0075, "delta0_mean": 0.007439429623496575, "n": 232197, "p_price_cut": 0.15862392709638798, "p_concession": 0.03855346968307084, "mean_dom": 17.756486948582452, "median_dom": 9.0, "p_delisted": 0.22669112865368632, "p_cleared": 0.7733088713463137, "realized_net_to_rstar": 1.001138222431716, "expected_annual_rev_index": 0.952434940841755}, {"delta0_lo": 0.015, "delta0_hi": 0.03, "delta0_mid": 0.0225, "delta0_mean": 0.02228619345836921, "n": 204955, "p_price_cut": 0.21401283208509184, "p_concession": 0.054973042863067506, "mean_dom": 19.61342245858847, "median_dom": 11.0, "p_delisted": 0.22158522602522504, "p_cleared": 0.778414773974775, "realized_net_to_rstar": 1.011281900065287, "expected_annual_rev_index": 0.9569402586113022}, {"delta0_lo": 0.03, "delta0_hi": 0.05, "delta0_mid": 0.04, "delta0_mean": 0.03950088052995688, "n": 215517, "p_price_cut": 0.28058575425604476, "p_concession": 0.08822969881726267, "mean_dom": 22.137970554527023, "median_dom": 13.0, "p_delisted": 0.2195604059076546, "p_cleared": 0.7804395940923454, "realized_net_to_rstar": 1.0209920047093473, "expected_annual_rev_index": 0.9590668240609553}, {"delta0_lo": 0.05, "delta0_hi": 0.075, "delta0_mid": 0.0625, "delta0_mean": 0.06169930495357642, "n": 190363, "p_price_cut": 0.35201693606425616, "p_concession": 0.14592646680289761, "mean_dom": 25.435762201688352, "median_dom": 15.0, "p_delisted": 0.21718506222322614, "p_cleared": 0.7828149377767739, "realized_net_to_rstar": 1.0309679722249945, "expected_annual_rev_index": 0.9591228868028799}, {"delta0_lo": 0.075, "delta0_hi": 0.1, "delta0_mid": 0.0875, "delta0_mean": 0.08662931939940799, "n": 127365, "p_price_cut": 0.40356455855219253, "p_concession": 0.22092411573038118, "mean_dom": 28.75834020335257, "median_dom": 17.0, "p_delisted": 0.21688847014485926, "p_cleared": 0.7831115298551408, "realized_net_to_rstar": 1.0400036645385253, "expected_annual_rev_index": 0.9580618037233684}, {"delta0_lo": 0.1, "delta0_hi": 0.14, "delta0_mid": 0.12000000000000001, "delta0_mean": 0.11787225844936398, "n": 121085, "p_price_cut": 0.435247966304662, "p_concession": 0.31031919725812446, "mean_dom": 32.95011768592311, "median_dom": 20.0, "p_delisted": 0.21535285130280382, "p_cleared": 0.7846471486971962, "realized_net_to_rstar": 1.0501547181570547, "expected_annual_rev_index": 0.9553527413030758}, {"delta0_lo": 0.14, "delta0_hi": 0.2, "delta0_mid": 0.17, "delta0_mean": 0.16541601635420394, "n": 83192, "p_price_cut": 0.44488652755072605, "p_concession": 0.4197639196076546, "mean_dom": 37.71887921915569, "median_dom": 22.0, "p_delisted": 0.2212111741513607, "p_cleared": 0.7787888258486393, "realized_net_to_rstar": 1.0654772841212656, "expected_annual_rev_index": 0.9553715060650354}, {"delta0_lo": 0.2, "delta0_hi": 0.3, "delta0_mid": 0.25, "delta0_mean": 0.2370680681310763, "n": 41667, "p_price_cut": 0.442172462620299, "p_concession": 0.5148918808649531, "mean_dom": 42.14102287181703, "median_dom": 24.0, "p_delisted": 0.21777425780593757, "p_cleared": 0.7822257421940624, "realized_net_to_rstar": 1.0903539284231882, "expected_annual_rev_index": 0.9644672713381002}];
+(function() {
+  const el = document.getElementById('search-chart');
+  const W = 680, H = 210, ml = 46, mr = 46, mt = 14, mb = 28;
+  const xs = curve.map(d => d.delta0_mean * 100);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const xS = v => ml + ((v - minX) / (maxX - minX)) * (W - ml - mr);
+  const maxDom = Math.ceil(Math.max(...curve.map(d => d.mean_dom), 50) / 10) * 10;
+  const yDom = v => mt + ((maxDom - v) / maxDom) * (H - mt - mb);
+  const maxP = Math.ceil(Math.max(...curve.map(d => Math.max(d.p_price_cut, d.p_delisted) * 100), 50) / 10) * 10;
+  const yProb = v => mt + ((maxP - v) / maxP) * (H - mt - mb);
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+  for (let k = 0; k <= 4; k++) {
+    const dv = (maxDom / 4) * k, pv = (maxP / 4) * k;
+    const py = yDom(dv);
+    s += `<line x1="${ml}" y1="${py}" x2="${W-mr}" y2="${py}" class="grid-line" />`;
+    s += `<text x="${ml-5}" y="${py+3.5}" text-anchor="end" class="axis-label" fill="var(--chart-1)">${Math.round(dv)}d</text>`;
+    s += `<text x="${W-mr+5}" y="${py+3.5}" text-anchor="start" class="axis-label" fill="var(--destructive)">${Math.round(pv)}%</text>`;
+  }
+  const x0 = xS(0);
+  s += `<line x1="${x0}" y1="${mt}" x2="${x0}" y2="${H-mb}" class="zero-line" />`;
+  s += `<text x="${x0+4}" y="${mt+11}" font-size="9.2" fill="var(--muted-foreground)">Fair Market Rent (δ₀ = 0%)</text>`;
+
+  s += `<polyline points="${curve.map(d => `${xS(d.delta0_mean*100).toFixed(1)},${yDom(d.mean_dom).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--chart-1)" stroke-width="2.3" />`;
+  s += `<polyline points="${curve.map(d => `${xS(d.delta0_mean*100).toFixed(1)},${yProb(d.p_price_cut*100).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--destructive)" stroke-width="2" />`;
+  s += `<polyline points="${curve.map(d => `${xS(d.delta0_mean*100).toFixed(1)},${yProb(d.p_delisted*100).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--warning)" stroke-width="1.8" stroke-dasharray="4,2" />`;
+
+  curve.forEach((d, i) => {
+    const cx = xS(d.delta0_mean * 100);
+    s += `<circle cx="${cx}" cy="${yDom(d.mean_dom)}" r="3.2" fill="var(--chart-1)" class="spt" data-i="${i}" style="cursor:pointer;" />`;
+    s += `<circle cx="${cx}" cy="${yProb(d.p_price_cut*100)}" r="2.8" fill="var(--destructive)" class="spt" data-i="${i}" style="cursor:pointer;" />`;
+  });
+  [-15, -10, -5, 0, 5, 10, 15, 20].forEach(t => {
+    if (t >= minX - 1 && t <= maxX + 1) {
+      s += `<text x="${xS(t)}" y="${H-8}" text-anchor="middle" class="axis-label">${t>0?'+':''}${t}%</text>`;
+    }
+  });
+  s += '</svg>';
+  el.innerHTML = s;
+  el.querySelectorAll('.spt').forEach(c => {
+    const d = curve[+c.dataset.i];
+    c.addEventListener('mousemove', ev => showTip(ev, `<b>Initial Markup δ₀ = ${(d.delta0_mean*100)>=0?'+':''}${(d.delta0_mean*100).toFixed(1)}% (n=${d.n.toLocaleString()})</b><br/>Mean DOM: <span class="mono">${d.mean_dom.toFixed(1)} days</span> (med ${d.median_dom.toFixed(0)}d)<br/>Price Cut Prob: <span class="mono">${(100*d.p_price_cut).toFixed(1)}%</span><br/>Concession Prob: <span class="mono">${(100*d.p_concession).toFixed(1)}%</span><br/>Delisted Risk: <span class="mono">${(100*d.p_delisted).toFixed(1)}%</span><br/>Realized Net / R*: <span class="mono">${(100*d.realized_net_to_rstar).toFixed(1)}%</span>`));
+    c.addEventListener('mouseleave', hideTip);
+  });
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  margin: 0 0 3px 0;
+}
+.card-sub {
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+  margin: 0 0 12px 0;
+}
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+@media (max-width: 560px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+.kpi {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.kpi-label { font-size: 10.5px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi-val { font-size: 17px; font-weight: 700; font-family: var(--font-mono); margin-top: 2px; color: var(--foreground); }
+.kpi-sub { font-size: 10.5px; color: var(--muted-foreground); margin-top: 1px; }
+.mono { font-family: var(--font-mono); }
+.pill {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+}
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted-foreground); margin: 4px 0 8px 0; }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.swatch-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+svg text { font-family: var(--font-sans); fill: var(--foreground); }
+svg .axis-label { font-size: 10px; fill: var(--muted-foreground); font-family: var(--font-mono); }
+svg .grid-line { stroke: var(--border); stroke-width: 1; stroke-dasharray: 2,3; }
+svg .zero-line { stroke: var(--muted-foreground); stroke-width: 1.2; stroke-dasharray: 4,3; opacity: 0.7; }
+.tooltip {
+  position: fixed;
+  pointer-events: none;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  font-size: 11.5px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+  z-index: 999;
+  display: none;
+  max-width: 260px;
+}
+table.data-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+table.data-tbl th {
+  text-align: left; font-weight: 600; color: var(--muted-foreground);
+  border-bottom: 1px solid var(--border); padding: 6px 6px; font-size: 10.5px; text-transform: uppercase;
+}
+table.data-tbl td { padding: 6px 6px; border-bottom: 1px solid var(--border); font-family: var(--font-mono); }
+table.data-tbl td.txt { font-family: var(--font-sans); }
+table.data-tbl tr:last-child td { border-bottom: none; }
+.tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.tab-btn {
+  border: 1px solid var(--border); background: var(--secondary); color: var(--muted-foreground);
+  padding: 5px 10px; border-radius: var(--radius); font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.tab-btn.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="kpi-row">
+  <div class="kpi"><div class="kpi-label">3-Level Hierarchy</div><div class="kpi-val">1,770,399</div><div class="kpi-sub">143k Bldgs → 176k Lines → 1.45M Units</div></div>
+  <div class="kpi"><div class="kpi-label">11 SVC 2D GPs</div><div class="kpi-val">15.1% var</div><div class="kpi-sub">Cuts unobs. α_b −43%, α_u −31%</div></div>
+  <div class="kpi"><div class="kpi-label">M4a Fixed-Only R²</div><div class="kpi-val">90.89%</div><div class="kpi-sub">Full 3L R² 97.75% · R̂≤1.023</div></div>
+  <div class="kpi"><div class="kpi-label">Arch. Line Scale <span style="text-transform:none">τ_ℓ</span></div><div class="kpi-val">1.74%</div><div class="kpi-sub">Absorbs 58.5% of within-bldg sqft var</div></div>
+</div>
+
+<div class="card" style="margin-bottom:12px;">
+  <div class="card-title">Gold-Standard Natural Experiment #6: Within-Architectural-Line Floor × Elevator Curve</div>
+  <div class="card-sub">Comparing apartments in the literally identical vertical stack (#2B, #3B, #4B, …, #30B — absorbing 164,565 Building×Line FEs + Boro×Bed×Month FEs across 1,477,497 listings; absorbs 58.5% of within-bldg log-sqft variance, SD 0.253 → 0.163).</div>
+  <div class="legend">
+    <span class="legend-item"><span class="swatch-dot" style="background:var(--destructive)"></span>Walk-Up Same-Stack (n=442,848)</span>
+    <span class="legend-item"><span class="swatch-dot" style="background:var(--chart-1)"></span>Elevator Same-Stack (n=1,008,344)</span>
+  </div>
+  <div id="wl-floor" style="height:220px;"></div>
+</div>
+
+<div class="card">
+  <div class="card-title">Hierarchical CATE Heterogeneity Across NYC Boroughs, Building Tiers &amp; Post-WFH Regime (M3)</div>
+  <div class="card-sub">Posterior Conditional Average Treatment Effects (95% CI) estimated jointly inside the 3-level collapsed Bayesian SCM with empirical-Bayes shrinkage.</div>
+  <div id="cate-chart" style="height:425px;"></div>
+</div>
+
+<div id="tip" class="tooltip"></div>
+<script>
+const tip = document.getElementById('tip');
+function showTip(ev, html) {
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  const x = Math.min(ev.clientX + 12, window.innerWidth - w - 8);
+  const y = Math.max(8, Math.min(ev.clientY - h - 10, window.innerHeight - h - 8));
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+
+const wuPts = [{"bin": "floor_1", "coef": 0.023204866325408035, "se": 0.0009477763468240237, "pct": 2.3476193877910445, "ci95_lo_pct": 2.157670671230516, "ci95_hi_pct": 2.5379212889405034, "n": 94566, "floor": 1}, {"bin": "floor_2_ref", "coef": 0.0, "se": 0.0, "pct": 0.0, "n": 124149, "floor": 2}, {"bin": "floor_3", "coef": 0.0009020924583441361, "se": 0.0005876809857168211, "pct": 0.09024994661228636, "ci95_lo_pct": -0.024973108566073154, "ci95_hi_pct": 0.20560579847854754, "n": 114684, "floor": 3}, {"bin": "floor_4", "coef": 0.002925323859041708, "se": 0.0008234815905231475, "pct": 0.29296067941877446, "ci95_lo_pct": 0.1312160071306412, "ci95_hi_pct": 0.45496662226822693, "n": 73653, "floor": 4}, {"bin": "floor_5", "coef": -0.0029092864665900024, "se": 0.0011664530508219868, "pct": -0.2905058593742571, "ci95_lo_pct": -0.5182061001125393, "ci95_hi_pct": -0.062284443880267215, "n": 31542, "floor": 5}, {"bin": "floor_6p", "coef": -0.00406085377577546, "se": 0.0031121588131984464, "pct": -0.4052619658700629, "ci95_lo_pct": -1.010923967681543, "ci95_hi_pct": 0.20410576262501756, "n": 4254, "floor": 6}];
+const elPts = [{"bin": "floor_1", "coef": 0.0039613207959918895, "se": 0.0014614226012229666, "pct": 0.3969177197699958, "ci95_lo_pct": 0.10975343480901234, "ci95_hi_pct": 0.6849057339254783, "n": 63208, "floor": 1}, {"bin": "floor_2_ref", "coef": 0.0, "se": 0.0, "pct": 0.0, "n": 111769, "floor": 2}, {"bin": "floor_3", "coef": 0.0034816568491443014, "se": 0.0007523129470660432, "pct": 0.34877248565481356, "ci95_lo_pct": 0.20091390935201847, "ci95_hi_pct": 0.49684924518300644, "n": 121600, "floor": 3}, {"bin": "floor_4_5", "coef": 0.012688833357681903, "se": 0.0008197142124802185, "pct": 1.2769678183971456, "ci95_lo_pct": 1.1143828480785212, "ci95_hi_pct": 1.4398142141611725, "n": 215606, "floor": 4.5}, {"bin": "floor_6_10", "coef": 0.03128631139845921, "se": 0.0010149423172621623, "pct": 3.178087222527415, "ci95_lo_pct": 2.9730404170172475, "ci95_hi_pct": 3.383542330951439, "n": 229127, "floor": 8}, {"bin": "floor_11_15", "coef": 0.0524545074645128, "se": 0.0014190291038404016, "pct": 5.385461846937845, "ci95_lo_pct": 5.092760806426644, "ci95_hi_pct": 5.678978109148969, "n": 88427, "floor": 13}, {"bin": "floor_16_25", "coef": 0.07859625236540996, "se": 0.002177827936445507, "pct": 8.176747282949393, "ci95_lo_pct": 7.715974326185959, "ci95_hi_pct": 8.639491272505428, "n": 103070, "floor": 20}, {"bin": "floor_26_35", "coef": 0.11745187306737224, "se": 0.0036442281876800276, "pct": 12.462750376917464, "ci95_lo_pct": 11.662326117018429, "ci95_hi_pct": 13.268912283685562, "n": 47595, "floor": 30}, {"bin": "floor_36p", "coef": 0.1757955244911487, "se": 0.00597269285153551, "pct": 19.21942591982113, "ci95_lo_pct": 17.831923562758533, "ci95_hi_pct": 20.62326648755399, "n": 27942, "floor": 40}];
+(function() {
+  const el = document.getElementById('wl-floor');
+  const W = 680, H = 216, ml = 48, mr = 16, mt = 14, mb = 32;
+  const fMap = f => Math.sqrt(f);
+  const xS = f => ml + ((fMap(f) - fMap(1)) / (fMap(40) - fMap(1))) * (W - ml - mr);
+  const vals = [...wuPts, ...elPts].flatMap(d => [d.ci95_lo_pct ?? d.pct, d.ci95_hi_pct ?? d.pct]);
+  const minY = Math.floor(Math.min(...vals, -4) / 4) * 4;
+  const maxY = Math.ceil(Math.max(...vals, 20) / 4) * 4;
+  const yS = v => mt + ((maxY - v) / (maxY - minY)) * (H - mt - mb);
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+  for (let y = minY; y <= maxY; y += 4) {
+    const py = yS(y);
+    s += `<line x1="${ml}" y1="${py}" x2="${W-mr}" y2="${py}" class="${y===0?'zero-line':'grid-line'}" />`;
+    s += `<text x="${ml-6}" y="${py+3.5}" text-anchor="end" class="axis-label">${y>0?'+':''}${y}%</text>`;
+  }
+  [1, 2, 3, 5, 8, 13, 20, 30, 40].forEach(f => {
+    const px = xS(f);
+    s += `<line x1="${px}" y1="${mt}" x2="${px}" y2="${H-mb}" class="grid-line" />`;
+    s += `<text x="${px}" y="${H-14}" text-anchor="middle" class="axis-label">F${f}</text>`;
+  });
+  function draw(arr, col, tag) {
+    const top = arr.map(d => `${xS(d.floor).toFixed(1)},${yS(d.ci95_hi_pct ?? d.pct).toFixed(1)}`).join(' ');
+    const bot = [...arr].reverse().map(d => `${xS(d.floor).toFixed(1)},${yS(d.ci95_lo_pct ?? d.pct).toFixed(1)}`).join(' ');
+    s += `<polygon points="${top} ${bot}" fill="${col}" fill-opacity="0.18" />`;
+    s += `<polyline points="${arr.map(d => `${xS(d.floor).toFixed(1)},${yS(d.pct).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2.2" />`;
+    arr.forEach((d, idx) => {
+      s += `<circle cx="${xS(d.floor)}" cy="${yS(d.pct)}" r="3.5" fill="${col}" class="wlpt" data-tag="${tag}" data-i="${idx}" style="cursor:pointer;" />`;
+    });
+  }
+  draw(elPts, 'var(--chart-1)', 'el');
+  draw(wuPts, 'var(--destructive)', 'wu');
+  // Clean end-point annotations
+  const lastEl = elPts[elPts.length - 1];
+  s += `<text x="${xS(lastEl.floor)-6}" y="${yS(lastEl.pct)-8}" text-anchor="end" font-size="9.5" font-weight="600" fill="var(--chart-1)">F36+: +${lastEl.pct.toFixed(1)}%</text>`;
+  const f5Wu = wuPts.find(d => d.floor === 5);
+  if (f5Wu) {
+    s += `<text x="${xS(f5Wu.floor)+8}" y="${yS(f5Wu.pct)+13}" text-anchor="start" font-size="9.5" font-weight="600" fill="var(--destructive)">Walk-Up F5: ${f5Wu.pct>=0?'+':''}${f5Wu.pct.toFixed(2)}%</text>`;
+  }
+  s += `<text x="${(ml+W-mr)/2}" y="${H-2}" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Floor Number within Identical Architectural Stack (√ scale, ref = Floor 2)</text></svg>`;
+  el.innerHTML = s;
+  el.querySelectorAll('.wlpt').forEach(c => {
+    const d = (c.dataset.tag === 'wu' ? wuPts : elPts)[+c.dataset.i];
+    const lbl = c.dataset.tag === 'wu' ? 'Walk-Up Same-Stack' : 'Elevator Same-Stack';
+    c.addEventListener('mousemove', ev => showTip(ev, `<b>${lbl} (${d.bin})</b><br/>vs Floor 2: <span class="mono">${d.pct>=0?'+':''}${d.pct.toFixed(2)}%</span><br/>95% CI: [${(d.ci95_lo_pct??0).toFixed(2)}%, ${(d.ci95_hi_pct??0).toFixed(2)}%]<br/>Obs: <span class="mono">${d.n.toLocaleString()}</span>`));
+    c.addEventListener('mouseleave', hideTip);
+  });
+})();
+
+const cates = [{"group": "In-Unit W/D (WB)", "label": "MN Walk-Up 1BR (Pre-WFH)", "pct": 6.603627433788106, "lo": 6.436688483491193, "hi": 6.77079915076817}, {"group": "In-Unit W/D (WB)", "label": "MN Elev 2BR (Post-WFH)", "pct": 3.6905897411510624, "lo": 3.537467137788086, "hi": 3.843001326037343}, {"group": "In-Unit W/D (WB)", "label": "BK Walk-Up 2BR (Post-WFH)", "pct": 5.581886506805422, "lo": 5.433233448187891, "hi": 5.732464288345929}, {"group": "In-Unit W/D (WB)", "label": "QN Elev 1BR (Post-WFH)", "pct": 1.5669550208476046, "lo": 1.375614498414146, "hi": 1.7801615754416522}, {"group": "Full-Time Doorman", "label": "Manhattan (Pre-WFH)", "pct": 7.281791129715587, "lo": 6.037774316140987, "hi": 8.465820755679832}, {"group": "Full-Time Doorman", "label": "Manhattan (Post-WFH)", "pct": 8.02889424427331, "lo": 6.763032370882582, "hi": 9.220422457972898}, {"group": "Full-Time Doorman", "label": "Brooklyn (Post-WFH)", "pct": 0.252390048911999, "lo": -0.7413412943457987, "hi": 1.1905045822290239}, {"group": "Full-Time Doorman", "label": "Queens (Post-WFH)", "pct": -0.4683165453909788, "lo": -1.7178505264138555, "hi": 0.8341616715824118}, {"group": "2nd Full Bath", "label": "Manhattan Walk-Up", "pct": 17.987939147446163, "lo": 17.81039344980895, "hi": 18.15422210359896}, {"group": "2nd Full Bath", "label": "MN Elev (Post-WFH)", "pct": 21.168909636895506, "lo": 21.013565156522883, "hi": 21.323667139616486}, {"group": "2nd Full Bath", "label": "BK Walk-Up (Post-WFH)", "pct": 11.463513583746309, "lo": 11.326893356448275, "hi": 11.603377653906088}, {"group": "2nd Full Bath", "label": "QN Walk-Up (Post-WFH)", "pct": 9.197983681565747, "lo": 9.00626668318736, "hi": 9.379251515757648}, {"group": "Private Terrace", "label": "Manhattan (Pre-WFH)", "pct": 2.377460572439971, "lo": 2.2741691853250146, "hi": 2.4850928410505624}, {"group": "Private Terrace", "label": "Manhattan (Post-WFH)", "pct": 2.303921270438769, "lo": 2.1891696402301264, "hi": 2.417769754978183}, {"group": "Private Terrace", "label": "Brooklyn (Post-WFH)", "pct": 1.995617302250885, "lo": 1.8987303185724835, "hi": 2.0953479440599665}, {"group": "Private Terrace", "label": "Queens (Post-WFH)", "pct": 1.498107229741552, "lo": 1.353863644902309, "hi": 1.6435934763850524}, {"group": "Park Front (<50m)", "label": "Manhattan (Pre-WFH)", "pct": 3.351725379459536, "lo": 2.296915854362225, "hi": 4.433089888845743}, {"group": "Park Front (<50m)", "label": "Manhattan (Post-WFH)", "pct": 3.431868849005082, "lo": 2.378264669852914, "hi": 4.514063335531726}, {"group": "Park Front (<50m)", "label": "Brooklyn (Post-WFH)", "pct": 3.092703577879541, "lo": 2.3122976732372402, "hi": 3.8693845905129143}, {"group": "Park Front (<50m)", "label": "Queens (Post-WFH)", "pct": 2.297542173129541, "lo": 0.39565816803794895, "hi": 4.227438138555217}, {"group": "FARE Pass-Through", "label": "Manhattan Walk-Up 1BR", "pct": 3.724450209311736, "lo": 3.5002525569346687, "hi": 3.9491119482801817}, {"group": "FARE Pass-Through", "label": "Manhattan Elev 2BR", "pct": 0.2983723800141336, "lo": 0.06837264131507315, "hi": 0.5346313408928438}, {"group": "FARE Pass-Through", "label": "Brooklyn Walk-Up 1BR", "pct": 2.1879943718359884, "lo": 1.9680225844463495, "hi": 2.401530942223884}, {"group": "FARE Pass-Through", "label": "Queens Walk-Up 1BR", "pct": 4.176040592315311, "lo": 3.896450279099084, "hi": 4.448799187487884}];
+(function() {
+  const el = document.getElementById('cate-chart');
+  const W = 680, H = 420, ml = 258, mr = 54, mt = 8, mb = 24;
+  const gColors = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'];
+  const groups = [...new Set(cates.map(d => d.group))];
+  const maxX = Math.ceil(Math.max(...cates.map(d => d.hi), 22) / 5) * 5;
+  const minX = Math.floor(Math.min(...cates.map(d => d.lo), -2) / 5) * 5;
+  const xS = v => ml + ((v - minX) / (maxX - minX)) * (W - ml - mr);
+  const rowH = (H - mt - mb) / cates.length;
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+  for (let t = minX; t <= maxX; t += 5) {
+    const x = xS(t);
+    s += `<line x1="${x}" y1="${mt}" x2="${x}" y2="${H-mb}" class="${t===0?'zero-line':'grid-line'}" />`;
+    s += `<text x="${x}" y="${H-6}" text-anchor="middle" class="axis-label">${t>0?'+':''}${t}%</text>`;
+  }
+  cates.forEach((d, i) => {
+    const gi = groups.indexOf(d.group);
+    const col = gColors[gi % gColors.length];
+    const yc = mt + (i + 0.5) * rowH;
+    if (i > 0 && cates[i - 1].group !== d.group) {
+      s += `<line x1="0" y1="${mt + i*rowH}" x2="${W}" y2="${mt + i*rowH}" stroke="var(--border)" stroke-width="1" />`;
+    }
+    const showGroup = (i === 0 || cates[i - 1].group !== d.group);
+    const lblText = showGroup ? `<tspan font-weight="700" fill="${col}">${d.group}</tspan> · ${d.label}` : d.label;
+    s += `<g class="crow" data-i="${i}" style="cursor:pointer;">
+      <text x="${ml-8}" y="${yc+3.2}" text-anchor="end" font-size="9.2">${lblText}</text>
+      <line x1="${xS(d.lo)}" y1="${yc}" x2="${xS(d.hi)}" y2="${yc}" stroke="${col}" stroke-width="2.2" />
+      <circle cx="${xS(d.pct)}" cy="${yc}" r="3.4" fill="${col}" />
+      <text x="${W-mr+6}" y="${yc+3.2}" class="axis-label" font-weight="600">${d.pct>=0?'+':''}${d.pct.toFixed(1)}%</text>
+    </g>`;
+  });
+  s += '</svg>';
+  el.innerHTML = s;
+  el.querySelectorAll('.crow').forEach(g => {
+    const d = cates[+g.dataset.i];
+    g.addEventListener('mousemove', ev => showTip(ev, `<b>${d.group}</b><br/>${d.label}<br/>CATE: <span class="mono">${d.pct>=0?'+':''}${d.pct.toFixed(2)}%</span> [${d.lo.toFixed(2)}%, ${d.hi.toFixed(2)}%]`));
+    g.addEventListener('mouseleave', hideTip);
+  });
+})();
+
+</script>
+</body>
+</html>

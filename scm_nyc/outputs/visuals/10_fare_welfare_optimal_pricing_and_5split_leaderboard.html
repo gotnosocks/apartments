@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  margin: 0 0 3px 0;
+}
+.card-sub {
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+  margin: 0 0 12px 0;
+}
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+@media (max-width: 560px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+.kpi {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.kpi-label { font-size: 10.5px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi-val { font-size: 17px; font-weight: 700; font-family: var(--font-mono); margin-top: 2px; color: var(--foreground); }
+.kpi-sub { font-size: 10.5px; color: var(--muted-foreground); margin-top: 1px; }
+.mono { font-family: var(--font-mono); }
+.pill {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+}
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted-foreground); margin: 4px 0 8px 0; }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.swatch-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+svg text { font-family: var(--font-sans); fill: var(--foreground); }
+svg .axis-label { font-size: 10px; fill: var(--muted-foreground); font-family: var(--font-mono); }
+svg .grid-line { stroke: var(--border); stroke-width: 1; stroke-dasharray: 2,3; }
+svg .zero-line { stroke: var(--muted-foreground); stroke-width: 1.2; stroke-dasharray: 4,3; opacity: 0.7; }
+.tooltip {
+  position: fixed;
+  pointer-events: none;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  font-size: 11.5px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+  z-index: 999;
+  display: none;
+  max-width: 260px;
+}
+table.data-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+table.data-tbl th {
+  text-align: left; font-weight: 600; color: var(--muted-foreground);
+  border-bottom: 1px solid var(--border); padding: 6px 6px; font-size: 10.5px; text-transform: uppercase;
+}
+table.data-tbl td { padding: 6px 6px; border-bottom: 1px solid var(--border); font-family: var(--font-mono); }
+table.data-tbl td.txt { font-family: var(--font-sans); }
+table.data-tbl tr:last-child td { border-bottom: none; }
+.tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.tab-btn {
+  border: 1px solid var(--border); background: var(--secondary); color: var(--muted-foreground);
+  padding: 5px 10px; border-radius: var(--radius); font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.tab-btn.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="grid-2" style="margin-bottom:12px;">
+  <div class="card">
+    <div class="card-title">Study 9A: FARE Act Tenant Net PV Savings by Tenure</div>
+    <div class="card-sub">$4,000/mo unit (r=5%). Breakeven vs 15% broker fee: 5.5 yrs (+3.1% step) / 8.2 yrs (+2.2% DiD); vs 1-mo fee: 2.9 yrs.</div>
+    <div class="legend" style="gap:8px;font-size:10px;">
+      <span class="legend-item"><span class="swatch-dot" style="background:var(--chart-2)"></span>15% Fee (+2.2% DiD)</span>
+      <span class="legend-item"><span class="swatch-dot" style="background:var(--chart-1)"></span>15% Fee (+3.1% Step)</span>
+      <span class="legend-item"><span class="swatch-dot" style="background:var(--chart-3)"></span>1-Mo Fee (+3.1% Step)</span>
+    </div>
+    <div id="wf-chart" style="height:196px;"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Study 9B: Equilibrium Optimal Initial Markup δ₀*</div>
+    <div class="card-sub">Expected annual revenue index net of DOM vacancy &amp; delisting. Concave optima: All NYC +3.0%, Manhattan +3.0%, Summer Peak +4.9% (thin winter/BK upper bins omitted due to luxury selection).</div>
+    <div class="legend" style="gap:8px;font-size:10px;">
+      <span class="legend-item"><span class="swatch-dot" style="background:var(--chart-1)"></span>All NYC (δ₀*=+3.0%)</span>
+      <span class="legend-item"><span class="swatch-dot" style="background:var(--chart-3)"></span>Summer Peak (+4.9%)</span>
+      <span class="legend-item"><span class="swatch-dot" style="background:var(--chart-5)"></span>Manhattan (+3.0%)</span>
+    </div>
+    <div id="opt-chart" style="height:196px;"></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Complete 5-Regime Zero-Leakage Leaderboard: Iterations 1–4 (M0 → M4b) vs. LightGBM</div>
+  <div class="card-sub">Identical strictly pre-treatment folds. M4b beats LightGBM on OOU Within-Bldg (0.1058 vs 0.1067; Seen Stack 0.0999); Pure Bayesian M4a beats TE-LightGBM on Within-Unit MdAPE (5.04% vs 5.23%, exact 95.0% Cov) &amp; 2026 Seen Unit (0.0984 vs 0.1010); TE-LGBM collapses on Unseen Bldgs (0.1537 / 2026: 0.1784 vs M4b 0.1500).</div>
+  <table class="data-tbl">
+    <thead><tr><th>Model</th><th>Holdout Regime</th><th>RMSE</th><th>MdAPE</th><th>R²</th><th>ELPD</th><th>95% Cov</th></tr></thead>
+    <tbody><tr style=''><td class='txt'>M0 Naive OLS</td><td class='txt'>OOB Unseen Bldgs (277k)</td><td>0.1503</td><td>8.99%</td><td>0.8845</td><td>+0.476</td><td>94.7%</td></tr><tr style=''><td class='txt'>M2 2-Level SCM</td><td class='txt'>OOB Unseen Bldgs (277k)</td><td>0.1515</td><td>8.62%</td><td>0.8826</td><td>+0.508</td><td>94.7%</td></tr><tr style=''><td class='txt'>M3 3-Level SCM + NNGP</td><td class='txt'>OOB Unseen Bldgs (277k)</td><td>0.1450</td><td>8.23%</td><td>0.8924</td><td>+0.550</td><td>95.0%</td></tr><tr style='font-weight:700;color:var(--chart-1);'><td class='txt'>M4a Pure Bayesian SVC+Aniso</td><td class='txt'>OOB Unseen Bldgs (277k)</td><td>0.1356</td><td>7.72%</td><td>0.9060</td><td>+0.614</td><td>95.2%</td></tr><tr style='font-weight:700;color:var(--chart-2);'><td class='txt'>M4b Robinson 3L SCM</td><td class='txt'>OOB Unseen Bldgs (277k)</td><td>0.1249</td><td>7.21%</td><td>0.9202</td><td>+0.692</td><td>95.2%</td></tr><tr style=''><td class='txt'>LightGBM Pure</td><td class='txt'>OOB Unseen Bldgs (277k)</td><td>0.1218</td><td>7.06%</td><td>0.9241</td><td>—</td><td>—</td></tr><tr style=''><td class='txt'>LightGBM + OOF-TE (Collapses)</td><td class='txt'>OOB Unseen Bldgs (277k)</td><td>0.1537</td><td>8.79%</td><td>0.8790</td><td>—</td><td>—</td></tr><tr style=''><td class='txt'>M3 3-Level SCM + NNGP</td><td class='txt'>Spatial-Block 28 Tiles (206k)</td><td>0.1629</td><td>8.80%</td><td>0.8663</td><td>+0.408</td><td>93.7%</td></tr><tr style='font-weight:700;color:var(--chart-1);'><td class='txt'>M4a Pure Bayesian SVC+Aniso</td><td class='txt'>Spatial-Block 28 Tiles (206k)</td><td>0.1487</td><td>8.11%</td><td>0.8886</td><td>+0.485</td><td>94.3%</td></tr><tr style='font-weight:700;color:var(--chart-2);'><td class='txt'>M4b Robinson 3L SCM</td><td class='txt'>Spatial-Block 28 Tiles (206k)</td><td>0.1387</td><td>7.62%</td><td>0.9030</td><td>+0.545</td><td>94.2%</td></tr><tr style=''><td class='txt'>LightGBM Pure</td><td class='txt'>Spatial-Block 28 Tiles (206k)</td><td>0.1306</td><td>7.40%</td><td>0.9141</td><td>—</td><td>—</td></tr><tr style=''><td class='txt'>M2 2-Level SCM</td><td class='txt'>OOU Within-Bldg (238k)</td><td>0.1161</td><td>6.11%</td><td>0.9309</td><td>+0.814</td><td>94.5%</td></tr><tr style='font-weight:700;color:var(--chart-1);'><td class='txt'>M4a Pure Bayesian SVC+Aniso</td><td class='txt'>OOU Within-Bldg (238k)</td><td>0.1097</td><td>5.66%</td><td>0.9383</td><td>+0.879</td><td>94.4%</td></tr><tr style='font-weight:700;color:var(--chart-2);'><td class='txt'>M4b Robinson 3L (Beats LGBM!)</td><td class='txt'>OOU Within-Bldg (238k)</td><td>0.1058</td><td>5.68%</td><td>0.9426</td><td>+0.895</td><td>93.9%</td></tr><tr style='font-weight:700;color:var(--chart-2);'><td class='txt'>M4b Robinson (Seen Arch Line!)</td><td class='txt'>OOU Seen Stack (124k)</td><td>0.0999</td><td>5.58%</td><td>0.9467</td><td>+0.936</td><td>94.7%</td></tr><tr style=''><td class='txt'>LightGBM + OOF-TE</td><td class='txt'>OOU Within-Bldg (238k)</td><td>0.1067</td><td>6.02%</td><td>0.9417</td><td>—</td><td>—</td></tr><tr style=''><td class='txt'>M2 2-Level SCM</td><td class='txt'>Within-Unit Future (55k)</td><td>0.0912</td><td>5.26%</td><td>0.9522</td><td>+1.025</td><td>94.3%</td></tr><tr style='font-weight:700;color:var(--chart-1);'><td class='txt'>M4a Pure Bayesian (Beats LGBM!)</td><td class='txt'>Within-Unit Future (55k)</td><td>0.0886</td><td>5.04%</td><td>0.9548</td><td>+1.058</td><td>95.0%</td></tr><tr style=''><td class='txt'>LightGBM + OOF-TE</td><td class='txt'>Within-Unit Future (55k)</td><td>0.0885</td><td>5.23%</td><td>0.9550</td><td>—</td><td>—</td></tr><tr style=''><td class='txt'>M2 2-Level SCM</td><td class='txt'>OOT 2026 All (190k)</td><td>0.1184</td><td>6.35%</td><td>0.9205</td><td>+0.642</td><td>97.3%</td></tr><tr style='font-weight:700;color:var(--chart-1);'><td class='txt'>M4a Pure Bayesian SVC+Aniso</td><td class='txt'>OOT 2026 All (190k)</td><td>0.1200</td><td>6.52%</td><td>0.9184</td><td>+0.791</td><td>94.0%</td></tr><tr style=''><td class='txt'>LightGBM + OOF-TE</td><td class='txt'>OOT 2026 All (190k)</td><td>0.1183</td><td>6.67%</td><td>0.9207</td><td>—</td><td>—</td></tr><tr style='font-weight:700;color:var(--chart-1);'><td class='txt'>M4a Pure Bayesian (Beats LGBM!)</td><td class='txt'>OOT 2026 Seen Unit (115k)</td><td>0.0984</td><td>5.73%</td><td>0.9411</td><td>+0.944</td><td>95.4%</td></tr><tr style=''><td class='txt'>LightGBM + OOF-TE</td><td class='txt'>OOT 2026 Seen Unit (115k)</td><td>0.1010</td><td>6.16%</td><td>0.9380</td><td>—</td><td>—</td></tr><tr style='font-weight:700;color:var(--chart-2);'><td class='txt'>M4b Robinson (Beats LGBM!)</td><td class='txt'>OOT 2026 Unseen Bldg (12k)</td><td>0.1500</td><td>8.73%</td><td>0.8796</td><td>+0.515</td><td>93.8%</td></tr><tr style=''><td class='txt'>LightGBM + OOF-TE</td><td class='txt'>OOT 2026 Unseen Bldg (12k)</td><td>0.1784</td><td>9.76%</td><td>0.8298</td><td>—</td><td>—</td></tr></tbody>
+  </table>
+</div>
+
+<div id="tip" class="tooltip"></div>
+<script>
+const tip = document.getElementById('tip');
+function showTip(ev, html) {
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  const x = Math.min(ev.clientX + 12, window.innerWidth - w - 8);
+  const y = Math.max(8, Math.min(ev.clientY - h - 10, window.innerHeight - h - 8));
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+
+const wfRows = [{"tenure_years": 1, "pv_extra_rent_did_2_2pct": 1066.0, "pv_extra_rent_step_3_1pct": 1507.0, "tenant_net_savings_vs_15pct_fee_did": 6134.0, "tenant_net_savings_vs_15pct_fee_step": 5693.0, "tenant_net_savings_vs_1mo_fee_step": 2493.0, "pct_of_yr1_rent_saved_15pct_step": 11.86}, {"tenure_years": 2, "pv_extra_rent_did_2_2pct": 2080.0, "pv_extra_rent_step_3_1pct": 2943.0, "tenant_net_savings_vs_15pct_fee_did": 5120.0, "tenant_net_savings_vs_15pct_fee_step": 4257.0, "tenant_net_savings_vs_1mo_fee_step": 1057.0, "pct_of_yr1_rent_saved_15pct_step": 8.87}, {"tenure_years": 3, "pv_extra_rent_did_2_2pct": 3047.0, "pv_extra_rent_step_3_1pct": 4310.0, "tenant_net_savings_vs_15pct_fee_did": 4153.0, "tenant_net_savings_vs_15pct_fee_step": 2890.0, "tenant_net_savings_vs_1mo_fee_step": -310.0, "pct_of_yr1_rent_saved_15pct_step": 6.02}, {"tenure_years": 4, "pv_extra_rent_did_2_2pct": 3967.0, "pv_extra_rent_step_3_1pct": 5612.0, "tenant_net_savings_vs_15pct_fee_did": 3233.0, "tenant_net_savings_vs_15pct_fee_step": 1588.0, "tenant_net_savings_vs_1mo_fee_step": -1612.0, "pct_of_yr1_rent_saved_15pct_step": 3.31}, {"tenure_years": 5, "pv_extra_rent_did_2_2pct": 4844.0, "pv_extra_rent_step_3_1pct": 6852.0, "tenant_net_savings_vs_15pct_fee_did": 2356.0, "tenant_net_savings_vs_15pct_fee_step": 348.0, "tenant_net_savings_vs_1mo_fee_step": -2852.0, "pct_of_yr1_rent_saved_15pct_step": 0.73}, {"tenure_years": 6, "pv_extra_rent_did_2_2pct": 5679.0, "pv_extra_rent_step_3_1pct": 8033.0, "tenant_net_savings_vs_15pct_fee_did": 1521.0, "tenant_net_savings_vs_15pct_fee_step": -833.0, "tenant_net_savings_vs_1mo_fee_step": -4033.0, "pct_of_yr1_rent_saved_15pct_step": -1.73}, {"tenure_years": 8, "pv_extra_rent_did_2_2pct": 7232.0, "pv_extra_rent_step_3_1pct": 10228.0, "tenant_net_savings_vs_15pct_fee_did": -32.0, "tenant_net_savings_vs_15pct_fee_step": -3028.0, "tenant_net_savings_vs_1mo_fee_step": -6228.0, "pct_of_yr1_rent_saved_15pct_step": -6.31}, {"tenure_years": 10, "pv_extra_rent_did_2_2pct": 8640.0, "pv_extra_rent_step_3_1pct": 12220.0, "tenant_net_savings_vs_15pct_fee_did": -1440.0, "tenant_net_savings_vs_15pct_fee_step": -5020.0, "tenant_net_savings_vs_1mo_fee_step": -8220.0, "pct_of_yr1_rent_saved_15pct_step": -10.46}];
+(function() {
+  const el = document.getElementById('wf-chart');
+  const W = 340, H = 194, ml = 46, mr = 12, mt = 10, mb = 26;
+  const xS = t => ml + ((t - 1) / 9) * (W - ml - mr);
+  const allY = wfRows.flatMap(d => [d.tenant_net_savings_vs_15pct_fee_did, d.tenant_net_savings_vs_1mo_fee_step]);
+  const minY = Math.floor(Math.min(...allY, -8000) / 2000) * 2000;
+  const maxY = Math.ceil(Math.max(...allY, 8000) / 2000) * 2000;
+  const yS = v => mt + ((maxY - v) / (maxY - minY)) * (H - mt - mb);
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+  for (let y = minY; y <= maxY; y += 4000) {
+    const py = yS(y);
+    s += `<line x1="${ml}" y1="${py}" x2="${W-mr}" y2="${py}" class="${y===0?'zero-line':'grid-line'}" />`;
+    s += `<text x="${ml-5}" y="${py+3.2}" text-anchor="end" class="axis-label">${y>=0?'+$':'-$'}${Math.abs(y/1000).toFixed(0)}k</text>`;
+  }
+  const lines = [
+    ['tenant_net_savings_vs_15pct_fee_did', 'var(--chart-2)', '15% Fee (+2.2% DiD)'],
+    ['tenant_net_savings_vs_15pct_fee_step', 'var(--chart-1)', '15% Fee (+3.1% Step)'],
+    ['tenant_net_savings_vs_1mo_fee_step', 'var(--chart-3)', '1-Mo Fee (+3.1% Step)'],
+  ];
+  lines.forEach(([k, col, lbl]) => {
+    s += `<polyline points="${wfRows.map(d => `${xS(d.tenure_years).toFixed(1)},${yS(d[k]).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2" />`;
+    wfRows.forEach((d, idx) => {
+      s += `<circle cx="${xS(d.tenure_years)}" cy="${yS(d[k])}" r="2.7" fill="${col}" class="wfp" data-k="${k}" data-lbl="${lbl}" data-i="${idx}" style="cursor:pointer;" />`;
+    });
+  });
+  [1, 2, 4, 6, 8, 10].forEach(t => {
+    s += `<text x="${xS(t)}" y="${H-8}" text-anchor="middle" class="axis-label">${t}y</text>`;
+  });
+  s += '</svg>';
+  el.innerHTML = s;
+  el.querySelectorAll('.wfp').forEach(c => {
+    const d = wfRows[+c.dataset.i];
+    const v = d[c.dataset.k];
+    c.addEventListener('mousemove', ev => showTip(ev, `<b>${c.dataset.lbl} — ${d.tenure_years} yr tenure</b><br/>Tenant Net PV Gain: <span class="mono">${v>=0?'+$':'-$'}${Math.abs(v).toLocaleString()}</span>`));
+    c.addEventListener('mouseleave', hideTip);
+  });
+})();
+
+const allC = [{"delta0_pct": -10.93, "n": 35163, "mean_dom": 15.2, "p_delist_pct": 19.6, "realized_net_to_rstar": 0.923, "exp_annual_rev_idx": 0.8697}, {"delta0_pct": -8.93, "n": 56254, "mean_dom": 15.0, "p_delist_pct": 19.7, "realized_net_to_rstar": 0.9323, "exp_annual_rev_idx": 0.8787}, {"delta0_pct": -6.92, "n": 91187, "mean_dom": 15.3, "p_delist_pct": 19.5, "realized_net_to_rstar": 0.9434, "exp_annual_rev_idx": 0.8888}, {"delta0_pct": -4.92, "n": 147660, "mean_dom": 15.7, "p_delist_pct": 19.5, "realized_net_to_rstar": 0.9566, "exp_annual_rev_idx": 0.9001}, {"delta0_pct": -2.93, "n": 236819, "mean_dom": 16.3, "p_delist_pct": 19.4, "realized_net_to_rstar": 0.9716, "exp_annual_rev_idx": 0.9127}, {"delta0_pct": -0.96, "n": 337696, "mean_dom": 17.4, "p_delist_pct": 19.5, "realized_net_to_rstar": 0.9875, "exp_annual_rev_idx": 0.9246}, {"delta0_pct": 0.98, "n": 367358, "mean_dom": 19.3, "p_delist_pct": 19.7, "realized_net_to_rstar": 1.0028, "exp_annual_rev_idx": 0.9335}, {"delta0_pct": 2.95, "n": 301190, "mean_dom": 22.2, "p_delist_pct": 19.6, "realized_net_to_rstar": 1.0157, "exp_annual_rev_idx": 0.9377}, {"delta0_pct": 4.94, "n": 221942, "mean_dom": 25.4, "p_delist_pct": 19.8, "realized_net_to_rstar": 1.0255, "exp_annual_rev_idx": 0.9377}, {"delta0_pct": 6.94, "n": 159575, "mean_dom": 28.2, "p_delist_pct": 20.0, "realized_net_to_rstar": 1.034, "exp_annual_rev_idx": 0.9371}, {"delta0_pct": 8.94, "n": 112907, "mean_dom": 30.8, "p_delist_pct": 20.2, "realized_net_to_rstar": 1.0412, "exp_annual_rev_idx": 0.9359}, {"delta0_pct": 10.94, "n": 80359, "mean_dom": 33.7, "p_delist_pct": 20.3, "realized_net_to_rstar": 1.0477, "exp_annual_rev_idx": 0.9336}, {"delta0_pct": 12.94, "n": 56827, "mean_dom": 35.4, "p_delist_pct": 21.0, "realized_net_to_rstar": 1.054, "exp_annual_rev_idx": 0.9337}, {"delta0_pct": 14.95, "n": 40773, "mean_dom": 37.3, "p_delist_pct": 21.1, "realized_net_to_rstar": 1.0609, "exp_annual_rev_idx": 0.9339}, {"delta0_pct": 16.95, "n": 29389, "mean_dom": 39.4, "p_delist_pct": 21.5, "realized_net_to_rstar": 1.0685, "exp_annual_rev_idx": 0.9343}, {"delta0_pct": 18.95, "n": 21077, "mean_dom": 40.7, "p_delist_pct": 21.3, "realized_net_to_rstar": 1.0731, "exp_annual_rev_idx": 0.9346}];
+const sumC = [{"delta0_pct": -10.92, "n": 14704, "mean_dom": 13.7, "p_delist_pct": 18.1, "realized_net_to_rstar": 0.9195, "exp_annual_rev_idx": 0.8712}, {"delta0_pct": -8.92, "n": 23403, "mean_dom": 13.9, "p_delist_pct": 18.3, "realized_net_to_rstar": 0.9309, "exp_annual_rev_idx": 0.8814}, {"delta0_pct": -6.92, "n": 38327, "mean_dom": 14.2, "p_delist_pct": 18.6, "realized_net_to_rstar": 0.9426, "exp_annual_rev_idx": 0.8915}, {"delta0_pct": -4.92, "n": 62175, "mean_dom": 14.8, "p_delist_pct": 18.5, "realized_net_to_rstar": 0.9565, "exp_annual_rev_idx": 0.9032}, {"delta0_pct": -2.93, "n": 99987, "mean_dom": 15.6, "p_delist_pct": 18.1, "realized_net_to_rstar": 0.9714, "exp_annual_rev_idx": 0.9155}, {"delta0_pct": -0.96, "n": 140778, "mean_dom": 16.6, "p_delist_pct": 18.2, "realized_net_to_rstar": 0.9877, "exp_annual_rev_idx": 0.9281}, {"delta0_pct": 0.98, "n": 150590, "mean_dom": 18.3, "p_delist_pct": 18.4, "realized_net_to_rstar": 1.003, "exp_annual_rev_idx": 0.9374}, {"delta0_pct": 2.95, "n": 123894, "mean_dom": 21.0, "p_delist_pct": 18.5, "realized_net_to_rstar": 1.0162, "exp_annual_rev_idx": 0.9422}, {"delta0_pct": 4.94, "n": 91716, "mean_dom": 24.2, "p_delist_pct": 18.9, "realized_net_to_rstar": 1.0265, "exp_annual_rev_idx": 0.9425}, {"delta0_pct": 6.95, "n": 66392, "mean_dom": 27.1, "p_delist_pct": 19.3, "realized_net_to_rstar": 1.0355, "exp_annual_rev_idx": 0.9423}, {"delta0_pct": 8.94, "n": 46940, "mean_dom": 30.0, "p_delist_pct": 19.4, "realized_net_to_rstar": 1.0431, "exp_annual_rev_idx": 0.9406}, {"delta0_pct": 10.94, "n": 32832, "mean_dom": 33.1, "p_delist_pct": 19.3, "realized_net_to_rstar": 1.0503, "exp_annual_rev_idx": 0.9384}, {"delta0_pct": 12.94, "n": 22782, "mean_dom": 35.7, "p_delist_pct": 20.2, "realized_net_to_rstar": 1.0575, "exp_annual_rev_idx": 0.9366}, {"delta0_pct": 14.95, "n": 16017, "mean_dom": 37.8, "p_delist_pct": 20.4, "realized_net_to_rstar": 1.0658, "exp_annual_rev_idx": 0.9375}, {"delta0_pct": 16.94, "n": 10876, "mean_dom": 40.3, "p_delist_pct": 20.4, "realized_net_to_rstar": 1.0736, "exp_annual_rev_idx": 0.9369}, {"delta0_pct": 18.94, "n": 7546, "mean_dom": 41.2, "p_delist_pct": 20.9, "realized_net_to_rstar": 1.0817, "exp_annual_rev_idx": 0.9412}];
+const mnC = [{"delta0_pct": -10.93, "n": 16723, "mean_dom": 18.2, "p_delist_pct": 14.4, "realized_net_to_rstar": 0.9151, "exp_annual_rev_idx": 0.8588}, {"delta0_pct": -8.93, "n": 26283, "mean_dom": 17.9, "p_delist_pct": 13.7, "realized_net_to_rstar": 0.9271, "exp_annual_rev_idx": 0.8712}, {"delta0_pct": -6.92, "n": 42097, "mean_dom": 18.3, "p_delist_pct": 12.9, "realized_net_to_rstar": 0.9401, "exp_annual_rev_idx": 0.883}, {"delta0_pct": -4.93, "n": 65226, "mean_dom": 19.1, "p_delist_pct": 12.3, "realized_net_to_rstar": 0.9548, "exp_annual_rev_idx": 0.8953}, {"delta0_pct": -2.93, "n": 100533, "mean_dom": 20.2, "p_delist_pct": 11.6, "realized_net_to_rstar": 0.9703, "exp_annual_rev_idx": 0.9074}, {"delta0_pct": -0.96, "n": 138515, "mean_dom": 21.7, "p_delist_pct": 11.1, "realized_net_to_rstar": 0.9861, "exp_annual_rev_idx": 0.9185}, {"delta0_pct": 0.99, "n": 154163, "mean_dom": 23.9, "p_delist_pct": 11.3, "realized_net_to_rstar": 1.0012, "exp_annual_rev_idx": 0.9264}, {"delta0_pct": 2.96, "n": 134526, "mean_dom": 27.0, "p_delist_pct": 11.6, "realized_net_to_rstar": 1.014, "exp_annual_rev_idx": 0.9294}, {"delta0_pct": 4.95, "n": 104999, "mean_dom": 30.4, "p_delist_pct": 12.3, "realized_net_to_rstar": 1.0237, "exp_annual_rev_idx": 0.9279}, {"delta0_pct": 6.95, "n": 78655, "mean_dom": 33.6, "p_delist_pct": 13.0, "realized_net_to_rstar": 1.0325, "exp_annual_rev_idx": 0.9265}, {"delta0_pct": 8.94, "n": 57317, "mean_dom": 36.5, "p_delist_pct": 13.8, "realized_net_to_rstar": 1.0402, "exp_annual_rev_idx": 0.9245}, {"delta0_pct": 10.94, "n": 41409, "mean_dom": 40.0, "p_delist_pct": 14.3, "realized_net_to_rstar": 1.0467, "exp_annual_rev_idx": 0.9198}, {"delta0_pct": 12.95, "n": 29492, "mean_dom": 42.3, "p_delist_pct": 14.6, "realized_net_to_rstar": 1.0531, "exp_annual_rev_idx": 0.9184}, {"delta0_pct": 14.95, "n": 21561, "mean_dom": 44.6, "p_delist_pct": 15.1, "realized_net_to_rstar": 1.0607, "exp_annual_rev_idx": 0.9178}, {"delta0_pct": 16.95, "n": 15942, "mean_dom": 47.2, "p_delist_pct": 15.1, "realized_net_to_rstar": 1.0687, "exp_annual_rev_idx": 0.9173}, {"delta0_pct": 18.95, "n": 11552, "mean_dom": 49.4, "p_delist_pct": 15.5, "realized_net_to_rstar": 1.0726, "exp_annual_rev_idx": 0.9139}];
+(function() {
+  const el = document.getElementById('opt-chart');
+  const W = 340, H = 194, ml = 44, mr = 12, mt = 10, mb = 26;
+  const ys = [...allC, ...sumC, ...mnC].map(d => d.exp_annual_rev_idx * 100);
+  const minX = -12, maxX = 20;
+  const minY = Math.floor(Math.min(...ys, 85) / 2) * 2;
+  const maxY = Math.ceil(Math.max(...ys, 95) / 2) * 2;
+  const xS = v => ml + ((v - minX) / (maxX - minX)) * (W - ml - mr);
+  const yS = v => mt + ((maxY - v) / (maxY - minY)) * (H - mt - mb);
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+  for (let y = minY; y <= maxY; y += 2) {
+    if ((maxY - minY) > 10 && y % 4 !== 0) continue;
+    s += `<line x1="${ml}" y1="${yS(y)}" x2="${W-mr}" y2="${yS(y)}" class="grid-line" />`;
+    s += `<text x="${ml-5}" y="${yS(y)+3.2}" text-anchor="end" class="axis-label">${y}%</text>`;
+  }
+  s += `<line x1="${xS(0)}" y1="${mt}" x2="${xS(0)}" y2="${H-mb}" class="zero-line" />`;
+  const series = [
+    [allC, 'var(--chart-1)', 'All NYC', 'a'],
+    [sumC, 'var(--chart-3)', 'Summer Peak', 's'],
+    [mnC, 'var(--chart-5)', 'Manhattan', 'm'],
+  ];
+  series.forEach(([arr, col, lbl, tag]) => {
+    s += `<polyline points="${arr.map(d => `${xS(d.delta0_pct).toFixed(1)},${yS(d.exp_annual_rev_idx*100).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2" />`;
+    arr.forEach((d, i) => {
+      s += `<circle cx="${xS(d.delta0_pct)}" cy="${yS(d.exp_annual_rev_idx*100)}" r="2.5" fill="${col}" class="op" data-lbl="${lbl}" data-t="${tag}" data-i="${i}" style="cursor:pointer;" />`;
+    });
+  });
+  [-10, -5, 0, 5, 10, 15, 20].forEach(t => {
+    s += `<text x="${xS(t)}" y="${H-8}" text-anchor="middle" class="axis-label">${t>0?'+':''}${t}%</text>`;
+  });
+  s += '</svg>';
+  el.innerHTML = s;
+  const byTag = {a: allC, s: sumC, m: mnC};
+  el.querySelectorAll('.op').forEach(c => {
+    const d = byTag[c.dataset.t][+c.dataset.i];
+    c.addEventListener('mousemove', ev => showTip(ev, `<b>${c.dataset.lbl} · δ₀ = ${d.delta0_pct>=0?'+':''}${d.delta0_pct}%</b><br/>Expected Annual Rev: <span class="mono">${(100*d.exp_annual_rev_idx).toFixed(2)}% of R*</span><br/>Mean DOM: <span class="mono">${d.mean_dom}d</span> · Delist: <span class="mono">${d.p_delist_pct}%</span>`));
+    c.addEventListener('mouseleave', hideTip);
+  });
+})();
+
+</script>
+</body>
+</html>

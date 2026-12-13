@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  margin: 0 0 3px 0;
+}
+.card-sub {
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+  margin: 0 0 12px 0;
+}
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+@media (max-width: 560px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+.kpi {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.kpi-label { font-size: 10.5px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi-val { font-size: 17px; font-weight: 700; font-family: var(--font-mono); margin-top: 2px; color: var(--foreground); }
+.kpi-sub { font-size: 10.5px; color: var(--muted-foreground); margin-top: 1px; }
+.mono { font-family: var(--font-mono); }
+.pill {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+}
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted-foreground); margin: 4px 0 8px 0; }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.swatch-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+svg text { font-family: var(--font-sans); fill: var(--foreground); }
+svg .axis-label { font-size: 10px; fill: var(--muted-foreground); font-family: var(--font-mono); }
+svg .grid-line { stroke: var(--border); stroke-width: 1; stroke-dasharray: 2,3; }
+svg .zero-line { stroke: var(--muted-foreground); stroke-width: 1.2; stroke-dasharray: 4,3; opacity: 0.7; }
+.tooltip {
+  position: fixed;
+  pointer-events: none;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  font-size: 11.5px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+  z-index: 999;
+  display: none;
+  max-width: 260px;
+}
+table.data-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+table.data-tbl th {
+  text-align: left; font-weight: 600; color: var(--muted-foreground);
+  border-bottom: 1px solid var(--border); padding: 6px 6px; font-size: 10.5px; text-transform: uppercase;
+}
+table.data-tbl td { padding: 6px 6px; border-bottom: 1px solid var(--border); font-family: var(--font-mono); }
+table.data-tbl td.txt { font-family: var(--font-sans); }
+table.data-tbl tr:last-child td { border-bottom: none; }
+.tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.tab-btn {
+  border: 1px solid var(--border); background: var(--secondary); color: var(--muted-foreground);
+  padding: 5px 10px; border-radius: var(--radius); font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.tab-btn.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="card-title">Structural Causal Effects (95% Bayesian Credible Intervals) vs. Confounded Naive OLS</div>
+  <div class="card-sub">Comparing Mundlak-deconfounded SCM causal effects (●) against naive cross-sectional OLS (◇). Gaps expose massive omitted-variable bias in naive regressions; RV (Cinelli-Hazlett) gives minimum unobserved confounder partial R² required to explain away each causal effect.</div>
+  <div class="legend">
+    <span class="legend-item"><span class="swatch-dot" style="background:var(--chart-1)"></span>SCM Positive Causal Effect (95% CI)</span>
+    <span class="legend-item"><span class="swatch-dot" style="background:var(--destructive)"></span>SCM Negative Causal Effect (95% CI)</span>
+    <span class="legend-item"><span class="swatch" style="background:var(--warning); transform:rotate(45deg); width:8px; height:8px;"></span>Confounded Naive OLS</span>
+  </div>
+  <div id="forest" style="height:560px;"></div>
+</div>
+
+<div id="tip" class="tooltip"></div>
+<script>
+const tip = document.getElementById('tip');
+function showTip(ev, html) {
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  const x = Math.min(ev.clientX + 12, window.innerWidth - w - 8);
+  const y = Math.max(8, Math.min(ev.clientY - h - 10, window.innerHeight - h - 8));
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+
+const rows = [{"label": "In-Unit Laundry (Within-Unit FE)", "param": "tv_in_unit_laundry__within_unit", "scm_mean": 0.019861273897959893, "scm_sd": 0.0003926945385313444, "scm_ci95_lo": 0.01909258842771847, "scm_ci95_hi": 0.020652770314535794, "scm_pct": 2.005982128795636, "naive_ols": 0.0681545138905098, "naive_ols_pct": 7.0530707564753214, "ols_confounding_bias": 0.04829323999254991, "mundlak_between_coef": 0.08226506382823207, "mundlak_between_sd": 0.0009816466508159674, "t_stat": 50.57690379968091, "partial_r2_yd_x_pct": 0.4579691082613939, "rv_q1_pct": 6.556752714561111, "rv_q1_alpha05_pct": 6.310943867284418}, {"label": "In-Unit Laundry (Within-Bldg FE)", "param": "tv_in_unit_laundry__within_bldg", "scm_mean": 0.04095403889000914, "scm_sd": 0.0003417045067374324, "scm_ci95_lo": 0.040294271753546454, "scm_ci95_hi": 0.04161560442079251, "scm_pct": 4.180422196666211, "naive_ols": 0.0681545138905098, "naive_ols_pct": 7.0530707564753214, "ols_confounding_bias": 0.027200475000500664, "mundlak_between_coef": 0.08226506382823207, "mundlak_between_sd": 0.0009816466508159674, "t_stat": 119.85220587528991, "partial_r2_yd_x_pct": 9.128200181540727, "rv_q1_pct": 27.0669962656716, "rv_q1_alpha05_pct": 26.692604146549836}, {"label": "Dishwasher (Within-Unit FE)", "param": "tv_dishwasher__within_unit", "scm_mean": 0.008957837293330034, "scm_sd": 0.0002614780243046897, "scm_ci95_lo": 0.00842526885905652, "scm_ci95_hi": 0.00947731228581229, "scm_pct": 0.8998078786983887, "naive_ols": 0.035847472843087445, "naive_ols_pct": 3.649774038000597, "ols_confounding_bias": 0.026889635549757412, "mundlak_between_coef": 0.05304309640454375, "mundlak_between_sd": 0.0008610894237074484, "t_stat": 34.258470925617175, "partial_r2_yd_x_pct": 0.21064220198928346, "rv_q1_pct": 4.490087484392332, "rv_q1_alpha05_pct": 4.238765692193748}, {"label": "Central AC (Within-Bldg FE)", "param": "tv_central_ac__within_bldg", "scm_mean": 0.005657789107547042, "scm_sd": 0.00035452384254913195, "scm_ci95_lo": 0.004978684101459633, "scm_ci95_hi": 0.006363286618462217, "scm_pct": 0.5673824623932511, "naive_ols": 0.0220371176661516, "naive_ols_pct": 2.22817284781478, "ols_confounding_bias": 0.016379328558604557, "mundlak_between_coef": 0.05027302153671239, "mundlak_between_sd": 0.0011824281036544868, "t_stat": 15.958839515181419, "partial_r2_yd_x_pct": 0.17778445392967754, "rv_q1_pct": 4.132091361835377, "rv_q1_alpha05_pct": 3.6340065428719077}, {"label": "Gut Renovated (Within-Unit FE)", "param": "tv_gut_renovated__within_unit", "scm_mean": 0.013336706682816337, "scm_sd": 0.00038561280540151856, "scm_ci95_lo": 0.012588259954294658, "scm_ci95_hi": 0.014083736013497212, "scm_pct": 1.3426037238775113, "naive_ols": 0.020088340658337304, "naive_ols_pct": 2.0291469265749873, "ols_confounding_bias": 0.006751633975520968, "mundlak_between_coef": 0.010860721323510356, "mundlak_between_sd": 0.0020658521447665433, "t_stat": 34.58574636526792, "partial_r2_yd_x_pct": 0.21467732690517954, "rv_q1_pct": 4.531987436577692, "rv_q1_alpha05_pct": 4.280777135865841}, {"label": "2nd Full Bathroom (Within-Bldg FE)", "param": "unit_full_bath_2", "scm_mean": 0.1957387563061572, "scm_sd": 0.0012403969148092643, "scm_ci95_lo": 0.19335642749199008, "scm_ci95_hi": 0.19803175894432182, "scm_pct": 21.620913686121956, "naive_ols": 0.2556363053146301, "naive_ols_pct": 29.12830097599206, "ols_confounding_bias": 0.05989754900847291, "mundlak_between_coef": -0.03691429716154982, "mundlak_between_sd": 0.0012710836341623237, "t_stat": 157.80332405636136, "partial_r2_yd_x_pct": 14.831214359292849, "rv_q1_pct": 33.92169690149112, "rv_q1_alpha05_pct": 33.585487691601784}, {"label": "Half Bath / Powder Room (Within-Bldg FE)", "param": "unit_has_half_bath", "scm_mean": 0.07680243209582491, "scm_sd": 0.0004468529372808428, "scm_ci95_lo": 0.07593881937044361, "scm_ci95_hi": 0.07771768475230517, "scm_pct": 7.982871582044115, "naive_ols": 0.12456363665854821, "naive_ols_pct": 13.26540964888736, "ols_confounding_bias": 0.0477612045627233, "mundlak_between_coef": 0.007307428073396277, "mundlak_between_sd": 0.0017174697689503944, "t_stat": 171.8740679275323, "partial_r2_yd_x_pct": 17.12100162067373, "rv_q1_pct": 36.28084160185145, "rv_q1_alpha05_pct": 35.957884688255575}, {"label": "Private Terrace (Within-Bldg FE)", "param": "unit_terrace", "scm_mean": 0.02052624385661628, "scm_sd": 0.0003251492028021342, "scm_ci95_lo": 0.019896547728796583, "scm_ci95_hi": 0.02116930389511287, "scm_pct": 2.073835600274254, "naive_ols": 0.02544467494654628, "naive_ols_pct": 2.577115385662543, "ols_confounding_bias": 0.004918431089929998, "mundlak_between_coef": 0.017932485471912115, "mundlak_between_sd": 0.0016619496044032473, "t_stat": 63.12869193502926, "partial_r2_yd_x_pct": 2.711314394040675, "rv_q1_pct": 15.358553348573539, "rv_q1_alpha05_pct": 14.920190885568447}, {"label": "Private Garden (Within-Bldg FE)", "param": "unit_private_garden", "scm_mean": 0.01127581547623195, "scm_sd": 0.0003375350686610278, "scm_ci95_lo": 0.010648671232085058, "scm_ci95_hi": 0.011929143446584951, "scm_pct": 1.1339627100722227, "naive_ols": 0.010785102003691444, "naive_ols_pct": 1.084347086562043, "ols_confounding_bias": -0.0004907134725405052, "mundlak_between_coef": 0.009249093354941583, "mundlak_between_sd": 0.0013135848430017034, "t_stat": 33.4063524746099, "partial_r2_yd_x_pct": 0.774365446286287, "rv_q1_pct": 8.452483357467566, "rv_q1_alpha05_pct": 7.9771895392501}, {"label": "Private Balcony (Within-Bldg FE)", "param": "unit_balcony", "scm_mean": 0.0149495343012904, "scm_sd": 0.0003366223277084292, "scm_ci95_lo": 0.014312585290703514, "scm_ci95_hi": 0.015604288808255632, "scm_pct": 1.5061837518260512, "naive_ols": 0.004327585328945848, "naive_ols_pct": 0.4336962848794812, "ols_confounding_bias": -0.010621948972344551, "mundlak_between_coef": -0.008531205413389965, "mundlak_between_sd": 0.001376330107407925, "t_stat": 44.41040617554988, "partial_r2_yd_x_pct": 1.3604560263903283, "rv_q1_pct": 11.074638196444122, "rv_q1_alpha05_pct": 10.613294761738915}, {"label": "Park View (Within-Bldg FE)", "param": "unit_view_park", "scm_mean": -0.000356454066126039, "scm_sd": 0.0004712466145470827, "scm_ci95_lo": -0.0013045993918308605, "scm_ci95_hi": 0.0006158479121735019, "scm_pct": -0.0356390543923224, "naive_ols": 0.004329148762433165, "naive_ols_pct": 0.4338533064062622, "ols_confounding_bias": 0.0046856028285592035, "mundlak_between_coef": -0.010815665271092392, "mundlak_between_sd": 0.002581209145654459, "t_stat": -0.7564066353423646, "partial_r2_yd_x_pct": 0.00040010399216151946, "rv_q1_pct": 0.19982644375112837, "rv_q1_alpha05_pct": 0.0}, {"label": "Penthouse (Within-Bldg FE)", "param": "unit_penthouse", "scm_mean": 0.05797565842840025, "scm_sd": 0.0007336044475239203, "scm_ci95_lo": 0.05661909986852473, "scm_ci95_hi": 0.0594768372740896, "scm_pct": 5.968920089578855, "naive_ols": 0.07672555499421917, "naive_ols_pct": 7.974570490939814, "ols_confounding_bias": 0.018749896565818915, "mundlak_between_coef": 0.059343701425005904, "mundlak_between_sd": 0.005391185942694096, "t_stat": 79.02849911022366, "partial_r2_yd_x_pct": 4.184718144244147, "rv_q1_pct": 18.82856908653293, "rv_q1_alpha05_pct": 18.408991399406784}, {"label": "Railroad Layout (Within-Bldg FE)", "param": "unit_railroad", "scm_mean": -0.023459050200708608, "scm_sd": 0.001055174530737292, "scm_ci95_lo": -0.025462602022422735, "scm_ci95_hi": -0.021321294107902546, "scm_pct": -2.31860258139599, "naive_ols": -0.033793105611413625, "naive_ols_pct": -3.3228496453403755, "ols_confounding_bias": -0.010334055410705017, "mundlak_between_coef": -0.006067660001982894, "mundlak_between_sd": 0.0025573600668767973, "t_stat": -22.232388592924853, "partial_r2_yd_x_pct": 0.3444591001384685, "rv_q1_pct": 5.708913031689885, "rv_q1_alpha05_pct": 5.219118160956813}, {"label": "Basement / Garden Level (Within-Bldg FE)", "param": "unit_basement_garden", "scm_mean": 0.0010794548617204516, "scm_sd": 0.0004445515355527793, "scm_ci95_lo": 0.00020765883790027935, "scm_ci95_hi": 0.0019195263802394965, "scm_pct": 0.10800376828106195, "naive_ols": 0.00862146783931597, "naive_ols_pct": 0.8658739728967468, "ols_confounding_bias": 0.007542012977595518, "mundlak_between_coef": 0.014482767692336616, "mundlak_between_sd": 0.0015242060644150156, "t_stat": 2.4281883547611622, "partial_r2_yd_x_pct": 0.004122975938089232, "rv_q1_pct": 0.6400590103530176, "rv_q1_alpha05_pct": 0.12373067647454136}, {"label": "Walk-up Floor 5 vs Floor 2", "param": "floor_wu_5", "scm_mean": -0.003599789238340429, "scm_sd": 0.0009178127507748333, "scm_ci95_lo": -0.005410412562065187, "scm_ci95_hi": -0.0017837309121088054, "scm_pct": -0.35933177647028414, "naive_ols": -0.03095218862363012, "naive_ols_pct": -3.0478073854375065, "ols_confounding_bias": -0.02735239938528969, "mundlak_between_coef": null, "mundlak_between_sd": null, "t_stat": -3.9221390586494085, "partial_r2_yd_x_pct": 0.010756307785842687, "rv_q1_pct": 1.0318172085171788, "rv_q1_alpha05_pct": 0.5175276196767736}, {"label": "Elevator Floor 26-35 vs Floor 2", "param": "floor_el_26_35", "scm_mean": 0.06046431920752253, "scm_sd": 0.0007867067789016602, "scm_ci95_lo": 0.0588704961312963, "scm_ci95_hi": 0.062014438810235814, "scm_pct": 6.232969212879347, "naive_ols": 0.06812272916999809, "naive_ols_pct": 7.049668158617006, "ols_confounding_bias": 0.0076584099624755625, "mundlak_between_coef": null, "mundlak_between_sd": null, "t_stat": 76.85750374737864, "partial_r2_yd_x_pct": 3.9669544561792933, "rv_q1_pct": 18.363689486954506, "rv_q1_alpha05_pct": 17.941586489527918}, {"label": "Elevator Floor 36+ vs Floor 2", "param": "floor_el_36p", "scm_mean": 0.10367866543147215, "scm_sd": 0.0011246119509813802, "scm_ci95_lo": 0.10143303342180739, "scm_ci95_hi": 0.10589330797938101, "scm_pct": 10.924395921242791, "naive_ols": 0.12344328152243608, "naive_ols_pct": 13.138583224027634, "ols_confounding_bias": 0.01976461609096393, "mundlak_between_coef": null, "mundlak_between_sd": null, "t_stat": 92.19061325197382, "partial_r2_yd_x_pct": 5.610006037816646, "rv_q1_pct": 21.58789257581856, "rv_q1_alpha05_pct": 21.183358658661827}, {"label": "Building Elevator (Within-Hood FE)", "param": "bldg_elevator", "scm_mean": 0.03163687172018948, "scm_sd": 0.0011280427804868296, "scm_ci95_lo": 0.029427837596411033, "scm_ci95_hi": 0.033808710427696106, "scm_pct": 3.214263706629139, "naive_ols": 0.04127515925401072, "naive_ols_pct": 4.213882023792248, "ols_confounding_bias": 0.00963828753382124, "mundlak_between_coef": 0.09237806416980977, "mundlak_between_sd": 0.04940594479528172, "t_stat": 28.04580842805975, "partial_r2_yd_x_pct": 0.5470381446392616, "rv_q1_pct": 7.146590094067118, "rv_q1_alpha05_pct": 6.6643818323936745}, {"label": "Full-Time Doorman (Within-Hood FE)", "param": "bldg_doorman_full", "scm_mean": 0.08163699193977772, "scm_sd": 0.002044725599265533, "scm_ci95_lo": 0.07763837306778949, "scm_ci95_hi": 0.08570170791188922, "scm_pct": 8.506185213080197, "naive_ols": 0.07314664635028248, "naive_ols_pct": 7.58883004392692, "ols_confounding_bias": -0.00849034558949524, "mundlak_between_coef": 0.03036344739432477, "mundlak_between_sd": 0.0632395983857175, "t_stat": 39.92564673181663, "partial_r2_yd_x_pct": 1.1024362253082256, "rv_q1_pct": 10.015394259066966, "rv_q1_alpha05_pct": 9.548404758412145}, {"label": "New Dev 2015+ vs Pre-War (Within-Hood)", "param": "bldg_era_2015_plus", "scm_mean": 0.001875223203771119, "scm_sd": 0.0019221142755362639, "scm_ci95_lo": -0.0019253021873333561, "scm_ci95_hi": 0.005482788541449159, "scm_pct": 0.1876982534343652, "naive_ols": -0.0005005263860261977, "naive_ols_pct": -0.050040114359117815, "ols_confounding_bias": -0.002375749589797317, "mundlak_between_coef": -0.2682762926889955, "mundlak_between_sd": 0.14293332791023358, "t_stat": 0.9756044308280982, "partial_r2_yd_x_pct": 0.0006655927764424555, "rv_q1_pct": 0.25765912261875346, "rv_q1_alpha05_pct": 0.0}, {"label": "Major Park Frontage <50m", "param": "urban_major_park_front_50m", "scm_mean": 0.035021495302645186, "scm_sd": 0.0033469123483048516, "scm_ci95_lo": 0.02835102512997306, "scm_ci95_hi": 0.04153124492958968, "scm_pct": 3.5641969997944, "naive_ols": 0.04193675053891722, "naive_ols_pct": 4.282851832301882, "ols_confounding_bias": 0.006915255236272032, "mundlak_between_coef": null, "mundlak_between_sd": null, "t_stat": 10.463822071821784, "partial_r2_yd_x_pct": 0.07650895209517948, "rv_q1_pct": 2.729064957045977, "rv_q1_alpha05_pct": 2.22363114533109}, {"label": "Elevated Subway Track <40m (Noise)", "param": "urban_elev_track_40m", "scm_mean": -0.015482192786398974, "scm_sd": 0.0028426403590182665, "scm_ci95_lo": -0.02120956892554711, "scm_ci95_hi": -0.009731623398179495, "scm_pct": -1.5362959762283745, "naive_ols": -0.033468733301866616, "naive_ols_pct": -3.2914851681904778, "ols_confounding_bias": -0.017986540515467643, "mundlak_between_coef": null, "mundlak_between_sd": null, "t_stat": -5.446412782145224, "partial_r2_yd_x_pct": 0.020739342794947824, "rv_q1_pct": 1.4299309456412799, "rv_q1_alpha05_pct": 0.9177152297602199}, {"label": "Through Truck Route <35m", "param": "urban_through_truck_35m", "scm_mean": -0.016968849846643732, "scm_sd": 0.0019082899410322737, "scm_ci95_lo": -0.02073852786397902, "scm_ci95_hi": -0.013158156931769431, "scm_pct": -1.682568981154986, "naive_ols": -0.013787604397222528, "naive_ols_pct": -1.3692990710889141, "ols_confounding_bias": 0.0031812454494212043, "mundlak_between_coef": null, "mundlak_between_sd": null, "t_stat": -8.892175911939551, "partial_r2_yd_x_pct": 0.05526370279799931, "rv_q1_pct": 2.323988557796642, "rv_q1_alpha05_pct": 1.8164377510986232}, {"label": "LPC Historic District", "param": "urban_historic_district", "scm_mean": 0.03304809891157504, "scm_sd": 0.0015041372366944926, "scm_ci95_lo": 0.030185398343994294, "scm_ci95_hi": 0.0360129825179798, "scm_pct": 3.360025309288228, "naive_ols": 0.02971989974290353, "naive_ols_pct": 3.0165943792606287, "ols_confounding_bias": -0.0033281991686715112, "mundlak_between_coef": null, "mundlak_between_sd": null, "t_stat": 21.971465173086123, "partial_r2_yd_x_pct": 0.33644831711565715, "rv_q1_pct": 5.643858120109129, "rv_q1_alpha05_pct": 5.153720590779833}, {"label": "Statutory Rent-Stab Eligible (Within-Hood)", "param": "reg_statutory_rs_eligible", "scm_mean": -0.022648454695032218, "scm_sd": 0.0010717286694545307, "scm_ci95_lo": -0.02478254204041656, "scm_ci95_hi": -0.020544170754352185, "scm_pct": -2.239390379470141, "naive_ols": -0.02518975153015963, "naive_ols_pct": -2.487513696263477, "ols_confounding_bias": -0.0025412968351274136, "mundlak_between_coef": -0.05144687684897772, "mundlak_between_sd": 0.0345929478292042, "t_stat": -21.132638643099305, "partial_r2_yd_x_pct": 0.31132731768052285, "rv_q1_pct": 5.434408487666173, "rv_q1_alpha05_pct": 4.943168114958622}];
+const el = document.getElementById('forest');
+const W = 700, H = 556, ml = 232, mr = 105, mt = 10, mb = 26;
+const vals = rows.flatMap(r => [r.scm_pct, r.naive_ols_pct ?? r.scm_pct, (Math.exp(r.scm_ci95_lo)-1)*100, (Math.exp(r.scm_ci95_hi)-1)*100]);
+const minX = Math.floor(Math.min(...vals, -15) / 5) * 5;
+const maxX = Math.ceil(Math.max(...vals, 25) / 5) * 5;
+const xS = v => ml + ((v - minX) / (maxX - minX)) * (W - ml - mr);
+const rowH = (H - mt - mb) / rows.length;
+
+let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+for (let t = minX; t <= maxX; t += 5) {
+  const x = xS(t);
+  svg += `<line x1="${x}" y1="${mt}" x2="${x}" y2="${H-mb}" class="${t===0?'zero-line':'grid-line'}" />`;
+  if (t % 10 === 0 || t === 0) svg += `<text x="${x}" y="${H-7}" text-anchor="middle" class="axis-label">${t>0?'+':''}${t}%</text>`;
+}
+rows.forEach((r, i) => {
+  const yc = mt + (i + 0.5) * rowH;
+  const lo = (Math.exp(r.scm_ci95_lo)-1)*100, hi = (Math.exp(r.scm_ci95_hi)-1)*100;
+  const col = r.scm_pct >= 0 ? 'var(--chart-1)' : 'var(--destructive)';
+  if (i % 2 === 1) svg += `<rect x="0" y="${mt + i*rowH}" width="${W}" height="${rowH}" fill="var(--secondary)" fill-opacity="0.35" />`;
+  svg += `<g class="frow" data-i="${i}" style="cursor:pointer;">
+    <text x="${ml-8}" y="${yc+3.5}" text-anchor="end" font-size="10.2">${r.label}</text>`;
+  if (r.naive_ols_pct !== null) {
+    const xo = xS(r.naive_ols_pct), xs = xS(r.scm_pct);
+    svg += `<line x1="${xs}" y1="${yc}" x2="${xo}" y2="${yc}" stroke="var(--warning)" stroke-width="1.2" stroke-opacity="0.55" />`;
+    svg += `<polygon points="${xo},${yc-4} ${xo+4},${yc} ${xo},${yc+4} ${xo-4},${yc}" fill="var(--warning)" fill-opacity="0.9" />`;
+  }
+  svg += `<line x1="${xS(lo)}" y1="${yc}" x2="${xS(hi)}" y2="${yc}" stroke="${col}" stroke-width="2.2" />
+    <circle cx="${xS(r.scm_pct)}" cy="${yc}" r="3.8" fill="${col}" />
+    <text x="${W - mr + 8}" y="${yc+3.5}" class="axis-label" font-weight="600">${r.scm_pct>=0?'+':''}${r.scm_pct.toFixed(1)}% <tspan fill="var(--muted-foreground)" font-weight="400">RV ${r.rv_q1_pct.toFixed(1)}%</tspan></text>
+  </g>`;
+});
+svg += '</svg>';
+el.innerHTML = svg;
+el.querySelectorAll('.frow').forEach(g => {
+  const r = rows[+g.dataset.i];
+  const lo = (Math.exp(r.scm_ci95_lo)-1)*100, hi = (Math.exp(r.scm_ci95_hi)-1)*100;
+  const olsStr = r.naive_ols_pct !== null ? `<br/>Naive OLS: <span class="mono">${r.naive_ols_pct>=0?'+':''}${r.naive_ols_pct.toFixed(2)}%</span> (Bias: <span class="mono">${((r.naive_ols_pct-r.scm_pct)>=0?'+':'')}${(r.naive_ols_pct-r.scm_pct).toFixed(2)}pp</span>)` : '';
+  g.addEventListener('mousemove', ev => showTip(ev, `<b>${r.label}</b><br/>SCM Causal: <span class="mono">${r.scm_pct>=0?'+':''}${r.scm_pct.toFixed(2)}%</span> [${lo.toFixed(2)}%, ${hi.toFixed(2)}%]${olsStr}<br/>Cinelli-Hazlett RV(q=1): <span class="mono">${r.rv_q1_pct.toFixed(2)}%</span>`));
+  g.addEventListener('mouseleave', hideTip);
+});
+
+</script>
+</body>
+</html>

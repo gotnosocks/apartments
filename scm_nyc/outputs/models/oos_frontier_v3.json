@@ -1,0 +1,206 @@
+{
+  "experiment_A_structural_splits": {
+    "M3_frontier_3level_with_kriging": {
+      "oob_unseen_buildings": {
+        "n_test": 277466,
+        "n_seen_bldg": 0,
+        "n_seen_line_active": 0,
+        "n_seen_unit": 0,
+        "rmse_log": 0.1450200149328063,
+        "mae_log": 0.10694841209320549,
+        "mdape_pct": 8.229794764050132,
+        "r2": 0.8923790514427452,
+        "elpd_mean": 0.5501219305112253,
+        "cov80": 0.8016405613660773,
+        "cov95": 0.9503795059574867
+      },
+      "oou_within_building": {
+        "n_test": 238355,
+        "n_seen_bldg": 237700,
+        "n_seen_line_active": 124227,
+        "n_seen_unit": 0,
+        "rmse_log": 0.11357074454792788,
+        "mae_log": 0.08014906604240513,
+        "mdape_pct": 5.8138515916029005,
+        "r2": 0.9338773079321289,
+        "elpd_mean": 0.8480642418813784,
+        "cov80": 0.8007845440624279,
+        "cov95": 0.9440834050051394
+      },
+      "oou_seen_arch_line": {
+        "n_test": 124227,
+        "n_seen_bldg": 124227,
+        "n_seen_line_active": 124227,
+        "n_seen_unit": 0,
+        "rmse_log": 0.10381532113524909,
+        "mae_log": 0.07525131905253217,
+        "mdape_pct": 5.5877334220588,
+        "r2": 0.9424368901942742,
+        "elpd_mean": 0.9117295068960043,
+        "cov80": 0.8191777954872934,
+        "cov95": 0.9550258800421808
+      },
+      "oou_unseen_arch_line": {
+        "n_test": 114128,
+        "n_seen_bldg": 113473,
+        "n_seen_line_active": 0,
+        "n_seen_unit": 0,
+        "rmse_log": 0.12331530231872123,
+        "mae_log": 0.08548020662952449,
+        "mdape_pct": 6.078210311772826,
+        "r2": 0.9208971636410522,
+        "elpd_mean": 0.7782520186924569,
+        "cov80": 0.7797560633674471,
+        "cov95": 0.9317170194868919
+      },
+      "within_unit_future": {
+        "n_test": 54648,
+        "n_seen_bldg": 54648,
+        "n_seen_line_active": 38714,
+        "n_seen_unit": 54648,
+        "rmse_log": 0.09010399063972141,
+        "mae_log": 0.06669510015645784,
+        "mdape_pct": 5.148049499600117,
+        "r2": 0.9533094981256146,
+        "elpd_mean": 1.0388108482026637,
+        "cov80": 0.8173034694773825,
+        "cov95": 0.9499341238471674
+      }
+    },
+    "M3_ablation_no_kriging": {
+      "oob_unseen_buildings": {
+        "n_test": 277466,
+        "n_seen_bldg": 0,
+        "n_seen_line_active": 0,
+        "n_seen_unit": 0,
+        "rmse_log": 0.14632157493446313,
+        "mae_log": 0.10795330818772507,
+        "mdape_pct": 8.317386615741798,
+        "r2": 0.8904385784432095,
+        "elpd_mean": 0.5401474550656549,
+        "cov80": 0.8034858324983962,
+        "cov95": 0.9508804682375498
+      }
+    },
+    "kriging_lobo_stats": {
+      "lengthscale_m": 30.2,
+      "lobo_spatial_r2_pct": 3.87
+    }
+  },
+  "experiment_B_oot_2026": {
+    "M3_frontier_3level_with_kriging": {
+      "all_2026": {
+        "n_test": 190381,
+        "n_seen_bldg": 177921,
+        "n_seen_line_active": 106620,
+        "n_seen_unit": 114930,
+        "rmse_log": 0.1217737628654647,
+        "mae_log": 0.08778112414156347,
+        "mdape_pct": 6.618450626912381,
+        "r2": 0.9159466710486068,
+        "elpd_mean": 0.7838944001616228,
+        "cov80": 0.7930728381508659,
+        "cov95": 0.9379297303827587
+      },
+      "2026_seen_unit": {
+        "n_test": 114930,
+        "n_seen_bldg": 114930,
+        "n_seen_line_active": 83288,
+        "n_seen_unit": 114930,
+        "rmse_log": 0.09971203141450222,
+        "mae_log": 0.07465144109903915,
+        "mdape_pct": 5.8441483983688745,
+        "r2": 0.9394640147369119,
+        "elpd_mean": 0.9411608116255173,
+        "cov80": 0.8186374314800313,
+        "cov95": 0.9513268946315149
+      },
+      "2026_seen_bldg_new_unit": {
+        "n_test": 62991,
+        "n_seen_bldg": 62991,
+        "n_seen_line_active": 23332,
+        "n_seen_unit": 0,
+        "rmse_log": 0.14532391118865415,
+        "mae_log": 0.10479630999161987,
+        "mdape_pct": 7.859629133241122,
+        "r2": 0.8913355586234503,
+        "elpd_mean": 0.573298358149849,
+        "cov80": 0.7486625073423188,
+        "cov95": 0.915479989204807
+      },
+      "2026_unseen_bldg": {
+        "n_test": 12460,
+        "n_seen_bldg": 0,
+        "n_seen_line_active": 0,
+        "n_seen_unit": 0,
+        "rmse_log": 0.16763185855164764,
+        "mae_log": 0.12286867655387829,
+        "mdape_pct": 9.472498418859175,
+        "r2": 0.84970660652344,
+        "elpd_mean": 0.3966317168781583,
+        "cov80": 0.7780096308186196,
+        "cov95": 0.9315409309791333
+      }
+    }
+  },
+  "experiment_C_spatial_block": {
+    "n_held_out_tiles": 28,
+    "M3_frontier_3level_with_kriging": {
+      "n_test": 205615,
+      "n_seen_bldg": 0,
+      "n_seen_line_active": 0,
+      "n_seen_unit": 0,
+      "rmse_log": 0.16287849474492858,
+      "mae_log": 0.11813738661796654,
+      "mdape_pct": 8.795465460309233,
+      "r2": 0.8663413970544662,
+      "elpd_mean": 0.40834503710903175,
+      "cov80": 0.7918926148384116,
+      "cov95": 0.9374851056586339
+    },
+    "M3_ablation_no_kriging": {
+      "n_test": 205615,
+      "n_seen_bldg": 0,
+      "n_seen_line_active": 0,
+      "n_seen_unit": 0,
+      "rmse_log": 0.16298213858535326,
+      "mae_log": 0.11819297564973848,
+      "mdape_pct": 8.794749461283567,
+      "r2": 0.8661712420144785,
+      "elpd_mean": 0.40761215792919164,
+      "cov80": 0.7920676993410014,
+      "cov95": 0.937524013325876
+    }
+  },
+  "M5_hybrid_scm_plus_lgbm": {
+    "oob_unseen_buildings": {
+      "n_test": 277466,
+      "rmse_log": 0.13693295819985357,
+      "mae_log": 0.1015717725128498,
+      "mdape_pct": 7.861585496628535,
+      "r2": 0.9040473650436612
+    },
+    "oob_pure_fixed_plus_lgbm_res": {
+      "n_test": 277466,
+      "rmse_log": 0.1281964934035003,
+      "mae_log": 0.09567909693873299,
+      "mdape_pct": 7.440292032719473,
+      "r2": 0.915900538213362
+    },
+    "oou_within_building": {
+      "n_test": 238355,
+      "rmse_log": 0.10596095297955335,
+      "mae_log": 0.07561555710705749,
+      "mdape_pct": 5.574669892276658,
+      "r2": 0.9424415232602951
+    },
+    "within_unit_future": {
+      "n_test": 54648,
+      "rmse_log": 0.0885384413242616,
+      "mae_log": 0.06547942692668703,
+      "mdape_pct": 5.030701386105961,
+      "r2": 0.9549178899809317
+    }
+  },
+  "wall_sec": 3333.4
+}

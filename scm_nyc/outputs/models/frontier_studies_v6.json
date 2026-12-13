@@ -1,0 +1,267 @@
+{
+  "study_14_dynamic_decay_and_renovation_halflife": {
+    "unit_residual_acf": [
+      {
+        "lag_years": 1,
+        "n_pairs": 191999,
+        "corr_rho": 0.731,
+        "persistence_beta": 0.7129
+      },
+      {
+        "lag_years": 2,
+        "n_pairs": 184416,
+        "corr_rho": 0.6882,
+        "persistence_beta": 0.6685
+      },
+      {
+        "lag_years": 3,
+        "n_pairs": 157538,
+        "corr_rho": 0.6385,
+        "persistence_beta": 0.6286
+      },
+      {
+        "lag_years": 4,
+        "n_pairs": 136466,
+        "corr_rho": 0.5971,
+        "persistence_beta": 0.5945
+      },
+      {
+        "lag_years": 5,
+        "n_pairs": 117693,
+        "corr_rho": 0.5616,
+        "persistence_beta": 0.5703
+      },
+      {
+        "lag_years": 6,
+        "n_pairs": 102105,
+        "corr_rho": 0.533,
+        "persistence_beta": 0.5636
+      },
+      {
+        "lag_years": 7,
+        "n_pairs": 81946,
+        "corr_rho": 0.543,
+        "persistence_beta": 0.5672
+      },
+      {
+        "lag_years": 8,
+        "n_pairs": 64562,
+        "corr_rho": 0.5327,
+        "persistence_beta": 0.5263
+      },
+      {
+        "lag_years": 9,
+        "n_pairs": 51885,
+        "corr_rho": 0.5192,
+        "persistence_beta": 0.502
+      },
+      {
+        "lag_years": 10,
+        "n_pairs": 37955,
+        "corr_rho": 0.5213,
+        "persistence_beta": 0.4956
+      }
+    ],
+    "acf_exponential_fit": {
+      "rho_0_intercept": 0.7176,
+      "annual_decay_rate": 0.0379,
+      "implied_half_life_years": 18.27
+    },
+    "gut_renovation_depreciation": {
+      "n_switching_units": 14181,
+      "n_switching_obs": 65202,
+      "event_study_vs_t_m1": [
+        {
+          "bin": "t_m2p",
+          "pct": -3.76,
+          "se_pp": 0.23,
+          "tstat": -16.78
+        },
+        {
+          "bin": "t_m1_ref",
+          "pct": 0.0,
+          "se_pp": 0.0,
+          "tstat": 0.0
+        },
+        {
+          "bin": "t_0_reno",
+          "pct": 0.16,
+          "se_pp": 0.16,
+          "tstat": 0.97
+        },
+        {
+          "bin": "t_p1",
+          "pct": -0.54,
+          "se_pp": 0.22,
+          "tstat": -2.44
+        },
+        {
+          "bin": "t_p2",
+          "pct": -1.01,
+          "se_pp": 0.22,
+          "tstat": -4.51
+        },
+        {
+          "bin": "t_p3",
+          "pct": -1.57,
+          "se_pp": 0.25,
+          "tstat": -6.23
+        },
+        {
+          "bin": "t_p4_5",
+          "pct": -2.53,
+          "se_pp": 0.26,
+          "tstat": -9.96
+        },
+        {
+          "bin": "t_p5p",
+          "pct": -2.84,
+          "se_pp": 0.27,
+          "tstat": -10.82
+        }
+      ]
+    }
+  },
+  "study_15a_local_new_supply_shock": {
+    "n_completed_big_bldgs": 43,
+    "n_obs": 102679,
+    "n_units": 36962,
+    "n_treated_obs_250m": 34629,
+    "pooled_post_completion_did_pct": -0.05,
+    "pooled_se_pp": 0.33,
+    "pooled_tstat": -0.14,
+    "event_study_vs_t_m1": [
+      {
+        "bin": "t_m3",
+        "pct": 0.24,
+        "se_pp": 0.45
+      },
+      {
+        "bin": "t_m2",
+        "pct": -0.41,
+        "se_pp": 0.38
+      },
+      {
+        "bin": "t_m1_ref",
+        "pct": 0.0,
+        "se_pp": 0.0
+      },
+      {
+        "bin": "t_0",
+        "pct": -0.3,
+        "se_pp": 0.42
+      },
+      {
+        "bin": "t_p1",
+        "pct": -1.1,
+        "se_pp": 0.45
+      },
+      {
+        "bin": "t_p2",
+        "pct": -0.55,
+        "se_pp": 0.54
+      },
+      {
+        "bin": "t_p3",
+        "pct": 1.03,
+        "se_pp": 0.69
+      }
+    ]
+  },
+  "study_15b_hstpa_rs_spillover": {
+    "n_unregulated_obs": 457362,
+    "n_unregulated_units": 163232,
+    "n_unregulated_bldgs": 38632,
+    "post_hstpa_per_50pp_local_rs_pct": -0.57,
+    "se_50pp_pp": 0.32,
+    "tstat": -1.81,
+    "placebo_jan2018_per_50pp_pct": -0.97,
+    "placebo_se_pp": 0.33
+  },
+  "study_16_policy_counterfactuals": {
+    "study_16a_sas_phase2_east_harlem": {
+      "stations": [
+        "106th St & 2nd Ave",
+        "116th St & 2nd Ave",
+        "125th St & Lex/2nd Ave"
+      ],
+      "phase1_causal_elasticity_per_km_pct": 6.86,
+      "by_distance_band": [
+        {
+          "band": "<250m (Station Portal)",
+          "n_observed_units_2024_26": 1506,
+          "n_buildings": 210,
+          "mean_subway_dist_cut_m": 199.0,
+          "predicted_rent_lift_pct": 1.33,
+          "ci95_half_pp": 0.59,
+          "mean_monthly_usd_lift": 39.0,
+          "mean_current_rent_usd": 3017.0
+        },
+        {
+          "band": "250\u2013500m (Core Walkshed)",
+          "n_observed_units_2024_26": 3705,
+          "n_buildings": 577,
+          "mean_subway_dist_cut_m": 76.0,
+          "predicted_rent_lift_pct": 0.51,
+          "ci95_half_pp": 0.23,
+          "mean_monthly_usd_lift": 15.0,
+          "mean_current_rent_usd": 3076.0
+        },
+        {
+          "band": "500\u2013800m (Outer Walkshed)",
+          "n_observed_units_2024_26": 2626,
+          "n_buildings": 434,
+          "mean_subway_dist_cut_m": 7.0,
+          "predicted_rent_lift_pct": 0.05,
+          "ci95_half_pp": 0.02,
+          "mean_monthly_usd_lift": 1.0,
+          "mean_current_rent_usd": 3478.0
+        }
+      ]
+    },
+    "study_16b_walkup_wd_electrification": {
+      "MN": {
+        "n_walkup_units_no_wd": 50596,
+        "mean_wd_lift_pct": 6.71,
+        "mean_monthly_usd_lift": 241.0
+      },
+      "BK": {
+        "n_walkup_units_no_wd": 64836,
+        "mean_wd_lift_pct": 4.3,
+        "mean_monthly_usd_lift": 143.0
+      },
+      "QN": {
+        "n_walkup_units_no_wd": 26549,
+        "mean_wd_lift_pct": 5.52,
+        "mean_monthly_usd_lift": 152.0
+      }
+    },
+    "study_16c_2025_26_mispricing_audit": {
+      "MN": {
+        "n_obs_2025_26": 173376,
+        "mean_delta0_pct": 1.65,
+        "pct_overpriced_gt5pct": 28.0,
+        "pct_underpriced_ltm5pct": 14.6,
+        "median_dom": 13.0,
+        "price_cut_rate_pct": 20.3
+      },
+      "BK": {
+        "n_obs_2025_26": 165835,
+        "mean_delta0_pct": 1.05,
+        "pct_overpriced_gt5pct": 26.6,
+        "pct_underpriced_ltm5pct": 18.0,
+        "median_dom": 10.0,
+        "price_cut_rate_pct": 15.8
+      },
+      "QN": {
+        "n_obs_2025_26": 61917,
+        "mean_delta0_pct": 1.63,
+        "pct_overpriced_gt5pct": 25.4,
+        "pct_underpriced_ltm5pct": 11.9,
+        "median_dom": 11.0,
+        "price_cut_rate_pct": 16.0
+      }
+    }
+  },
+  "elapsed_sec": 14.7
+}

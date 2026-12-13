@@ -1,0 +1,60 @@
+{
+  "exp_name": "expC_spatial",
+  "M5a_pure_bayesian_pluto_svc16_3level": {
+    "oob_spatial_block": {
+      "n_test": 205615,
+      "n_seen_bldg": 0,
+      "n_seen_line_active": 0,
+      "n_seen_unit": 0,
+      "rmse_log": 0.15348224757115428,
+      "mae_log": 0.11130528523681081,
+      "mdape_pct": 8.210684674742504,
+      "r2": 0.8813177629398729,
+      "elpd_mean": 0.4695724534456069,
+      "cov80": 0.7957833815626292,
+      "cov95": 0.9366777715633587
+    }
+  },
+  "M5b_orthogonal_spatial_robinson_3level": {
+    "oof_context_stats": {
+      "w_lgb": 0.5743,
+      "w_cat": 0.5629,
+      "oof_r2_lgb_pct": 9.79,
+      "oof_r2_cat_pct": 9.67,
+      "oof_r2_blend_pct": 10.54,
+      "spatial_block_cv": true
+    },
+    "oob_spatial_block": {
+      "n_test": 205615,
+      "n_seen_bldg": 0,
+      "n_seen_line_active": 0,
+      "n_seen_unit": 0,
+      "rmse_log": 0.14492593406273668,
+      "mae_log": 0.10618353215859996,
+      "mdape_pct": 7.937646327573672,
+      "r2": 0.8941814906431494,
+      "elpd_mean": 0.49238801446159897,
+      "cov80": 0.7972035114169687,
+      "cov95": 0.93741701724096
+    }
+  },
+  "M5_fair_lgbm_pure_v4": {
+    "oob_spatial_block": {
+      "n_test": 205615,
+      "rmse_log": 0.1289534098614403,
+      "mae_log": 0.09531280397028302,
+      "mdape_pct": 7.348688678975872,
+      "r2": 0.9162292892503452
+    }
+  },
+  "M5_fair_lgbm_te_v4": {
+    "oob_spatial_block": {
+      "n_test": 205615,
+      "rmse_log": 0.1315761218240479,
+      "mae_log": 0.0971267372700519,
+      "mdape_pct": 7.450681137520772,
+      "r2": 0.9129331608899351
+    }
+  },
+  "wall_sec": 4854.5
+}

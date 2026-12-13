@@ -1,0 +1,77 @@
+{
+  "exp_name": "expB_oot2026",
+  "M6_unified_robinson_3level_scm": {
+    "stage1_stats": {
+      "w_lgb": 0.5771,
+      "w_cat": 0.4229,
+      "oof_rmse_lgb": 0.12121,
+      "oof_rmse_cat": 0.12203,
+      "oof_rmse_blend": 0.12029,
+      "spatial_block_cv": false,
+      "oot_rw2_macro": true
+    },
+    "stage2_hyper": {
+      "sigma_0": 0.0516,
+      "tau_u": 0.0276,
+      "tau_l": 0.0163,
+      "tau_b": 0.0527,
+      "nu_eps": 4.0441,
+      "nu_u": 2.1642,
+      "nu_l": 2.1942,
+      "nu_b": 3.4326
+    },
+    "all_2026": {
+      "n_test": 190381,
+      "n_seen_bldg": 177921,
+      "n_seen_line_active": 106620,
+      "n_seen_unit": 114930,
+      "rmse_log": 0.11728684787092129,
+      "mae_log": 0.08744295172194658,
+      "mdape_pct": 6.76692260400132,
+      "r2": 0.9220266675960547,
+      "elpd_mean": 0.7383151120033523,
+      "cov80": 0.6957364442880329,
+      "cov95": 0.8954622572630672
+    },
+    "2026_seen_unit": {
+      "n_test": 114930,
+      "n_seen_bldg": 114930,
+      "n_seen_line_active": 83288,
+      "n_seen_unit": 114930,
+      "rmse_log": 0.10228353896948217,
+      "mae_log": 0.0783691270571154,
+      "mdape_pct": 6.240354540251935,
+      "r2": 0.9363013865495229,
+      "elpd_mean": 0.8595797404800782,
+      "cov80": 0.7106238580005221,
+      "cov95": 0.9054467937005134
+    },
+    "2026_seen_bldg_new_unit": {
+      "n_test": 62991,
+      "n_seen_bldg": 62991,
+      "n_seen_line_active": 23332,
+      "n_seen_unit": 0,
+      "rmse_log": 0.1351208608014755,
+      "mae_log": 0.09975635168377991,
+      "mdape_pct": 7.581645765697917,
+      "r2": 0.9060583675537613,
+      "elpd_mean": 0.5613421492989513,
+      "cov80": 0.6626343445889096,
+      "cov95": 0.8731406073883571
+    },
+    "2026_unseen_bldg": {
+      "n_test": 12460,
+      "n_seen_bldg": 0,
+      "n_seen_line_active": 0,
+      "n_seen_unit": 0,
+      "rmse_log": 0.1462379558819437,
+      "mae_log": 0.10888928332172187,
+      "mdape_pct": 8.453632458627586,
+      "r2": 0.8856208180810426,
+      "elpd_mean": 0.5163498148863724,
+      "cov80": 0.7342696629213483,
+      "cov95": 0.9155698234349919
+    }
+  },
+  "wall_sec": 1715.2
+}

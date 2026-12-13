@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  margin: 0 0 3px 0;
+}
+.card-sub {
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+  margin: 0 0 12px 0;
+}
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+@media (max-width: 560px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+.kpi {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.kpi-label { font-size: 10.5px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi-val { font-size: 17px; font-weight: 700; font-family: var(--font-mono); margin-top: 2px; color: var(--foreground); }
+.kpi-sub { font-size: 10.5px; color: var(--muted-foreground); margin-top: 1px; }
+.mono { font-family: var(--font-mono); }
+.pill {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+}
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted-foreground); margin: 4px 0 8px 0; }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.swatch-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+svg text { font-family: var(--font-sans); fill: var(--foreground); }
+svg .axis-label { font-size: 10px; fill: var(--muted-foreground); font-family: var(--font-mono); }
+svg .grid-line { stroke: var(--border); stroke-width: 1; stroke-dasharray: 2,3; }
+svg .zero-line { stroke: var(--muted-foreground); stroke-width: 1.2; stroke-dasharray: 4,3; opacity: 0.7; }
+.tooltip {
+  position: fixed;
+  pointer-events: none;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  font-size: 11.5px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+  z-index: 999;
+  display: none;
+  max-width: 260px;
+}
+table.data-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+table.data-tbl th {
+  text-align: left; font-weight: 600; color: var(--muted-foreground);
+  border-bottom: 1px solid var(--border); padding: 6px 6px; font-size: 10.5px; text-transform: uppercase;
+}
+table.data-tbl td { padding: 6px 6px; border-bottom: 1px solid var(--border); font-family: var(--font-mono); }
+table.data-tbl td.txt { font-family: var(--font-sans); }
+table.data-tbl tr:last-child td { border-bottom: none; }
+.tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.tab-btn {
+  border: 1px solid var(--border); background: var(--secondary); color: var(--muted-foreground);
+  padding: 5px 10px; border-radius: var(--radius); font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.tab-btn.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="kpi-row">
+  <div class="kpi"><div class="kpi-label">MBQ Panel</div><div class="kpi-val">2,722,210</div><div class="kpi-sub">143,151 bldgs · 1,448,402 units</div></div>
+  <div class="kpi"><div class="kpi-label">Hierarchical Params</div><div class="kpi-val">1,592,709</div><div class="kpi-sub">Exact collapsed GPU Gibbs</div></div>
+  <div class="kpi"><div class="kpi-label">MCMC Convergence</div><div class="kpi-val">R̂≤1.016</div><div class="kpi-sub">Med ESS 746 (4 chains)</div></div>
+  <div class="kpi"><div class="kpi-label">Tail & Noise</div><div class="kpi-val">ν=3.7</div><div class="kpi-sub">σ₀=4.4% · τ_b=6.5% · τ_u=4.7%</div></div>
+</div>
+
+<div class="card" style="margin-bottom:12px;">
+  <div class="card-title">Structural Causal DAG of NYC Observed Asking Rents (Pearl SCM ℳ = ⟨U, V, F, P(U)⟩)</div>
+  <div class="card-sub">Strict causal ordering: post-treatment search outcomes (DOM, Price Cuts, Concessions, Delisting) are modeled as downstream children of R* + overpricing δ₀ — never as RHS predictors (zero collider bias).</div>
+  <svg viewBox="0 0 700 225" width="100%" height="225" style="display:block;">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+      </marker>
+      <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--chart-1)" />
+      </marker>
+      <marker id="arr-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--destructive)" />
+      </marker>
+    </defs>
+
+    <!-- Arrows -->
+    <line x1="128" y1="36" x2="184" y2="36" stroke="var(--muted-foreground)" stroke-width="1.3" marker-end="url(#arr)" />
+    <line x1="128" y1="112" x2="184" y2="112" stroke="var(--muted-foreground)" stroke-width="1.3" marker-end="url(#arr)" />
+    <line x1="128" y1="100" x2="184" y2="48" stroke="var(--muted-foreground)" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#arr)" />
+    <line x1="305" y1="112" x2="352" y2="112" stroke="var(--muted-foreground)" stroke-width="1.3" marker-end="url(#arr)" />
+    <line x1="305" y1="45" x2="352" y2="95" stroke="var(--muted-foreground)" stroke-width="1.2" marker-end="url(#arr)" />
+    <line x1="305" y1="178" x2="352" y2="132" stroke="var(--muted-foreground)" stroke-width="1.2" marker-end="url(#arr)" />
+    <line x1="415" y1="145" x2="415" y2="165" stroke="var(--chart-3)" stroke-width="1.4" marker-end="url(#arr)" />
+    <line x1="482" y1="112" x2="530" y2="85" stroke="var(--chart-1)" stroke-width="1.8" marker-end="url(#arr-p)" />
+    <line x1="482" y1="186" x2="530" y2="105" stroke="var(--chart-1)" stroke-width="1.5" marker-end="url(#arr-p)" />
+    <line x1="305" y1="36" x2="530" y2="72" stroke="var(--chart-1)" stroke-width="1.5" marker-end="url(#arr-p)" />
+    <line x1="598" y1="112" x2="598" y2="145" stroke="var(--destructive)" stroke-width="1.8" marker-end="url(#arr-d)" />
+
+    <!-- Node: Macro T_t -->
+    <rect x="8" y="10" width="120" height="52" rx="6" fill="var(--secondary)" stroke="var(--chart-2)" stroke-width="1.5" />
+    <text x="68" y="29" text-anchor="middle" font-size="11" font-weight="700">Macro &amp; Policy Tₜ</text>
+    <text x="68" y="43" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Trend · Season · COVID</text>
+    <text x="68" y="55" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">HSTPA '19 · FARE '25</text>
+
+    <!-- Node: Location L_g, U_g -->
+    <rect x="8" y="84" width="120" height="56" rx="6" fill="var(--secondary)" stroke="var(--chart-1)" stroke-width="1.5" />
+    <text x="68" y="103" text-anchor="middle" font-size="11" font-weight="700">Location L_g, U_g</text>
+    <text x="68" y="117" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">2D GP · GTFS · Parks</text>
+    <text x="68" y="129" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Jobs · Elev Rail · Truck</text>
+
+    <!-- Node: Unobserved U_b, U_u -->
+    <rect x="8" y="160" width="120" height="50" rx="6" fill="var(--secondary)" stroke="var(--muted-foreground)" stroke-width="1.2" stroke-dasharray="4,2" />
+    <text x="68" y="179" text-anchor="middle" font-size="11" font-weight="700">Latent U_b, U_u</text>
+    <text x="68" y="193" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">143k Bldg + 1.45M Unit</text>
+    <text x="68" y="204" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Mundlak CRE De-conf.</text>
+    <line x1="128" y1="185" x2="184" y2="185" stroke="var(--muted-foreground)" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#arr)" />
+
+    <!-- Node: Spatiotemporal Drift -->
+    <rect x="186" y="10" width="119" height="52" rx="6" fill="var(--secondary)" stroke="var(--chart-2)" stroke-width="1.5" />
+    <text x="245" y="29" text-anchor="middle" font-size="11" font-weight="700">WFH Drift S(x,y,t)</text>
+    <text x="245" y="43" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">2D Space × Time GP</text>
+    <text x="245" y="55" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Boro/Bed Repricing</text>
+
+    <!-- Node: Building Capital B_b, Reg_b -->
+    <rect x="186" y="84" width="119" height="56" rx="6" fill="var(--secondary)" stroke="var(--chart-4)" stroke-width="1.5" />
+    <text x="245" y="103" text-anchor="middle" font-size="11" font-weight="700">Building B_b, Reg_b</text>
+    <text x="245" y="117" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Era · Class · Elev · Gym</text>
+    <text x="245" y="129" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Doorman · Rent Stab</text>
+
+    <!-- Node: Time-varying M_ut -->
+    <rect x="186" y="160" width="119" height="50" rx="6" fill="var(--secondary)" stroke="var(--chart-5)" stroke-width="1.5" />
+    <text x="245" y="179" text-anchor="middle" font-size="11" font-weight="700">Upgrades M_ut</text>
+    <text x="245" y="193" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">W/D · DW · AC · Reno</text>
+    <text x="245" y="204" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Within-Unit Panel FE</text>
+
+    <!-- Node: Unit Physical X_u -->
+    <rect x="354" y="80" width="128" height="64" rx="6" fill="var(--secondary)" stroke="var(--chart-3)" stroke-width="1.5" />
+    <text x="418" y="99" text-anchor="middle" font-size="11" font-weight="700">Unit Capital X_u</text>
+    <text x="418" y="113" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Beds · Baths · Layout</text>
+    <text x="418" y="125" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Floor × Elevator Curve</text>
+    <text x="418" y="137" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Outdoor · Views</text>
+
+    <!-- Node: Mediator Sqft -->
+    <rect x="354" y="166" width="128" height="44" rx="6" fill="var(--secondary)" stroke="var(--warning)" stroke-width="1.5" />
+    <text x="418" y="184" text-anchor="middle" font-size="10.5" font-weight="700">Area Mediator A_u</text>
+    <text x="418" y="198" text-anchor="middle" font-size="9.2" fill="var(--muted-foreground)">log(sqft) · MNAR Heckman</text>
+
+    <!-- Node: Latent Equilibrium Rent R* -->
+    <rect x="532" y="48" width="158" height="64" rx="8" fill="var(--primary)" fill-opacity="0.16" stroke="var(--primary)" stroke-width="2" />
+    <text x="611" y="70" text-anchor="middle" font-size="12" font-weight="700">Equilibrium Rent R*ᵢ</text>
+    <text x="611" y="85" text-anchor="middle" font-size="9.8" fill="var(--muted-foreground)">Student-t Heteroskedastic</text>
+    <text x="611" y="98" text-anchor="middle" font-size="9.8" fill="var(--muted-foreground)">Latent Market Clearing</text>
+
+    <!-- Node: Post-treatment Colliders -->
+    <rect x="532" y="147" width="158" height="66" rx="6" fill="var(--destructive-surface)" stroke="var(--destructive)" stroke-width="1.5" />
+    <text x="611" y="166" text-anchor="middle" font-size="10.8" font-weight="700" fill="var(--destructive)">Search Outcomes (Colliders)</text>
+    <text x="611" y="180" text-anchor="middle" font-size="9.3" fill="var(--muted-foreground)">Ask P₀ = R*·exp(δ₀) → Cut</text>
+    <text x="611" y="193" text-anchor="middle" font-size="9.3" fill="var(--muted-foreground)">Concessions · DOM (AFT)</text>
+    <text x="611" y="205" text-anchor="middle" font-size="9.3" fill="var(--muted-foreground)">RENTED vs DELISTED</text>
+  </svg>
+</div>
+
+<div class="card">
+  <div class="card-title">Exact DAG-Layer Variance Decomposition of NYC Log Asking Rents (N = 2,722,210)</div>
+  <div class="card-sub">Covariance-exact attribution Cov(Component_k, log R) / Var(log R) summing to 100.0%. Total log-rent SD = 0.443 (55.7%). In-sample R² (Fixed + RE) = 97.7%.</div>
+  <div id="vd-chart" style="height:265px;"></div>
+</div>
+
+<div id="tip" class="tooltip"></div>
+<script>
+const tip = document.getElementById('tip');
+function showTip(ev, html) {
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  const x = Math.min(ev.clientX + 12, window.innerWidth - w - 8);
+  const y = Math.max(8, Math.min(ev.clientY - h - 10, window.innerHeight - h - 8));
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+
+const layers = [{"layer": "Macro & Temporal Dynamics (Trend + Seasonality + Breaks)", "sd_log": 0.15265383533523974, "sd_pct_spread": 16.49216544244412, "cov_with_y": 0.02742142032367421, "variance_share_pct": 13.980344180540541, "short_label": "Macro & Temporal (Trend, Season, Breaks)"}, {"layer": "Location & Spatial Field (2D GP + Hoods + Urban Amenities)", "sd_log": 0.18010768980856628, "sd_pct_spread": 19.73462981728278, "cov_with_y": 0.038684120364722734, "variance_share_pct": 19.722439998972924, "short_label": "Location & 2D Spatial Field (GP + Hoods)"}, {"layer": "Spatiotemporal WFH & Gentrification Drift", "sd_log": 0.04766993282650463, "sd_pct_spread": 4.882441567606777, "cov_with_y": 0.0010690817143809174, "variance_share_pct": 0.5450531062121484, "short_label": "Spatiotemporal WFH & Gentrification Drift"}, {"layer": "Building Capital, Amenities & Regulation", "sd_log": 0.10969298772671407, "sd_pct_spread": 11.593541199370904, "cov_with_y": 0.02345847285378753, "variance_share_pct": 11.959902899802588, "short_label": "Building Capital, Amenities & Regulation"}, {"layer": "Unit Physical Capital (Beds, Baths, Sqft, Floor\u00d7Elev, Outdoor, Layout)", "sd_log": 0.2284381352943538, "sd_pct_spread": 25.663578132440755, "cov_with_y": 0.05772725149799422, "variance_share_pct": 29.43125611337579, "short_label": "Unit Physical Capital (Beds, Baths, Sqft, Floor)"}, {"layer": "Time-Varying Unit Amenities & Condition", "sd_log": 0.0158198190287526, "sd_pct_spread": 1.5945614846057055, "cov_with_y": 0.0008530174240489261, "variance_share_pct": 0.4348964072406658, "short_label": "Time-Varying Unit Upgrades & Condition"}, {"layer": "Mundlak Confounding Projections (Correlated RE Selection)", "sd_log": 0.08007617697713161, "sd_pct_spread": 8.336959235234009, "cov_with_y": 0.01974085379146841, "variance_share_pct": 10.064538129857084, "short_label": "Mundlak CRE Confounding Projections"}, {"layer": "Unobserved Building Quality (U_b / alpha_b)", "sd_log": 0.09529426041560779, "sd_pct_spread": 9.998248881179528, "cov_with_y": 0.012385858734794324, "variance_share_pct": 6.3147191516729375, "short_label": "Unobserved Building Quality (\u03b1_b)"}, {"layer": "Unobserved Unit Quality (U_u / alpha_u)", "sd_log": 0.0669840333511889, "sd_pct_spread": 6.927840524552398, "cov_with_y": 0.007882318061423182, "variance_share_pct": 4.01866563213899, "short_label": "Unobserved Unit Quality (\u03b1_u)"}, {"layer": "Asking-Price & Search Friction (eps_i)", "sd_log": 0.06647605206206862, "sd_pct_spread": 6.873536976040917, "cov_with_y": 0.006920275038948904, "variance_share_pct": 3.5281843801862554, "short_label": "Asking-Price & Search Friction (\u03b5_i)"}];
+const colors = ['var(--chart-1)','var(--chart-2)','var(--chart-3)','var(--chart-4)','var(--chart-5)','var(--chart-6)','var(--info)','var(--warning)','var(--muted-foreground)','var(--destructive)'];
+const el = document.getElementById('vd-chart');
+const W = 680, H = 260, ml = 285, mr = 75, mt = 8, mb = 24;
+const maxV = Math.max(...layers.map(d => Math.max(0, d.variance_share_pct)), 35);
+const minV = Math.min(...layers.map(d => Math.min(0, d.variance_share_pct)), 0);
+const xScale = v => ml + ((v - minV) / (maxV - minV)) * (W - ml - mr);
+const rowH = (H - mt - mb) / layers.length;
+
+let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+for (let t = 0; t <= Math.ceil(maxV/10)*10; t += 10) {
+  const x = xScale(t);
+  svg += `<line x1="${x}" y1="${mt}" x2="${x}" y2="${H-mb}" class="${t===0?'zero-line':'grid-line'}" />`;
+  svg += `<text x="${x}" y="${H-6}" text-anchor="middle" class="axis-label">${t}%</text>`;
+}
+layers.forEach((d, i) => {
+  const y = mt + i * rowH;
+  const x0 = xScale(0), xv = xScale(d.variance_share_pct);
+  const bx = Math.min(x0, xv), bw = Math.max(Math.abs(xv - x0), 1.5);
+  const col = colors[i % colors.length];
+  const shortLbl = d.short_label || d.layer;
+  svg += `<g class="vd-bar" data-idx="${i}" style="cursor:pointer;">
+    <text x="${ml-8}" y="${y + rowH*0.64}" text-anchor="end" font-size="10.5">${shortLbl}</text>
+    <rect x="${bx}" y="${y + 4}" width="${bw}" height="${rowH - 8}" rx="3" fill="${col}" fill-opacity="0.88" />
+    <text x="${Math.max(x0, xv) + 6}" y="${y + rowH*0.64}" class="axis-label" font-weight="600">${d.variance_share_pct.toFixed(1)}% (σ=${d.sd_log.toFixed(3)})</text>
+  </g>`;
+});
+svg += '</svg>';
+el.innerHTML = svg;
+el.querySelectorAll('.vd-bar').forEach(g => {
+  const d = layers[+g.dataset.idx];
+  g.addEventListener('mousemove', ev => showTip(ev, `<b>${d.layer}</b><br/>Variance Share: <span class="mono">${d.variance_share_pct.toFixed(2)}%</span><br/>Layer SD: <span class="mono">${d.sd_log.toFixed(4)} log (${d.sd_pct_spread.toFixed(1)}%)</span>`));
+  g.addEventListener('mouseleave', hideTip);
+});
+
+</script>
+</body>
+</html>

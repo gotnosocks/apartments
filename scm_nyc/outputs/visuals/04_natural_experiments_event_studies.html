@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  margin: 0 0 3px 0;
+}
+.card-sub {
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+  margin: 0 0 12px 0;
+}
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+@media (max-width: 560px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+.kpi {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.kpi-label { font-size: 10.5px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi-val { font-size: 17px; font-weight: 700; font-family: var(--font-mono); margin-top: 2px; color: var(--foreground); }
+.kpi-sub { font-size: 10.5px; color: var(--muted-foreground); margin-top: 1px; }
+.mono { font-family: var(--font-mono); }
+.pill {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+}
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted-foreground); margin: 4px 0 8px 0; }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.swatch-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+svg text { font-family: var(--font-sans); fill: var(--foreground); }
+svg .axis-label { font-size: 10px; fill: var(--muted-foreground); font-family: var(--font-mono); }
+svg .grid-line { stroke: var(--border); stroke-width: 1; stroke-dasharray: 2,3; }
+svg .zero-line { stroke: var(--muted-foreground); stroke-width: 1.2; stroke-dasharray: 4,3; opacity: 0.7; }
+.tooltip {
+  position: fixed;
+  pointer-events: none;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  font-size: 11.5px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+  z-index: 999;
+  display: none;
+  max-width: 260px;
+}
+table.data-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+table.data-tbl th {
+  text-align: left; font-weight: 600; color: var(--muted-foreground);
+  border-bottom: 1px solid var(--border); padding: 6px 6px; font-size: 10.5px; text-transform: uppercase;
+}
+table.data-tbl td { padding: 6px 6px; border-bottom: 1px solid var(--border); font-family: var(--font-mono); }
+table.data-tbl td.txt { font-family: var(--font-sans); }
+table.data-tbl tr:last-child td { border-bottom: none; }
+.tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.tab-btn {
+  border: 1px solid var(--border); background: var(--secondary); color: var(--muted-foreground);
+  padding: 5px 10px; border-radius: var(--radius); font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.tab-btn.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="kpi-row">
+  <div class="kpi"><div class="kpi-label">FARE Act (Jun '25)</div><div class="kpi-val">+2.22%</div><div class="kpi-sub">Net (Gross +2.50%) · Unit FE</div></div>
+  <div class="kpi"><div class="kpi-label">2nd Ave Subway ('17)</div><div class="kpi-val">+2.21%</div><div class="kpi-sub">≥150m walk cut · Unit FE</div></div>
+  <div class="kpi"><div class="kpi-label">W/D Upgrade (0→1)</div><div class="kpi-val">+3.45%</div><div class="kpi-sub">44,739 switching units</div></div>
+  <div class="kpi"><div class="kpi-label">ETPA Rent-Stab RDD</div><div class="kpi-val">-2.56%</div><div class="kpi-sub">3–5 vs 6–9 units · Pre-1974</div></div>
+</div>
+
+<div class="card" style="margin-bottom:12px;">
+  <div class="card-title">Quasi-Experimental Event Study #1: NYC FARE Act Broker-Fee Ban (June 11, 2025)</div>
+  <div class="card-sub">Seasonality-adjusted monthly Building FE + Borough×Bed×Month FE event study comparing historically broker-fee vs historically no-fee/feed buildings (ref = May 2025, controlling for differential winter concession seasonality). Pre-trend Wald p = 0.404.</div>
+  <div class="legend">
+    <span class="legend-item"><span class="swatch-dot" style="background:var(--chart-1)"></span>Net Effective Rent (% Δ)</span>
+    <span class="legend-item"><span class="swatch-dot" style="background:var(--chart-4)"></span>Gross Asking Rent (% Δ)</span>
+  </div>
+  <div id="fare-ev" style="height:210px;"></div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-title">Event Study #2: 2nd Ave Subway (Jan 2017)</div>
+    <div class="card-sub">Upper East Side Building FE + Bed×Month FE: rent gain per km reduction in subway walking distance (ref = 2016H2).</div>
+    <div id="sas-ev" style="height:210px;"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Event Study #3: COVID-19 WFH Repricing</div>
+    <div class="card-sub">Unit FE + Month FE (2015–2026, ref = 2019): 2BR &amp; 3BR+ space surge, Brooklyn convergence &amp; commute-gradient flattening.</div>
+    <div class="legend" style="margin-bottom:4px;">
+      <span class="legend-item"><span class="swatch-dot" style="background:var(--chart-1)"></span>3BR+ vs 1BR</span>
+      <span class="legend-item"><span class="swatch-dot" style="background:var(--chart-2)"></span>2BR vs 1BR</span>
+      <span class="legend-item"><span class="swatch-dot" style="background:var(--chart-3)"></span>BK vs MN</span>
+      <span class="legend-item"><span class="swatch-dot" style="background:var(--chart-5)"></span>+10m Midtown</span>
+    </div>
+    <div id="wfh-ev" style="height:190px;"></div>
+  </div>
+</div>
+
+<div id="tip" class="tooltip"></div>
+<script>
+const tip = document.getElementById('tip');
+function showTip(ev, html) {
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  const x = Math.min(ev.clientX + 12, window.innerWidth - w - 8);
+  const y = Math.max(8, Math.min(ev.clientY - h - 10, window.innerHeight - h - 8));
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+
+// 1. FARE Act monthly event study (seasonality-adjusted)
+const fareEv = [{"rel_month": -12, "ym": "2024-06", "net_coef": 0.0060909973293309175, "net_se": 0.0038678083010000052, "gross_coef": 0.01000587979311627, "gross_se": 0.0038826380176280456, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": -11, "ym": "2024-07", "net_coef": 0.0007462708349065274, "net_se": 0.004119516353590261, "gross_coef": 0.005775047588349931, "gross_se": 0.004135608370831218, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": -10, "ym": "2024-08", "net_coef": -0.0010950986656192412, "net_se": 0.004431418985816308, "gross_coef": 0.004191688535600515, "gross_se": 0.004213871679943395, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": -9, "ym": "2024-09", "net_coef": 0.004621586298004242, "net_se": 0.004975848452512103, "gross_coef": 0.010022716505163808, "gross_se": 0.004705271984030311, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": -8, "ym": "2024-10", "net_coef": 0.013554669380819237, "net_se": 0.005648651603776857, "gross_coef": 0.017148715966416463, "gross_se": 0.005575146989105423, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": -7, "ym": "2024-11", "net_coef": 0.0062662735108181, "net_se": 0.006155818615061099, "gross_coef": 0.008603823467235821, "gross_se": 0.006271886032066665, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": -6, "ym": "2024-12", "net_coef": 0.008664993285923557, "net_se": 0.005876224336154372, "gross_coef": 0.01032805132830905, "gross_se": 0.005766028601116937, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": -5, "ym": "2025-01", "net_coef": 0.004363515112769875, "net_se": 0.005444600086338602, "gross_coef": 0.004717309533111281, "gross_se": 0.005244094235128924, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": -4, "ym": "2025-02", "net_coef": -0.0048120603263797765, "net_se": 0.005445019636266359, "gross_coef": -0.003186311567277947, "gross_se": 0.005211116762767394, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": -3, "ym": "2025-03", "net_coef": 0.003142228695015052, "net_se": 0.00480087723627051, "gross_coef": 0.0028748654267024684, "gross_se": 0.00468855660833613, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": -2, "ym": "2025-04", "net_coef": 0.00043897115148029144, "net_se": 0.00407756043574261, "gross_coef": 0.0014055504951846084, "gross_se": 0.003945105162738399, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": -1, "ym": "2025-05", "net_coef": 0.0, "net_se": 0.0, "gross_coef": 0.0, "gross_se": 0.0, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 0, "ym": "2025-06", "net_coef": 0.0314021999217835, "net_se": 0.004222354749231901, "gross_coef": 0.03510961186915719, "gross_se": 0.004272129640560081, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 1, "ym": "2025-07", "net_coef": 0.03616536628235529, "net_se": 0.004989844615716096, "gross_coef": 0.03870056424295582, "gross_se": 0.00484282652786048, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 2, "ym": "2025-08", "net_coef": 0.03419321699001479, "net_se": 0.0046535799525090306, "gross_coef": 0.03902864902338709, "gross_se": 0.004635835953260539, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 3, "ym": "2025-09", "net_coef": 0.022468129021228748, "net_se": 0.00501325587765239, "gross_coef": 0.030014758576926405, "gross_se": 0.0050444578154084565, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 4, "ym": "2025-10", "net_coef": 0.029286396911550168, "net_se": 0.005600541865775094, "gross_coef": 0.03330866072948558, "gross_se": 0.0053493770052200655, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 5, "ym": "2025-11", "net_coef": 0.021171362129561656, "net_se": 0.0060450951967888755, "gross_coef": 0.022104894512398523, "gross_se": 0.005850576925362498, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 6, "ym": "2025-12", "net_coef": 0.028967642525354574, "net_se": 0.006294588556605379, "gross_coef": 0.030554562133407678, "gross_se": 0.005883792413493337, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 7, "ym": "2026-01", "net_coef": 0.023929478628763858, "net_se": 0.005631126260120153, "gross_coef": 0.023390855802759448, "gross_se": 0.005407388779913584, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 8, "ym": "2026-02", "net_coef": 0.01579891022690235, "net_se": 0.005621555115850478, "gross_coef": 0.01669709593070069, "gross_se": 0.005183429664507726, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 9, "ym": "2026-03", "net_coef": 0.03433483770945038, "net_se": 0.0051985550696036055, "gross_coef": 0.03441455484369053, "gross_se": 0.005035306472726255, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 10, "ym": "2026-04", "net_coef": 0.03606948482882025, "net_se": 0.004602602335194942, "gross_coef": 0.03797027077321324, "gross_se": 0.004589525004350292, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 11, "ym": "2026-05", "net_coef": 0.03139057573106267, "net_se": 0.0037706791294838094, "gross_coef": 0.033362406290535614, "gross_se": 0.003756074326558754, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 12, "ym": "2026-06", "net_coef": 0.03374935402980304, "net_se": 0.004570788937647947, "gross_coef": 0.03667488411558617, "gross_se": 0.004648560544287072, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 13, "ym": "2026-07", "net_coef": 0.032386784475628004, "net_se": 0.004848047999512865, "gross_coef": 0.03832007710421858, "gross_se": 0.004969335992199096, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 14, "ym": "2026-08", "net_coef": 0.031688907320453645, "net_se": 0.005064652157594077, "gross_coef": 0.03964809072753057, "gross_se": 0.005266542193748214, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 15, "ym": "2026-09", "net_coef": 0.02046356102093725, "net_se": 0.005261865230001644, "gross_coef": 0.03149647648337232, "gross_se": 0.005557223167560611, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 16, "ym": "2026-10", "net_coef": 0.026574412311568506, "net_se": 0.006125576699910658, "gross_coef": 0.04005841480170524, "gross_se": 0.006085097796495021, "conc_coef": 0.0, "conc_se": 0.0}, {"rel_month": 17, "ym": "2026-11", "net_coef": 0.01636908681172537, "net_se": 0.006286319227713762, "gross_coef": 0.03015142287156003, "gross_se": 0.0062635200454661906, "conc_coef": 0.0, "conc_se": 0.0}];
+(function() {
+  const el = document.getElementById('fare-ev');
+  const W = 680, H = 205, ml = 44, mr = 14, mt = 14, mb = 28;
+  const xs = fareEv.map(d => d.rel_month);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const xS = m => ml + ((m - minX) / (maxX - minX)) * (W - ml - mr);
+  const vals = fareEv.flatMap(d => [(d.net_coef - 1.96*d.net_se)*100, (d.net_coef + 1.96*d.net_se)*100, (d.gross_coef + 1.96*d.gross_se)*100]);
+  const minY = Math.floor(Math.min(...vals, -2) / 2) * 2;
+  const maxY = Math.ceil(Math.max(...vals, 6) / 2) * 2;
+  const yS = v => mt + ((maxY - v) / (maxY - minY)) * (H - mt - mb);
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+  for (let y = minY; y <= maxY; y += 2) {
+    const py = yS(y);
+    s += `<line x1="${ml}" y1="${py}" x2="${W-mr}" y2="${py}" class="${y===0?'zero-line':'grid-line'}" />`;
+    s += `<text x="${ml-5}" y="${py+3.5}" text-anchor="end" class="axis-label">${y>0?'+':''}${y}%</text>`;
+  }
+  // Vertical policy line at rel_month = -0.5 (June 11, 2025)
+  const xp = xS(-0.5);
+  s += `<rect x="${xp}" y="${mt}" width="${W-mr-xp}" height="${H-mt-mb}" fill="var(--chart-1)" fill-opacity="0.06" />`;
+  s += `<line x1="${xp}" y1="${mt}" x2="${xp}" y2="${H-mb}" stroke="var(--destructive)" stroke-width="1.5" stroke-dasharray="4,2" />`;
+  s += `<text x="${xp+5}" y="${mt+11}" font-size="9.5" font-weight="700" fill="var(--destructive)">FARE Act Effective (Jun 11, 2025)</text>`;
+
+  // Gross line
+  s += `<polyline points="${fareEv.map(d => `${xS(d.rel_month).toFixed(1)},${yS(d.gross_coef*100).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--chart-4)" stroke-width="1.8" stroke-dasharray="4,2" />`;
+  // Net CI band & line
+  const top = fareEv.map(d => `${xS(d.rel_month).toFixed(1)},${yS((d.net_coef+1.96*d.net_se)*100).toFixed(1)}`).join(' ');
+  const bot = [...fareEv].reverse().map(d => `${xS(d.rel_month).toFixed(1)},${yS((d.net_coef-1.96*d.net_se)*100).toFixed(1)}`).join(' ');
+  s += `<polygon points="${top} ${bot}" fill="var(--chart-1)" fill-opacity="0.18" />`;
+  s += `<polyline points="${fareEv.map(d => `${xS(d.rel_month).toFixed(1)},${yS(d.net_coef*100).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--chart-1)" stroke-width="2.2" />`;
+
+  fareEv.forEach((d, i) => {
+    if (d.rel_month % 4 === 0) {
+      s += `<text x="${xS(d.rel_month)}" y="${H-8}" text-anchor="middle" class="axis-label">${d.ym}</text>`;
+    }
+    s += `<circle cx="${xS(d.rel_month)}" cy="${yS(d.net_coef*100)}" r="3" fill="var(--chart-1)" class="fpt" data-i="${i}" style="cursor:pointer;" />`;
+  });
+  s += '</svg>';
+  el.innerHTML = s;
+  el.querySelectorAll('.fpt').forEach(c => {
+    const d = fareEv[+c.dataset.i];
+    c.addEventListener('mousemove', ev => showTip(ev, `<b>${d.ym} (t=${d.rel_month>=0?'+':''}${d.rel_month}m)</b><br/>Net Rent Δ: <span class="mono">${(d.net_coef*100).toFixed(2)}% ± ${(1.96*d.net_se*100).toFixed(2)}%</span><br/>Gross Rent Δ: <span class="mono">${(d.gross_coef*100).toFixed(2)}%</span><br/>Concession Prob Δ: <span class="mono">${(d.conc_coef*100).toFixed(1)} pp</span>`));
+    c.addEventListener('mouseleave', hideTip);
+  });
+})();
+
+// 2. Second Ave Subway event study
+const sasEv = [{"half_year": "2014H1", "rel_half_year": -6, "coef_per_km": -0.053030430081817244, "se_per_km": 0.0233340559211166}, {"half_year": "2014H2", "rel_half_year": -5, "coef_per_km": -0.04577827385990266, "se_per_km": 0.022675521187608114}, {"half_year": "2015H1", "rel_half_year": -4, "coef_per_km": -0.04869207681994663, "se_per_km": 0.0226189031165561}, {"half_year": "2015H2", "rel_half_year": -3, "coef_per_km": -0.032151649126198986, "se_per_km": 0.020829401673771814}, {"half_year": "2016H1", "rel_half_year": -2, "coef_per_km": -0.03862729614682024, "se_per_km": 0.020768066961179107}, {"half_year": "2016H2", "rel_half_year": -1, "coef_per_km": 0.0, "se_per_km": 0.0}, {"half_year": "2017H1", "rel_half_year": 0, "coef_per_km": 0.020323305750840685, "se_per_km": 0.018593826496563617}, {"half_year": "2017H2", "rel_half_year": 1, "coef_per_km": 0.008153816802837712, "se_per_km": 0.020564886302677284}, {"half_year": "2018H1", "rel_half_year": 2, "coef_per_km": 0.021795410459879306, "se_per_km": 0.019556754846296556}, {"half_year": "2018H2", "rel_half_year": 3, "coef_per_km": 0.04176365304172333, "se_per_km": 0.020961859141602625}, {"half_year": "2019H1", "rel_half_year": 4, "coef_per_km": 0.033185025730813694, "se_per_km": 0.0223563924999791}, {"half_year": "2019H2", "rel_half_year": 5, "coef_per_km": 0.050425503970262776, "se_per_km": 0.023797010727485735}];
+(function() {
+  const el = document.getElementById('sas-ev');
+  const W = 340, H = 205, ml = 42, mr = 12, mt = 14, mb = 28;
+  const xS = i => ml + (i / (sasEv.length - 1)) * (W - ml - mr);
+  const vals = sasEv.flatMap(d => [(d.coef_per_km - 1.96*d.se_per_km)*100, (d.coef_per_km + 1.96*d.se_per_km)*100]);
+  const minY = Math.floor(Math.min(...vals, -4) / 2) * 2;
+  const maxY = Math.ceil(Math.max(...vals, 8) / 2) * 2;
+  const yS = v => mt + ((maxY - v) / (maxY - minY)) * (H - mt - mb);
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+  for (let y = minY; y <= maxY; y += 2) {
+    const py = yS(y);
+    s += `<line x1="${ml}" y1="${py}" x2="${W-mr}" y2="${py}" class="${y===0?'zero-line':'grid-line'}" />`;
+    if (y % 4 === 0 || y === 0) s += `<text x="${ml-5}" y="${py+3.5}" text-anchor="end" class="axis-label">${y>0?'+':''}${y}%</text>`;
+  }
+  const xOpen = xS(5.5);
+  s += `<line x1="${xOpen}" y1="${mt}" x2="${xOpen}" y2="${H-mb}" stroke="var(--success)" stroke-width="1.5" stroke-dasharray="4,2" />`;
+  s += `<text x="${xOpen+4}" y="${mt+11}" font-size="9" font-weight="700" fill="var(--success)">Q Opens Jan '17</text>`;
+
+  const top = sasEv.map((d,i) => `${xS(i).toFixed(1)},${yS((d.coef_per_km+1.96*d.se_per_km)*100).toFixed(1)}`).join(' ');
+  const bot = [...sasEv].reverse().map((d,j) => `${xS(sasEv.length-1-j).toFixed(1)},${yS((d.coef_per_km-1.96*d.se_per_km)*100).toFixed(1)}`).join(' ');
+  s += `<polygon points="${top} ${bot}" fill="var(--success)" fill-opacity="0.18" />`;
+  s += `<polyline points="${sasEv.map((d,i) => `${xS(i).toFixed(1)},${yS(d.coef_per_km*100).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--success)" stroke-width="2.2" />`;
+  sasEv.forEach((d, i) => {
+    if (i % 2 === 0) s += `<text x="${xS(i)}" y="${H-8}" text-anchor="middle" class="axis-label">${d.half_year}</text>`;
+    s += `<circle cx="${xS(i)}" cy="${yS(d.coef_per_km*100)}" r="3.2" fill="var(--success)" class="spt" data-i="${i}" style="cursor:pointer;" />`;
+  });
+  s += '</svg>';
+  el.innerHTML = s;
+  el.querySelectorAll('.spt').forEach(c => {
+    const d = sasEv[+c.dataset.i];
+    c.addEventListener('mousemove', ev => showTip(ev, `<b>${d.half_year}</b><br/>Gain per km subway cut: <span class="mono">${(d.coef_per_km*100).toFixed(2)}% ± ${(1.96*d.se_per_km*100).toFixed(2)}%</span>`));
+    c.addEventListener('mouseleave', hideTip);
+  });
+})();
+
+// 3. COVID-19 WFH tracks
+const wfh = {"gtfs_mid_10m": [{"year": 2015, "coef": -0.023840141775183257, "se": 0.0012858229260358886}, {"year": 2016, "coef": -0.010894619500597693, "se": 0.0009668000040413215}, {"year": 2017, "coef": -0.0018673394540960724, "se": 0.0008592221234981557}, {"year": 2018, "coef": 0.0027023524619277845, "se": 0.0006968489822677653}, {"year": 2019, "coef": 0.0, "se": 0.0}, {"year": 2020, "coef": 0.02261622211963827, "se": 0.0009759577960475554}, {"year": 2021, "coef": -0.001696066015068091, "se": 0.001043796880987541}, {"year": 2022, "coef": -0.02284780426918429, "se": 0.001083881317666356}, {"year": 2023, "coef": -0.016482505776365234, "se": 0.0010751535168198828}, {"year": 2024, "coef": -0.015489599947908968, "se": 0.0011118239547963553}, {"year": 2025, "coef": -0.017832718136463095, "se": 0.0012662761653535078}, {"year": 2026, "coef": -0.024387373152220677, "se": 0.0013953570137499765}], "bed_0": [{"year": 2015, "coef": -0.011525039377864374, "se": 0.0017953138478554586}, {"year": 2016, "coef": -0.006357391100923218, "se": 0.0015694536814492193}, {"year": 2017, "coef": -0.005833063178364453, "se": 0.0014418710952555519}, {"year": 2018, "coef": -0.0050593303982935135, "se": 0.0013834155035737253}, {"year": 2019, "coef": 0.0, "se": 0.0}, {"year": 2020, "coef": -0.019852404618778297, "se": 0.0019420196132571834}, {"year": 2021, "coef": -0.02924422745585735, "se": 0.0018932153862194795}, {"year": 2022, "coef": -0.009224118644309656, "se": 0.0019091738753530415}, {"year": 2023, "coef": -0.0022696596328550134, "se": 0.0019271584919093611}, {"year": 2024, "coef": -0.004394406844940556, "se": 0.001913542456375679}, {"year": 2025, "coef": -0.011230694200451764, "se": 0.0020720902008438164}, {"year": 2026, "coef": -0.012355605776921793, "se": 0.0020569368762287893}], "bed_2": [{"year": 2015, "coef": 0.03475805058542408, "se": 0.002971961382211873}, {"year": 2016, "coef": 0.030917205903290845, "se": 0.0028930390461922887}, {"year": 2017, "coef": 0.02697180243767248, "se": 0.002831521367042242}, {"year": 2018, "coef": 0.02198252386609879, "se": 0.0028503652005629904}, {"year": 2019, "coef": 0.0, "se": 0.0}, {"year": 2020, "coef": 0.011378263374760295, "se": 0.003050846046003213}, {"year": 2021, "coef": 0.018424331484601816, "se": 0.0035071005839885506}, {"year": 2022, "coef": 0.023704460606325792, "se": 0.003397779265917186}, {"year": 2023, "coef": 0.02126782302159151, "se": 0.003684499257108494}, {"year": 2024, "coef": 0.022179291331803453, "se": 0.0039037279139557623}, {"year": 2025, "coef": 0.026038460310717028, "se": 0.004054028469175136}, {"year": 2026, "coef": 0.033812208943588516, "se": 0.0037658395769324415}], "bed_3p": [{"year": 2015, "coef": 0.07550372054971466, "se": 0.002834952091744019}, {"year": 2016, "coef": 0.06432857032484891, "se": 0.002549224967904923}, {"year": 2017, "coef": 0.05275719098578071, "se": 0.0023037344664490265}, {"year": 2018, "coef": 0.03872778010225252, "se": 0.0022386236751918316}, {"year": 2019, "coef": 0.0, "se": 0.0}, {"year": 2020, "coef": 0.001969373448561696, "se": 0.0026640172791359273}, {"year": 2021, "coef": 0.0011859839933837095, "se": 0.0028071552504266373}, {"year": 2022, "coef": 0.016148505885459536, "se": 0.0027273673495396833}, {"year": 2023, "coef": 0.007881020279832162, "se": 0.0029275203621998503}, {"year": 2024, "coef": 0.0072942836696753156, "se": 0.0030848861382824664}, {"year": 2025, "coef": 0.014790835835491088, "se": 0.0032185200052650344}, {"year": 2026, "coef": 0.03539346487266871, "se": 0.0031960910266458247}], "priv_outdoor": [{"year": 2015, "coef": 0.011787791032573209, "se": 0.0017041192337821937}, {"year": 2016, "coef": 0.0036953238051820785, "se": 0.0015004040823861427}, {"year": 2017, "coef": 0.002244939901237348, "se": 0.0014200411107482401}, {"year": 2018, "coef": 0.004066944676886183, "se": 0.0011408381356171051}, {"year": 2019, "coef": 0.0, "se": 0.0}, {"year": 2020, "coef": 0.010308491343928946, "se": 0.0018124459616951634}, {"year": 2021, "coef": 0.03034045438548636, "se": 0.00153745226082725}, {"year": 2022, "coef": 0.02437415165212136, "se": 0.001454269623086471}, {"year": 2023, "coef": 0.014002413537869508, "se": 0.0013023680103681082}, {"year": 2024, "coef": 0.007054725462076116, "se": 0.0013458851985614553}, {"year": 2025, "coef": -0.0005123096986003012, "se": 0.0014751224423297917}, {"year": 2026, "coef": -0.008271221595082437, "se": 0.001716016622453904}], "boro_bk": [{"year": 2015, "coef": 0.005991559150775908, "se": 0.002731873144381699}, {"year": 2016, "coef": -0.005830065444710063, "se": 0.0023132333406133726}, {"year": 2017, "coef": -0.010360886995939641, "se": 0.0019998838741952713}, {"year": 2018, "coef": -0.021414949819039974, "se": 0.0017413933300733915}, {"year": 2019, "coef": 0.0, "se": 0.0}, {"year": 2020, "coef": 0.04372433342785309, "se": 0.0024128338013256916}, {"year": 2021, "coef": 0.04961546492718143, "se": 0.0025506007193069973}, {"year": 2022, "coef": 0.05071032549498475, "se": 0.0026612579316737835}, {"year": 2023, "coef": 0.060642179925573525, "se": 0.0024246929023683597}, {"year": 2024, "coef": 0.05740889151948187, "se": 0.0026936581873761357}, {"year": 2025, "coef": 0.03859724909656216, "se": 0.003236126239340377}, {"year": 2026, "coef": 0.02571165532945993, "se": 0.003584785733226215}], "boro_qn": [{"year": 2015, "coef": 0.004111339374533238, "se": 0.0034270753389896423}, {"year": 2016, "coef": 0.008587012381426548, "se": 0.0028730208229015655}, {"year": 2017, "coef": 0.0022235027324342574, "se": 0.002727606305249933}, {"year": 2018, "coef": -0.009442818918249985, "se": 0.0019145158651060594}, {"year": 2019, "coef": 0.0, "se": 0.0}, {"year": 2020, "coef": 0.0646733146047861, "se": 0.0022841785913207016}, {"year": 2021, "coef": 0.03656610423708492, "se": 0.0029416755368387153}, {"year": 2022, "coef": 0.004624162078448285, "se": 0.0028289398803356945}, {"year": 2023, "coef": 0.030021093993756656, "se": 0.002814226427097644}, {"year": 2024, "coef": 0.028886824563120386, "se": 0.0026192091202954315}, {"year": 2025, "coef": 0.004453169483348948, "se": 0.0034557519741688814}, {"year": 2026, "coef": -0.013999290111622976, "se": 0.0033705755025848585}]};
+(function() {
+  const el = document.getElementById('wfh-ev');
+  const W = 340, H = 186, ml = 40, mr = 12, mt = 10, mb = 26;
+  const yrs = wfh['bed_2'].map(d => d.year);
+  const xS = y => ml + ((y - 2015) / (2026 - 2015)) * (W - ml - mr);
+  const series = [
+    ['bed_3p', 'var(--chart-1)', '3BR+ vs 1BR'],
+    ['bed_2', 'var(--chart-2)', '2BR vs 1BR'],
+    ['boro_bk', 'var(--chart-3)', 'Brooklyn vs MN'],
+    ['gtfs_mid_10m', 'var(--chart-5)', '+10m Midtown Commute'],
+  ];
+  const allV = series.flatMap(([k]) => wfh[k].map(d => d.coef*100));
+  const minY = Math.floor(Math.min(...allV, -4) / 4) * 4;
+  const maxY = Math.ceil(Math.max(...allV, 12) / 4) * 4;
+  const yS = v => mt + ((maxY - v) / (maxY - minY)) * (H - mt - mb);
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+  for (let y = minY; y <= maxY; y += 4) {
+    const py = yS(y);
+    s += `<line x1="${ml}" y1="${py}" x2="${W-mr}" y2="${py}" class="${y===0?'zero-line':'grid-line'}" />`;
+    s += `<text x="${ml-5}" y="${py+3.5}" text-anchor="end" class="axis-label">${y>0?'+':''}${y}%</text>`;
+  }
+  const xc = xS(2020);
+  s += `<line x1="${xc}" y1="${mt}" x2="${xc}" y2="${H-mb}" stroke="var(--warning)" stroke-width="1.3" stroke-dasharray="3,2" />`;
+  series.forEach(([k, col, lbl]) => {
+    const arr = wfh[k];
+    s += `<polyline points="${arr.map(d => `${xS(d.year).toFixed(1)},${yS(d.coef*100).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2" />`;
+    arr.forEach((d, idx) => {
+      s += `<circle cx="${xS(d.year)}" cy="${yS(d.coef*100)}" r="2.6" fill="${col}" class="wpt" data-k="${k}" data-lbl="${lbl}" data-i="${idx}" style="cursor:pointer;" />`;
+    });
+  });
+  [2016, 2018, 2020, 2022, 2024, 2026].forEach(y => {
+    s += `<text x="${xS(y)}" y="${H-7}" text-anchor="middle" class="axis-label">${y}</text>`;
+  });
+  s += '</svg>';
+  el.innerHTML = s;
+  el.querySelectorAll('.wpt').forEach(c => {
+    const d = wfh[c.dataset.k][+c.dataset.i];
+    c.addEventListener('mousemove', ev => showTip(ev, `<b>${c.dataset.lbl} (${d.year})</b><br/>vs 2019: <span class="mono">${(d.coef*100).toFixed(2)}% ± ${(1.96*d.se*100).toFixed(2)}%</span>`));
+    c.addEventListener('mouseleave', hideTip);
+  });
+})();
+
+</script>
+</body>
+</html>

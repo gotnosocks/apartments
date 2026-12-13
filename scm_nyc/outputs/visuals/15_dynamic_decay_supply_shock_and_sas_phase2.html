@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studies 14–16: Dynamic Quality Decay, New-Supply Shock &amp; SAS Phase 2 Counterfactual</title>
+<style>
+:root { color-scheme: light dark; }
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: transparent;
+  color: var(--foreground, #e5e7eb);
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  font-size: 13px; line-height: 1.45;
+}
+.wrap { width: 100%; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.card {
+  background: var(--card, rgba(24,24,27,0.85));
+  border: 1px solid var(--border, rgba(255,255,255,0.12));
+  border-radius: var(--radius, 10px);
+  padding: 14px 16px;
+}
+.hdr { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.title { font-size: 14px; font-weight: 650; letter-spacing: -0.01em; }
+.sub { font-size: 11.5px; color: var(--muted-foreground, #9ca3af); }
+.kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.kpi {
+  background: var(--secondary, rgba(255,255,255,0.04));
+  border: 1px solid var(--border, rgba(255,255,255,0.09));
+  border-radius: 8px; padding: 9px 10px;
+}
+.kpi .lbl { font-size: 10.5px; color: var(--muted-foreground, #9ca3af); text-transform: uppercase; letter-spacing: 0.03em; }
+.kpi .val { font-size: 16px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.kpi .note { font-size: 10.5px; color: var(--muted-foreground, #9ca3af); margin-top: 2px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 580px) {
+  .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid2 { grid-template-columns: 1fr; }
+}
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.tab-btn {
+  background: var(--secondary, rgba(255,255,255,0.06));
+  color: var(--foreground, #e5e7eb);
+  border: 1px solid var(--border, rgba(255,255,255,0.14));
+  border-radius: 6px; padding: 5px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.tab-btn.active {
+  background: var(--primary, #3b82f6);
+  color: var(--primary-foreground, #ffffff);
+  border-color: transparent;
+}
+table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 7px; border-bottom: 1px solid var(--border, rgba(255,255,255,0.09)); text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted-foreground, #9ca3af); font-weight: 600; font-size: 10.5px; text-transform: uppercase; }
+tr.hl td { background: color-mix(in srgb, var(--primary, #3b82f6) 14%, transparent); font-weight: 650; }
+.pill {
+  display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 650;
+  background: color-mix(in srgb, var(--success, #22c55e) 18%, transparent);
+  color: var(--success, #22c55e);
+}
+.pill.warn {
+  background: color-mix(in srgb, var(--warning, #f59e0b) 18%, transparent);
+  color: var(--warning, #f59e0b);
+}
+.svg-box { width: 100%; overflow: visible; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted-foreground, #9ca3af); margin-top: 6px; }
+.leg-item { display: inline-flex; align-items: center; gap: 5px; }
+.dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+</style>
+</head><body>
+<div class="wrap">
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="lbl">Unit Quality Half-Life</div>
+      <div class="val" style="color:var(--chart-1,#3b82f6)">18.3 yrs</div>
+      <div class="note">ACF &rho;(1y)=0.73 &rarr; &rho;(10y)=0.52</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Gut-Reno 5yr Decay</div>
+      <div class="val" style="color:var(--chart-2,#f97316)">-2.84%</div>
+      <div class="note">~0.55%/yr cosmetic wear (t=-10.8)</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">50+ Unit Supply (t+1)</div>
+      <div class="val" style="color:var(--chart-3,#10b981)">-1.10%</div>
+      <div class="note">&lt;250m lease-up dip (SE 0.45 pp)</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">SAS Phase 2 (&lt;250m)</div>
+      <div class="val" style="color:var(--chart-4,#a855f7)">+1.33%</div>
+      <div class="note">+$39/mo (1,506 East Harlem units)</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="hdr">
+        <div class="title">14A. Unit Quality Decay ACF &rho;(&Delta;t)</div>
+        <div class="sub">1.13M repeat pairs (M5a residuals)</div>
+      </div>
+      <svg id="svg-acf" class="svg-box" viewBox="0 0 330 190" height="190"></svg>
+      <div class="sub" style="margin-top:4px">Persistence decays at 3.8%/yr and stabilizes near &rho;&approx;0.52 (permanent floorplan/exposure vs transient cosmetic finish).</div>
+    </div>
+
+    <div class="card">
+      <div class="hdr">
+        <div class="title">14B. Gut-Renovation Capital Depreciation</div>
+        <div class="sub">14,181 switching units (Within-Unit FE)</div>
+      </div>
+      <svg id="svg-gut" class="svg-box" viewBox="0 0 330 190" height="190"></svg>
+      <div class="sub" style="margin-top:4px">Relative to t=-1 (ref): units jump +3.9% from t&le;-2 to t=0, then depreciate monotonically (-0.54% &rarr; -2.84% by t+5+).</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="hdr">
+        <div class="title">15A. Manhattan 50+ Unit Supply Event Study</div>
+        <div class="sub">43 towers, &lt;250m vs 350–700m (36,962 units)</div>
+      </div>
+      <svg id="svg-sup" class="svg-box" viewBox="0 0 330 190" height="190"></svg>
+      <div class="sub" style="margin-top:4px">Flat pre-trends; sharp Year-1 lease-up dip (-1.10%, t=-2.44) before reverting (pooled 3yr DiD -0.05%). HSTPA RS spillover: -0.57% (pre-trend -0.97%).</div>
+    </div>
+
+    <div class="card">
+      <div class="hdr">
+        <div class="title">16A. Second Ave Subway Phase 2 (East Harlem)</div>
+        <div class="sub">106th, 116th &amp; 125th St / 2nd Ave Counterfactual</div>
+      </div>
+      <svg id="svg-sas" class="svg-box" viewBox="0 0 330 190" height="190"></svg>
+      <div class="sub" style="margin-top:4px">Using Study 2's Phase-1 causal elasticity (+6.86%/km): ~3&times; smaller lift than UES Phase 1 because Lex-6 train already sits 1–2 avenues west.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hdr">
+      <div class="title">16B &amp; 16C. Structural Policy Counterfactuals &amp; 2025–2026 Market Mispricing Audit</div>
+      <div class="sub">M5a 2D SVC Walk-Up W/D Electrification (141,981 units) &amp; Equilibrium R* Audit (401,128 listings)</div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Borough</th>
+          <th>Walk-Up No-W/D Units</th>
+          <th>W/D Mandate Lift</th>
+          <th>Monthly $ Lift</th>
+          <th>2025–26 Mean &delta;<sub>0</sub></th>
+          <th>&gt;5% Overpriced</th>
+          <th>Price-Cut Rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Manhattan</td><td>50,596</td><td>+6.71%</td><td>+$241/mo</td><td>+1.65%</td><td>28.0%</td><td>20.3%</td></tr>
+        <tr><td>Brooklyn</td><td>64,836</td><td>+4.30%</td><td>+$143/mo</td><td>+1.05%</td><td>26.6%</td><td>15.8%</td></tr>
+        <tr><td>Queens</td><td>26,549</td><td>+5.52%</td><td>+$152/mo</td><td>+1.63%</td><td>25.4%</td><td>16.0%</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const D = {"acf": [{"lag_years": 1, "n_pairs": 191999, "corr_rho": 0.731, "persistence_beta": 0.7129}, {"lag_years": 2, "n_pairs": 184416, "corr_rho": 0.6882, "persistence_beta": 0.6685}, {"lag_years": 3, "n_pairs": 157538, "corr_rho": 0.6385, "persistence_beta": 0.6286}, {"lag_years": 4, "n_pairs": 136466, "corr_rho": 0.5971, "persistence_beta": 0.5945}, {"lag_years": 5, "n_pairs": 117693, "corr_rho": 0.5616, "persistence_beta": 0.5703}, {"lag_years": 6, "n_pairs": 102105, "corr_rho": 0.533, "persistence_beta": 0.5636}, {"lag_years": 7, "n_pairs": 81946, "corr_rho": 0.543, "persistence_beta": 0.5672}, {"lag_years": 8, "n_pairs": 64562, "corr_rho": 0.5327, "persistence_beta": 0.5263}, {"lag_years": 9, "n_pairs": 51885, "corr_rho": 0.5192, "persistence_beta": 0.502}, {"lag_years": 10, "n_pairs": 37955, "corr_rho": 0.5213, "persistence_beta": 0.4956}], "acf_fit": {"rho_0_intercept": 0.7176, "annual_decay_rate": 0.0379, "implied_half_life_years": 18.27}, "gut": [{"bin": "t_m2p", "pct": -3.76, "se_pp": 0.23, "tstat": -16.78}, {"bin": "t_m1_ref", "pct": 0.0, "se_pp": 0.0, "tstat": 0.0}, {"bin": "t_0_reno", "pct": 0.16, "se_pp": 0.16, "tstat": 0.97}, {"bin": "t_p1", "pct": -0.54, "se_pp": 0.22, "tstat": -2.44}, {"bin": "t_p2", "pct": -1.01, "se_pp": 0.22, "tstat": -4.51}, {"bin": "t_p3", "pct": -1.57, "se_pp": 0.25, "tstat": -6.23}, {"bin": "t_p4_5", "pct": -2.53, "se_pp": 0.26, "tstat": -9.96}, {"bin": "t_p5p", "pct": -2.84, "se_pp": 0.27, "tstat": -10.82}], "sup": [{"bin": "t_m3", "pct": 0.24, "se_pp": 0.45}, {"bin": "t_m2", "pct": -0.41, "se_pp": 0.38}, {"bin": "t_m1_ref", "pct": 0.0, "se_pp": 0.0}, {"bin": "t_0", "pct": -0.3, "se_pp": 0.42}, {"bin": "t_p1", "pct": -1.1, "se_pp": 0.45}, {"bin": "t_p2", "pct": -0.55, "se_pp": 0.54}, {"bin": "t_p3", "pct": 1.03, "se_pp": 0.69}], "sas": [{"band": "<250m (Station Portal)", "n_observed_units_2024_26": 1506, "n_buildings": 210, "mean_subway_dist_cut_m": 199.0, "predicted_rent_lift_pct": 1.33, "ci95_half_pp": 0.59, "mean_monthly_usd_lift": 39.0, "mean_current_rent_usd": 3017.0}, {"band": "250\u2013500m (Core Walkshed)", "n_observed_units_2024_26": 3705, "n_buildings": 577, "mean_subway_dist_cut_m": 76.0, "predicted_rent_lift_pct": 0.51, "ci95_half_pp": 0.23, "mean_monthly_usd_lift": 15.0, "mean_current_rent_usd": 3076.0}, {"band": "500\u2013800m (Outer Walkshed)", "n_observed_units_2024_26": 2626, "n_buildings": 434, "mean_subway_dist_cut_m": 7.0, "predicted_rent_lift_pct": 0.05, "ci95_half_pp": 0.02, "mean_monthly_usd_lift": 1.0, "mean_current_rent_usd": 3478.0}], "wd": {"MN": {"n_walkup_units_no_wd": 50596, "mean_wd_lift_pct": 6.71, "mean_monthly_usd_lift": 241.0}, "BK": {"n_walkup_units_no_wd": 64836, "mean_wd_lift_pct": 4.3, "mean_monthly_usd_lift": 143.0}, "QN": {"n_walkup_units_no_wd": 26549, "mean_wd_lift_pct": 5.52, "mean_monthly_usd_lift": 152.0}}, "s15a": {"n_completed_big_bldgs": 43, "n_units": 36962, "pooled_post_completion_did_pct": -0.05, "pooled_se_pp": 0.33}, "s15b": {"n_unregulated_obs": 457362, "n_unregulated_units": 163232, "n_unregulated_bldgs": 38632, "post_hstpa_per_50pp_local_rs_pct": -0.57, "se_50pp_pp": 0.32, "tstat": -1.81, "placebo_jan2018_per_50pp_pct": -0.97, "placebo_se_pp": 0.33}};
+const ns = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(ns, tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+// 14A: ACF line chart
+(function() {
+  const svg = document.getElementById("svg-acf");
+  const W=330, H=190, L=38, R=14, T=14, B=28;
+  const xs = t => L + (t - 1) / 9 * (W - L - R);
+  const ys = v => T + (0.85 - v) / 0.45 * (H - T - B);
+  [0.45, 0.55, 0.65, 0.75, 0.85].forEach(v => {
+    el("line", {x1:L, x2:W-R, y1:ys(v), y2:ys(v), stroke:"currentColor", "stroke-opacity":0.12}, svg);
+    const tx = el("text", {x:L-5, y:ys(v)+3, "text-anchor":"end", fill:"currentColor", "fill-opacity":0.6, "font-size":9.5}, svg);
+    tx.textContent = v.toFixed(2);
+  });
+  // Exponential fit curve
+  let pFit = "";
+  for (let t=1; t<=10; t+=0.25) {
+    const y = D.acf_fit.rho_0_intercept * Math.exp(-D.acf_fit.annual_decay_rate * t);
+    pFit += (t===1 ? "M" : "L") + xs(t).toFixed(1) + "," + ys(y).toFixed(1);
+  }
+  el("path", {d:pFit, fill:"none", stroke:"var(--chart-2,#f97316)", "stroke-width":1.6, "stroke-dasharray":"4,3"}, svg);
+  // Observed ACF
+  let pObs = D.acf.map((d,i) => (i?"L":"M") + xs(d.lag_years).toFixed(1) + "," + ys(d.corr_rho).toFixed(1)).join(" ");
+  el("path", {d:pObs, fill:"none", stroke:"var(--chart-1,#3b82f6)", "stroke-width":2.3}, svg);
+  D.acf.forEach(d => {
+    el("circle", {cx:xs(d.lag_years), cy:ys(d.corr_rho), r:3.3, fill:"var(--chart-1,#3b82f6)"}, svg);
+    if ([1,3,5,7,10].includes(d.lag_years)) {
+      const tx = el("text", {x:xs(d.lag_years), y:H-8, "text-anchor":"middle", fill:"currentColor", "fill-opacity":0.65, "font-size":9.5}, svg);
+      tx.textContent = d.lag_years + "y";
+    }
+  });
+  const leg = el("text", {x:W-R, y:T+10, "text-anchor":"end", fill:"var(--chart-2,#f97316)", "font-size":9.5, "font-weight":600}, svg);
+  leg.textContent = "Exp fit: t½ = " + D.acf_fit.implied_half_life_years.toFixed(1) + " yrs";
+})();
+
+// 14B: Gut renovation event study
+(function() {
+  const svg = document.getElementById("svg-gut");
+  const W=330, H=190, L=40, R=12, T=14, B=28;
+  const labels = ["≤-2", "-1", "0", "+1", "+2", "+3", "+4-5", "+5+"];
+  const xs = i => L + i / (D.gut.length - 1) * (W - L - R);
+  const ys = v => T + (1.2 - v) / 6.0 * (H - T - B);
+  [-4, -2, 0, 1].forEach(v => {
+    el("line", {x1:L, x2:W-R, y1:ys(v), y2:ys(v), stroke:"currentColor", "stroke-opacity":v===0?0.35:0.12, "stroke-dasharray":v===0?"3,3":""}, svg);
+    const tx = el("text", {x:L-5, y:ys(v)+3, "text-anchor":"end", fill:"currentColor", "fill-opacity":0.6, "font-size":9.5}, svg);
+    tx.textContent = (v>0?"+":"") + v + "%";
+  });
+  let path = D.gut.map((d,i) => (i?"L":"M") + xs(i).toFixed(1) + "," + ys(d.pct).toFixed(1)).join(" ");
+  el("path", {d:path, fill:"none", stroke:"var(--chart-2,#f97316)", "stroke-width":2.2}, svg);
+  D.gut.forEach((d,i) => {
+    const x = xs(i), y = ys(d.pct), ci = 1.96 * d.se_pp;
+    if (d.se_pp > 0) el("line", {x1:x, x2:x, y1:ys(d.pct+ci), y2:ys(d.pct-ci), stroke:"var(--chart-2,#f97316)", "stroke-width":1.6, "stroke-opacity":0.7}, svg);
+    el("circle", {cx:x, cy:y, r:i===1?3.8:3.2, fill:i===1?"var(--foreground,#fff)":"var(--chart-2,#f97316)", stroke:"var(--chart-2,#f97316)", "stroke-width":1.5}, svg);
+    const tx = el("text", {x:x, y:H-8, "text-anchor":"middle", fill:"currentColor", "fill-opacity":0.65, "font-size":9}, svg);
+    tx.textContent = labels[i];
+  });
+})();
+
+// 15A: Supply shock event study
+(function() {
+  const svg = document.getElementById("svg-sup");
+  const W=330, H=190, L=40, R=12, T=14, B=28;
+  const labels = ["t-3", "t-2", "t-1", "t=0", "t+1", "t+2", "t+3"];
+  const xs = i => L + i / (D.sup.length - 1) * (W - L - R);
+  const ys = v => T + (2.6 - v) / 5.2 * (H - T - B);
+  [-2, -1, 0, 1, 2].forEach(v => {
+    el("line", {x1:L, x2:W-R, y1:ys(v), y2:ys(v), stroke:"currentColor", "stroke-opacity":v===0?0.35:0.12, "stroke-dasharray":v===0?"3,3":""}, svg);
+    const tx = el("text", {x:L-5, y:ys(v)+3, "text-anchor":"end", fill:"currentColor", "fill-opacity":0.6, "font-size":9.5}, svg);
+    tx.textContent = (v>0?"+":"") + v + "%";
+  });
+  el("line", {x1:xs(2.5), x2:xs(2.5), y1:T, y2:H-B, stroke:"var(--chart-3,#10b981)", "stroke-opacity":0.45, "stroke-dasharray":"3,3"}, svg);
+  let path = D.sup.map((d,i) => (i?"L":"M") + xs(i).toFixed(1) + "," + ys(d.pct).toFixed(1)).join(" ");
+  el("path", {d:path, fill:"none", stroke:"var(--chart-3,#10b981)", "stroke-width":2.2}, svg);
+  D.sup.forEach((d,i) => {
+    const x = xs(i), y = ys(d.pct), ci = 1.96 * d.se_pp;
+    if (d.se_pp > 0) el("line", {x1:x, x2:x, y1:ys(d.pct+ci), y2:ys(d.pct-ci), stroke:"var(--chart-3,#10b981)", "stroke-width":1.6, "stroke-opacity":0.7}, svg);
+    el("circle", {cx:x, cy:y, r:i===4?4.2:3.2, fill:i===2?"var(--foreground,#fff)":"var(--chart-3,#10b981)", stroke:"var(--chart-3,#10b981)", "stroke-width":1.5}, svg);
+    const tx = el("text", {x:x, y:H-8, "text-anchor":"middle", fill:"currentColor", "fill-opacity":0.65, "font-size":9.2}, svg);
+    tx.textContent = labels[i];
+  });
+  const ann = el("text", {x:xs(4), y:ys(-1.10)+18, "text-anchor":"middle", fill:"var(--chart-3,#10b981)", "font-size":9.2, "font-weight":650}, svg);
+  ann.textContent = "-1.10% (t=-2.4)";
+})();
+
+// 16A: SAS Phase 2 bar chart with 95% CI
+(function() {
+  const svg = document.getElementById("svg-sas");
+  const W=330, H=190, L=38, R=14, T=16, B=34;
+  const shortLbl = ["<250m Portal", "250–500m Core", "500–800m Outer"];
+  const ys = v => T + (2.2 - v) / 2.2 * (H - T - B);
+  [0, 0.5, 1.0, 1.5, 2.0].forEach(v => {
+    el("line", {x1:L, x2:W-R, y1:ys(v), y2:ys(v), stroke:"currentColor", "stroke-opacity":0.12}, svg);
+    const tx = el("text", {x:L-5, y:ys(v)+3, "text-anchor":"end", fill:"currentColor", "fill-opacity":0.6, "font-size":9.5}, svg);
+    tx.textContent = "+" + v.toFixed(1) + "%";
+  });
+  const bw = 54, gap = (W - L - R - 3*bw) / 4;
+  D.sas.forEach((d, i) => {
+    const x = L + gap + i * (bw + gap);
+    const y0 = ys(0), y1 = ys(d.predicted_rent_lift_pct);
+    el("rect", {x:x, y:y1, width:bw, height:Math.max(y0-y1, 2), rx:4, fill:"var(--chart-4,#a855f7)", "fill-opacity":0.82}, svg);
+    const cx = x + bw/2;
+    el("line", {x1:cx, x2:cx, y1:ys(d.predicted_rent_lift_pct + d.ci95_half_pp), y2:ys(Math.max(0, d.predicted_rent_lift_pct - d.ci95_half_pp)), stroke:"var(--foreground,#fff)", "stroke-width":1.6}, svg);
+    const topTxt = el("text", {x:cx, y:ys(d.predicted_rent_lift_pct + d.ci95_half_pp) - 4, "text-anchor":"middle", fill:"currentColor", "font-size":9.5, "font-weight":650}, svg);
+    topTxt.textContent = "+" + d.predicted_rent_lift_pct.toFixed(2) + "% (+$" + Math.round(d.mean_monthly_usd_lift) + ")";
+    const botTxt = el("text", {x:cx, y:H-16, "text-anchor":"middle", fill:"currentColor", "fill-opacity":0.75, "font-size":9.2}, svg);
+    botTxt.textContent = shortLbl[i];
+    const cutTxt = el("text", {x:cx, y:H-5, "text-anchor":"middle", fill:"currentColor", "fill-opacity":0.5, "font-size":8.5}, svg);
+    cutTxt.textContent = "-" + Math.round(d.mean_subway_dist_cut_m) + "m walk";
+  });
+})();
+</script>
+</body></html>

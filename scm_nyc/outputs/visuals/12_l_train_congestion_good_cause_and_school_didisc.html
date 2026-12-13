@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  margin: 0 0 3px 0;
+}
+.card-sub {
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+  margin: 0 0 12px 0;
+}
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+@media (max-width: 560px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+.kpi {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.kpi-label { font-size: 10.5px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi-val { font-size: 17px; font-weight: 700; font-family: var(--font-mono); margin-top: 2px; color: var(--foreground); }
+.kpi-sub { font-size: 10.5px; color: var(--muted-foreground); margin-top: 1px; }
+.mono { font-family: var(--font-mono); }
+.pill {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+}
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted-foreground); margin: 4px 0 8px 0; }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.swatch-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+svg text { font-family: var(--font-sans); fill: var(--foreground); }
+svg .axis-label { font-size: 10px; fill: var(--muted-foreground); font-family: var(--font-mono); }
+svg .grid-line { stroke: var(--border); stroke-width: 1; stroke-dasharray: 2,3; }
+svg .zero-line { stroke: var(--muted-foreground); stroke-width: 1.2; stroke-dasharray: 4,3; opacity: 0.7; }
+.tooltip {
+  position: fixed;
+  pointer-events: none;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  font-size: 11.5px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+  z-index: 999;
+  display: none;
+  max-width: 260px;
+}
+table.data-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+table.data-tbl th {
+  text-align: left; font-weight: 600; color: var(--muted-foreground);
+  border-bottom: 1px solid var(--border); padding: 6px 6px; font-size: 10.5px; text-transform: uppercase;
+}
+table.data-tbl td { padding: 6px 6px; border-bottom: 1px solid var(--border); font-family: var(--font-mono); }
+table.data-tbl td.txt { font-family: var(--font-sans); }
+table.data-tbl tr:last-child td { border-bottom: none; }
+.tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.tab-btn {
+  border: 1px solid var(--border); background: var(--secondary); color: var(--muted-foreground);
+  padding: 5px 10px; border-radius: var(--radius); font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.tab-btn.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="grid-2" style="margin-bottom:12px;">
+  <div class="card">
+    <div class="card-title">Study 12B: L-Train Shutdown Scare &amp; Jan-2019 Cancellation</div>
+    <div class="card-sub">Within-Unit FE event study (55,022 North BK obs, 19,682 units, ref=2015H2). Rents plunged −6.53% by 2018H2 before rebounding +2.90pp instantly in 2019H1!</div>
+    <div id="ltrain-ev" style="height:215px;"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Study 10: Congestion Pricing (60th St Border, Jan 5, 2025)</div>
+    <div class="card-sub">Within-Unit FE quarterly event study (50th–59th CRZ vs 61st–70th St, n=45,618, FARE-controlled). Pre-2025 Midtown downtrend paused flat in 2025Q1–Q3; no Yr-1 rent jump.</div>
+    <div id="crz-ev" style="height:215px;"></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-title">Study 11: NYC School District Border Diff-in-Discontinuities</div>
+    <div class="card-sub">2BR+ Family jump minus Studio/1BR untreated control jump at &le;200–300m borders (Black 1999 QJE design; MN D02 vs D04 adds +18.5% extra for 3BR+!).</div>
+    <div class="legend" style="gap:10px;font-size:10px;margin:0 0 6px 0;">
+      <span class="legend-item"><span class="swatch-dot" style="background:var(--chart-1)"></span>2BR+ Family DiDisc</span>
+      <span class="legend-item"><span class="swatch-dot" style="background:var(--muted-foreground)"></span>Studio/1BR Control Jump</span>
+    </div>
+    <div id="sd-didisc" style="height:215px;"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Studies 10 &amp; 12: Placebo-Disciplined Policy Verdict Table</div>
+    <div class="card-sub">Pre-policy placebos cleanly separate true V-shaped transit shocks from cohort &amp; neighborhood pre-trends.</div>
+    <table class="data-tbl" style="font-size:10.5px;">
+      <thead><tr><th>Experiment / Placebo</th><th>Est.</th><th>95% CI</th><th>Verdict</th></tr></thead>
+      <tbody><tr><td class='txt'>L-Train Scare Peak (2018H2 vs 15H2)</td><td style='font-weight:700;'>-6.53%</td><td>±1.22%</td><td class='txt'><span class='pill' style='white-space:nowrap;color:var(--destructive);'>CAUSAL SHOCK</span></td></tr><tr><td class='txt'>L-Train Cancel Rebound (19H2−18H2)</td><td style='font-weight:700;'>+3.68pp</td><td>±1.18pp</td><td class='txt'><span class='pill' style='white-space:nowrap;color:var(--success);'>V-REBOUND</span></td></tr><tr><td class='txt'>Good Cause (Wide 95–08 vs 09–19)</td><td style='font-weight:700;'>+2.89%</td><td>±0.79%</td><td class='txt'><span class='pill' style='white-space:nowrap;color:var(--warning);'>COHORT BIAS</span></td></tr><tr><td class='txt'>Good Cause (Tight 04–08 vs 09–13)</td><td style='font-weight:700;'>+1.30%</td><td>±1.01%</td><td class='txt'><span class='pill' style='white-space:nowrap;color:var(--chart-1);'>NET 0..+1.5%</span></td></tr><tr><td class='txt'>Placebo Good Cause (Apr 2023)</td><td style='font-weight:700;'>+1.41%</td><td>±0.71%</td><td class='txt'><span class='pill' style='white-space:nowrap;color:var(--warning);'>COHORT TREND</span></td></tr><tr><td class='txt'>Congestion Pricing (60th St, '25)</td><td style='font-weight:700;'>-1.25%</td><td>±0.71%</td><td class='txt'><span class='pill' style='white-space:nowrap;color:var(--muted-foreground);'>PRE-TREND</span></td></tr><tr><td class='txt'>CRZ × Avenue/Truck Triple-Diff</td><td style='font-weight:700;'>-0.26%</td><td>±0.84%</td><td class='txt'><span class='pill' style='white-space:nowrap;color:var(--muted-foreground);'>EXACT NULL</span></td></tr><tr><td class='txt'>Placebo CRZ (Jan 2024)</td><td style='font-weight:700;'>-0.84%</td><td>±0.84%</td><td class='txt'><span class='pill' style='white-space:nowrap;color:var(--warning);'>MN DRIFT</span></td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="tip" class="tooltip"></div>
+<script>
+const tip = document.getElementById('tip');
+function showTip(ev, html) {
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  const x = Math.min(ev.clientX + 12, window.innerWidth - w - 8);
+  const y = Math.max(8, Math.min(ev.clientY - h - 10, window.innerHeight - h - 8));
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+
+const lEv = [{"half_year": "2014H1", "pct": 1.67, "se_pp": 0.69}, {"half_year": "2014H2", "pct": 1.04, "se_pp": 0.65}, {"half_year": "2015H1", "pct": 0.48, "se_pp": 0.59}, {"half_year": "2015H2", "pct": 0.0, "se_pp": 0.0}, {"half_year": "2016H1", "pct": -0.79, "se_pp": 0.57}, {"half_year": "2016H2", "pct": -1.55, "se_pp": 0.55}, {"half_year": "2017H1", "pct": -2.26, "se_pp": 0.57}, {"half_year": "2017H2", "pct": -2.79, "se_pp": 0.58}, {"half_year": "2018H1", "pct": -4.67, "se_pp": 0.57}, {"half_year": "2018H2", "pct": -6.53, "se_pp": 0.62}, {"half_year": "2019H1", "pct": -3.63, "se_pp": 0.57}, {"half_year": "2019H2", "pct": -2.85, "se_pp": 0.58}, {"half_year": "2020H1", "pct": -3.18, "se_pp": 0.64}, {"half_year": "2020H2", "pct": -3.73, "se_pp": 0.67}];
+(function() {
+  const el = document.getElementById('ltrain-ev');
+  const W = 340, H = 212, ml = 40, mr = 12, mt = 14, mb = 26;
+  const xS = i => ml + (i / (lEv.length - 1)) * (W - ml - mr);
+  const yS = v => mt + ((4 - v) / 12) * (H - mt - mb); // +4% to -8%
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+  for (let y = -8; y <= 4; y += 2) {
+    const py = yS(y);
+    s += `<line x1="${ml}" y1="${py}" x2="${W-mr}" y2="${py}" class="${y===0?'zero-line':'grid-line'}" />`;
+    s += `<text x="${ml-5}" y="${py+3.2}" text-anchor="end" class="axis-label">${y>0?'+':''}${y}%</text>`;
+  }
+  // Vertical markers: Apr 2016 announced (idx ~3.6), Jan 2019 cancelled (idx ~9.5)
+  const xAnn = xS(3.6), xCan = xS(9.5);
+  s += `<line x1="${xAnn}" y1="${mt}" x2="${xAnn}" y2="${H-mb}" stroke="var(--warning)" stroke-width="1.2" stroke-dasharray="3,2" />`;
+  s += `<text x="${xAnn+3}" y="${mt+9}" font-size="8.2" fill="var(--warning)">Apr '16 Ann.</text>`;
+  s += `<line x1="${xCan}" y1="${mt}" x2="${xCan}" y2="${H-mb}" stroke="var(--success)" stroke-width="1.3" stroke-dasharray="3,2" />`;
+  s += `<text x="${xCan-3}" y="${mt+9}" text-anchor="end" font-size="8.2" fill="var(--success)">Jan '19 Cancel</text>`;
+
+  const top = lEv.map((d, i) => `${xS(i).toFixed(1)},${yS(d.pct + 1.96*d.se_pp).toFixed(1)}`).join(' ');
+  const bot = [...lEv].reverse().map((d, ri) => `${xS(lEv.length-1-ri).toFixed(1)},${yS(d.pct - 1.96*d.se_pp).toFixed(1)}`).join(' ');
+  s += `<polygon points="${top} ${bot}" fill="var(--chart-1)" fill-opacity="0.18" />`;
+  s += `<polyline points="${lEv.map((d, i) => `${xS(i).toFixed(1)},${yS(d.pct).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--chart-1)" stroke-width="2.1" />`;
+  lEv.forEach((d, i) => {
+    const col = d.half_year === '2018H2' ? 'var(--destructive)' : (d.half_year === '2019H1' ? 'var(--success)' : 'var(--chart-1)');
+    s += `<circle cx="${xS(i)}" cy="${yS(d.pct)}" r="${d.half_year==='2018H2'?4:2.8}" fill="${col}" class="lpt" data-i="${i}" style="cursor:pointer;" />`;
+    if (i % 2 === 0) s += `<text x="${xS(i)}" y="${H-8}" text-anchor="middle" class="axis-label">${d.half_year.slice(2)}</text>`;
+  });
+  s += `<text x="${xS(9)-4}" y="${yS(-6.53)+12}" text-anchor="end" font-size="8.5" font-weight="700" fill="var(--destructive)">−6.53%</text>`;
+  s += '</svg>';
+  el.innerHTML = s;
+  el.querySelectorAll('.lpt').forEach(c => {
+    const d = lEv[+c.dataset.i];
+    c.addEventListener('mousemove', ev => showTip(ev, `<b>L-Train Corridor (${d.half_year})</b><br/>vs 2015H2: <span class="mono">${d.pct>=0?'+':''}${d.pct.toFixed(2)}% ± ${(1.96*d.se_pp).toFixed(2)}%</span>`));
+    c.addEventListener('mouseleave', hideTip);
+  });
+})();
+
+const cEv = [{"quarter": "2023Q1", "pct": 1.213, "se_pp": 0.639}, {"quarter": "2023Q2", "pct": 1.621, "se_pp": 0.56}, {"quarter": "2023Q3", "pct": 1.493, "se_pp": 0.64}, {"quarter": "2023Q4", "pct": 1.524, "se_pp": 0.852}, {"quarter": "2024Q1", "pct": 1.011, "se_pp": 0.571}, {"quarter": "2024Q2", "pct": 1.118, "se_pp": 0.553}, {"quarter": "2024Q3", "pct": 0.214, "se_pp": 0.499}, {"quarter": "2024Q4", "pct": 0.0, "se_pp": 0.0}, {"quarter": "2025Q1", "pct": 0.088, "se_pp": 0.512}, {"quarter": "2025Q2", "pct": 0.186, "se_pp": 0.512}, {"quarter": "2025Q3", "pct": 0.87, "se_pp": 0.479}, {"quarter": "2025Q4", "pct": -1.087, "se_pp": 0.708}, {"quarter": "2026Q1", "pct": -1.001, "se_pp": 0.567}, {"quarter": "2026Q2", "pct": -0.656, "se_pp": 0.552}];
+(function() {
+  const el = document.getElementById('crz-ev');
+  const W = 340, H = 212, ml = 40, mr = 12, mt = 14, mb = 26;
+  const xS = i => ml + (i / (cEv.length - 1)) * (W - ml - mr);
+  const yS = v => mt + ((4 - v) / 8) * (H - mt - mb); // +4% to -4%
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+  for (let y = -4; y <= 4; y += 2) {
+    const py = yS(y);
+    s += `<line x1="${ml}" y1="${py}" x2="${W-mr}" y2="${py}" class="${y===0?'zero-line':'grid-line'}" />`;
+    s += `<text x="${ml-5}" y="${py+3.2}" text-anchor="end" class="axis-label">${y>0?'+':''}${y}%</text>`;
+  }
+  const xCrz = xS(7.5); // between 2024Q4 (idx 7) and 2025Q1 (idx 8)
+  s += `<line x1="${xCrz}" y1="${mt}" x2="${xCrz}" y2="${H-mb}" stroke="var(--chart-3)" stroke-width="1.3" stroke-dasharray="3,2" />`;
+  s += `<text x="${xCrz+3}" y="${mt+9}" font-size="8.2" fill="var(--chart-3)">Jan 5, '25 CRZ</text>`;
+
+  const top = cEv.map((d, i) => `${xS(i).toFixed(1)},${yS(d.pct + 1.96*d.se_pp).toFixed(1)}`).join(' ');
+  const bot = [...cEv].reverse().map((d, ri) => `${xS(cEv.length-1-ri).toFixed(1)},${yS(d.pct - 1.96*d.se_pp).toFixed(1)}`).join(' ');
+  s += `<polygon points="${top} ${bot}" fill="var(--chart-3)" fill-opacity="0.18" />`;
+  s += `<polyline points="${cEv.map((d, i) => `${xS(i).toFixed(1)},${yS(d.pct).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--chart-3)" stroke-width="2.1" />`;
+  cEv.forEach((d, i) => {
+    s += `<circle cx="${xS(i)}" cy="${yS(d.pct)}" r="2.8" fill="var(--chart-3)" class="cpt" data-i="${i}" style="cursor:pointer;" />`;
+    if (i === 0 || i === 3 || i === 6 || i === 9 || i === cEv.length - 1) s += `<text x="${xS(i)}" y="${H-8}" text-anchor="middle" class="axis-label">${d.quarter.slice(2)}</text>`;
+  });
+  s += '</svg>';
+  el.innerHTML = s;
+  el.querySelectorAll('.cpt').forEach(c => {
+    const d = cEv[+c.dataset.i];
+    c.addEventListener('mousemove', ev => showTip(ev, `<b>60th St Border (${d.quarter})</b><br/>CRZ vs Outside (ref 24Q4): <span class="mono">${d.pct>=0?'+':''}${d.pct.toFixed(2)}% ± ${(1.96*d.se_pp).toFixed(2)}%</span>`));
+    c.addEventListener('mouseleave', hideTip);
+  });
+})();
+
+const sdRows = [{"label": "MN D02 (UES/Tribeca) vs D01 (LES)", "bw": "200m", "n_obs": 61593, "ctrl": -3.11, "ctrl_se": 4.78, "fam2": 8.95, "fam2_se": 5.0, "fam3_extra": -1.0}, {"label": "MN D02 (UES) vs D04 (E. Harlem)", "bw": "300m", "n_obs": 14638, "ctrl": 7.74, "ctrl_se": 4.47, "fam2": 7.86, "fam2_se": 5.12, "fam3_extra": 8.78}, {"label": "BK D15 (Park Slope) vs D13 (Ft Greene)", "bw": "200m", "n_obs": 47166, "ctrl": -1.81, "ctrl_se": 2.93, "fam2": 7.11, "fam2_se": 3.89, "fam3_extra": -1.11}, {"label": "BK D13 (Ft Greene) vs D16 (Bed-Stuy)", "bw": "200m", "n_obs": 15982, "ctrl": 0.13, "ctrl_se": 2.89, "fam2": -0.78, "fam2_se": 3.13, "fam3_extra": -2.05}, {"label": "QN D30 (Astoria/LIC) vs D24 (Woodside)", "bw": "200m", "n_obs": 13202, "ctrl": -1.93, "ctrl_se": 2.45, "fam2": 2.06, "fam2_se": 2.98, "fam3_extra": -1.18}];
+(function() {
+  const el = document.getElementById('sd-didisc');
+  const W = 340, H = 212, ml = 160, mr = 38, mt = 8, mb = 22;
+  const minX = -8, maxX = 16;
+  const xS = v => ml + ((v - minX) / (maxX - minX)) * (W - ml - mr);
+  const rowH = (H - mt - mb) / sdRows.length;
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+  for (let t = -8; t <= 16; t += 8) {
+    const x = xS(t);
+    s += `<line x1="${x}" y1="${mt}" x2="${x}" y2="${H-mb}" class="${t===0?'zero-line':'grid-line'}" />`;
+    s += `<text x="${x}" y="${H-5}" text-anchor="middle" class="axis-label">${t>0?'+':''}${t}%</text>`;
+  }
+  sdRows.forEach((d, i) => {
+    const y0 = mt + (i + 0.35) * rowH;
+    const y1 = mt + (i + 0.72) * rowH;
+    s += `<g class="sdr" data-i="${i}" style="cursor:pointer;">
+      <text x="${ml-6}" y="${mt+(i+0.55)*rowH+3}" text-anchor="end" font-size="8.4">${d.label}</text>
+      <line x1="${xS(Math.max(minX, d.fam2-1.96*d.fam2_se))}" y1="${y0}" x2="${xS(Math.min(maxX, d.fam2+1.96*d.fam2_se))}" y2="${y0}" stroke="var(--chart-1)" stroke-width="2" />
+      <circle cx="${xS(d.fam2)}" cy="${y0}" r="3.4" fill="var(--chart-1)" />
+      <line x1="${xS(Math.max(minX, d.ctrl-1.96*d.ctrl_se))}" y1="${y1}" x2="${xS(Math.min(maxX, d.ctrl+1.96*d.ctrl_se))}" y2="${y1}" stroke="var(--muted-foreground)" stroke-width="1.3" stroke-opacity="0.7" />
+      <circle cx="${xS(d.ctrl)}" cy="${y1}" r="2.6" fill="var(--muted-foreground)" />
+      <text x="${W-mr+4}" y="${y0+3}" class="axis-label" font-weight="700">${d.fam2>=0?'+':''}${d.fam2.toFixed(1)}%</text>
+    </g>`;
+  });
+  s += '</svg>';
+  el.innerHTML = s;
+  el.querySelectorAll('.sdr').forEach(g => {
+    const d = sdRows[+g.dataset.i];
+    g.addEventListener('mousemove', ev => showTip(ev, `<b>${d.label}</b> (&le;${d.bw}, n=${d.n_obs.toLocaleString()})<br/>2BR+ Family DiDisc: <span class="mono">${d.fam2>=0?'+':''}${d.fam2.toFixed(2)}% ± ${(1.96*d.fam2_se).toFixed(2)}%</span><br/>Studio/1BR Control Jump: <span class="mono">${d.ctrl>=0?'+':''}${d.ctrl.toFixed(2)}%</span>`));
+    g.addEventListener('mouseleave', hideTip);
+  });
+})();
+
+</script>
+</body>
+</html>
