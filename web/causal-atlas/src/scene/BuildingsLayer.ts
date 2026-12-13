@@ -450,10 +450,24 @@ export class BuildingsLayer {
     const globalScale = (this.visible ? 1 : 0) * riseFactor * splitFactor;
 
     const blend = 1 - Math.exp(-6.5 * step);
+    const refreshTerrain = this.visible;
     let dirty = false;
 
     for (let i = 0; i < this.runtime.length; i += 1) {
       const building = this.runtime[i];
+
+      // TerrainSystem eases its elevation scale on its own tick, so re-sample
+      // the live surface every frame instead of only on updateState: towers
+      // stay welded to the ground through elevation morphs and hover lifts.
+      if (refreshTerrain) {
+        const sampled = this.sampleTerrainY(building.x, building.z);
+        const nextY = Number.isFinite(sampled) ? sampled : 0;
+        if (Math.abs(nextY - building.y) > 1e-4) {
+          building.y = nextY;
+          dirty = true;
+        }
+      }
+
       const wanted =
         this.visible && tierMatchesFilter(building.point, this.filter) ? globalScale : 0;
       const previous = building.level;

@@ -145,7 +145,7 @@ export const TERRAIN_FRAGMENT_SHADER = /* glsl */ `
     return mix(c6, c7, smoothstep(0.92, 1.0, t));
   }
 
-  // anti-aliased isoline at the integer bands of `coord`
+  // anti-aliased isoline at the integer bands of coord
   float isoLine(float coord, float width) {
     float fw = max(fwidth(coord), 0.0008);
     float fr = fract(coord);
