@@ -9,6 +9,20 @@ How to read the scores:
 - "Gate" is the convergence gate: split R-hat at most 1.01 and bulk ESS above 400, with extra checks on group effects and later on every building effect (`docs/model/leaderboard/leaderboard.md`, `docs/handoff/modeling.md`).
 - "Served" means the fit became the model behind the site.
 
+The [spatiotemporal location premium experiment](notes/spatiotemporal-location-premium-2026-12-13.md)
+([interactive HTML report](notes/spatiotemporal-location-premium-2026-12-13.html))
+tested eight spatiotemporal Gaussian Process designs (`ST0`–`ST4` and pure continuous
+`GP1`–`GP3`, `models/spatiotemporal_gp/`) on the 2,722,210-listing MBQ panel using an
+identical lean non-geographic control core and 3-level collapsed Student-t hierarchy.
+Removing all 190 discrete neighborhood intercepts and borough×time splines while
+enforcing exact citywide double-centering ($\mathbf{Q}_S \otimes \mathbf{Q}_T$) and a
+shared 2.8 km macro East River bridge yielded **`GP1_pure_rw1`** (non-stationary
+break-aware RW1), the only variant to beat the legacy 3-era baseline on both 2026
+seen-unit RMSE (`0.0964` vs `0.0978`) and ELPD (`+0.9726` vs `+0.9721`, `94.9%`
+coverage), while $C^1$-smooth Matérn-3/2 (`GP3`) edged `Q1` before stationary kernels
+mean-reverted in `Q3`–`Q4`. Kept as a standalone modeling experiment; production
+`frontier/` and `/deals` are unchanged.
+
 The [archive quality review](notes/archive-quality-2026-12-12.md)
 summarizes the controlled fits, the $35.39 spend and the two
 December 11 research samples. The [protected sample](notes/protected-archive-2026-12-12.md)
