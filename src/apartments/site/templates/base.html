@@ -18,6 +18,7 @@
     <nav aria-label="Sections" class="sections">
       <a href="{{ url_for('index') }}"{% if section == "deals" %} aria-current="true"{% endif %}>Deals</a>
       <a href="{{ url_for('today_search') }}"{% if section == "today" %} aria-current="true"{% endif %}>Price now</a>
+      <a href="{{ url_for('neighborhoods_map') }}"{% if section == "neighborhoods" %} aria-current="true"{% endif %}>Neighborhoods</a>
       <a href="{{ url_for('estimates') }}"{% if section == "estimates" %} aria-current="true"{% endif %}>Estimates</a>
       <a href="{{ url_for('workbench') }}"{% if section == "workbench" %} aria-current="true"{% endif %}>Workbench</a>
       <a href="{{ url_for('review_home') }}"{% if section == "review" %} aria-current="true"{% endif %}>Review</a>

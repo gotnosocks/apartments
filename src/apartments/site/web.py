@@ -45,6 +45,7 @@ from . import (
     charts,
     deals,
     facts,
+    neighborhoods,
     observed,
     review,
     streetview,
@@ -58,6 +59,13 @@ from . import (
 )
 
 log = logging.getLogger("apartments.site")
+
+# The raster map tiles under the Deals and Neighborhoods maps.
+TILE_HOST = "server.arcgisonline.com"
+TILE_URL = (
+    f"https://{TILE_HOST}/ArcGIS/rest/services/"
+    "World_Topo_Map/MapServer/tile/{z}/{y}/{x}"
+)
 
 OBSERVED_CSV_COLUMNS = (
     "listing_id",
@@ -85,6 +93,7 @@ DEFAULT_HOSTS = ("localhost", "127.0.0.1", "[::1]")
 SECTIONS = {
     "deals": ("index", "deals_page"),
     "today": ("today_search", "today_apartment", "renewal"),
+    "neighborhoods": ("neighborhoods_map",),
     "estimates": (
         "estimates",
         "listings",
@@ -458,17 +467,14 @@ def create_app(
             # do the same for StreetEasy's photos). Esri orders its tile path
             # {z}/{y}/{x}; deals-map.js substitutes by token name, so that order
             # passes straight through.
-            g.img_hosts = ("server.arcgisonline.com",)
+            g.img_hosts = (TILE_HOST,)
             map_payload = {
                 "points": deals.map_points(
                     rows, lambda lid: url_for("listing", key=lid)
                 ),
                 "total": len(rows),
                 "basemap_url": static_url("nyc-basemap.json"),
-                "tile_url": (
-                    "https://server.arcgisonline.com/ArcGIS/rest/services/"
-                    "World_Topo_Map/MapServer/tile/{z}/{y}/{x}"
-                ),
+                "tile_url": TILE_URL,
             }
             map_json = charts.embed_json(map_payload)
 
@@ -916,6 +922,17 @@ def create_app(
             buffer.getvalue(),
             mimetype="text/csv",
             headers={"Content-Disposition": "attachment; filename=new-jersey.csv"},
+        )
+
+    @app.get("/neighborhoods")
+    def neighborhoods_map():
+        # The map draws Esri's raster tiles under StreetEasy's boundaries.
+        g.img_hosts = (TILE_HOST,)
+        return render_template(
+            "neighborhoods.html",
+            boroughs=neighborhoods.by_borough(),
+            fetched=neighborhoods.load()["fetched"],
+            tile_url=TILE_URL,
         )
 
     @app.get("/about")

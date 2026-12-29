@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Neighborhoods{% endblock %}
+{% block scripts %}<script src="{{ static_url('neighborhoods-map.js') }}" defer></script>{% endblock %}
+{% block content %}
+<h1>Neighborhoods</h1>
+<p class="note">StreetEasy's own neighborhood boundaries, fetched {{ day(fetched) }}. Some areas lie inside a larger one, as West Chelsea does in Chelsea; StreetEasy labels a listing with the innermost.</p>
+<section class="deals-map-section" aria-label="Map of StreetEasy neighborhoods">
+  <div class="deals-map-layout">
+    <div class="deals-map-vp hood-map" data-areas="{{ static_url('streeteasy-areas.json') }}" data-tiles="{{ tile_url }}">
+      <div class="deals-map-tiles" aria-hidden="true"></div>
+      <svg class="deals-map-svg" role="img" aria-label="StreetEasy neighborhood boundaries"></svg>
+      <div class="deals-map-hud" role="group" aria-label="Map controls">
+        <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+        <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+        <button type="button" class="map-fit" data-zoom="fit" aria-label="Show the whole city">Fit</button>
+        <button type="button" data-map="theme" aria-pressed="false">Dark</button>
+      </div>
+      <p class="deals-map-status" role="status">Loading map…</p>
+      <div class="deals-map-tip" hidden></div>
+      <div class="deals-map-attrib">Tiles © <a href="https://www.esri.com/" target="_blank" rel="noopener noreferrer">Esri</a> · Boundaries: StreetEasy</div>
+    </div>
+    <aside class="deals-map-detail" aria-label="Neighborhood list">
+      <div class="hood-detail" aria-live="polite"><p class="note">Click or tap an area on the map, or pick one below.</p></div>
+      <label class="hood-find">Find a neighborhood <input type="search" id="hood-filter" autocomplete="off"></label>
+      <div class="hood-list">
+        {% for borough, areas in boroughs %}
+        <section>
+          <h2>{{ borough }} <span class="hood-count">{{ areas | length }}</span></h2>
+          <ul>
+            {% for a in areas %}
+            <li><a href="#{{ a.id }}">{{ a.name }}</a></li>
+            {% endfor %}
+          </ul>
+        </section>
+        {% endfor %}
+        <p class="note hood-none" hidden>No neighborhood by that name.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

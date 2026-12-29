@@ -637,6 +637,58 @@ table.deals thead th[title] { text-decoration: underline dotted var(--axis); tex
   .deals-map-top li { font-size: 0.95rem; }
 }
 
+/* The Neighborhoods map: the Deals map's viewport and controls, with StreetEasy's
+   areas in place of pins. Neighboring areas never share a color, which carries no
+   other meaning. */
+.hood-area {
+  fill: var(--hood); fill-opacity: 0.26;
+  stroke: var(--hood); stroke-width: 1.5; stroke-linejoin: round;
+  vector-effect: non-scaling-stroke; cursor: pointer;
+}
+.hood-area:hover { fill-opacity: 0.45; }
+.hood-area.is-selected { fill-opacity: 0.5; }
+.hood-c0 { --hood: #1c5cab; }
+.hood-c1 { --hood: #c2410c; }
+.hood-c2 { --hood: #15803d; }
+.hood-c3 { --hood: #9333ea; }
+.hood-c4 { --hood: #a16207; }
+.hood-c5 { --hood: #be185d; }
+.hood-c6 { --hood: #0e7490; }
+.map-dark .hood-c0 { --hood: #6ea8f0; }
+.map-dark .hood-c1 { --hood: #f0884f; }
+.map-dark .hood-c2 { --hood: #4cc27a; }
+.map-dark .hood-c3 { --hood: #c08cf5; }
+.map-dark .hood-c4 { --hood: #dcb13c; }
+.map-dark .hood-c5 { --hood: #f07ab0; }
+.map-dark .hood-c6 { --hood: #45c3dc; }
+.hood-outline {
+  fill: none; stroke: #0b0b0b; stroke-width: 3; stroke-linejoin: round;
+  vector-effect: non-scaling-stroke; pointer-events: none;
+}
+.map-dark .hood-outline { stroke: #fff; }
+.hood-label {
+  font-size: 11.5px; font-weight: 600; text-anchor: middle;
+  dominant-baseline: central; pointer-events: none;
+  fill: #0b0b0b; stroke: rgba(255, 255, 255, 0.88); stroke-width: 3px;
+  stroke-linejoin: round; paint-order: stroke;
+}
+.map-dark .hood-label { fill: #fff; stroke: rgba(13, 17, 23, 0.88); }
+.hood-label.is-selected { font-weight: 750; }
+.hood-detail { min-height: 4.5rem; }
+.hood-detail p { margin: 0 0 0.5rem; }
+.hood-find { display: block; font-size: 0.9rem; color: var(--ink-2); }
+.hood-find input { display: block; width: 100%; margin-top: 0.25rem; font-size: 1rem; }
+.hood-list { margin-top: 0.75rem; max-height: 26rem; overflow-y: auto; }
+.hood-list h2 { margin: 0.6rem 0 0.2rem; font-size: 0.95rem; }
+.hood-count { color: var(--muted); font-weight: 400; }
+.hood-list ul { margin: 0; padding: 0; list-style: none; columns: 9rem; }
+.hood-list li { break-inside: avoid; }
+.hood-list a { display: inline-block; padding: 0.15rem 0; font-size: 0.9rem; }
+.hood-list a[aria-current] { font-weight: 700; color: var(--ink); }
+@media (max-width: 640px) {
+  .hood-list a { padding: 0.55rem 0; }
+}
+
 details.deals-backtest { margin: 1.2rem 0 0.8rem; }
 details.deals-backtest > summary { cursor: pointer; font-weight: 600; color: var(--link); }
 details.deals-backtest[open] > summary { margin-bottom: 0.5rem; }
