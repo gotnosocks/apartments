@@ -248,6 +248,7 @@
       var img = tiles[key];
       var tile = img.__tile;
       var n = Math.pow(2, tile.z);
+      img.style.zIndex = tile.z === z ? 1 : 0;
       // A hair over one tile hides seams between separately scaled images.
       img.style.width = img.style.height = (world / n + 0.6).toFixed(2) + "px";
       img.style.transform =

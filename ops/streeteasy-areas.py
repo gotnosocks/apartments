@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["shapely>=2"]
+# dependencies = ["shapely>=2.1"]
 # ///
 """Write the Neighborhoods page's file of StreetEasy area boundaries.
 

@@ -3,6 +3,13 @@
 What the next turn of the website thread needs. Updated at each milestone.
 
 
+## Neighborhoods page (2026-12-28)
+
+- Ben asked for StreetEasy's neighborhood boundaries over a map. #1593 added `/neighborhoods`;
+  `docs/site.md` (Neighborhoods) says where the polygons come from and how to refresh them. The
+  raw API answer is on thelio at
+  `/home/ben/code/apartments/data/probes/area-boundaries-20261228/resp/boundaries.json`.
+
 ## Price now section (2026-11-13 00:05 ET)
 
 - Ben asked for an as-of-today price for any apartment. #1351 added the Price now section
