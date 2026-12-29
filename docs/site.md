@@ -2,10 +2,10 @@
 
 http://thelio.tail3983e0.ts.net:8600 (tailnet only; also on port 8500).
 
-The site shows the served drift model ([model/drift.md](model/drift.md)) in six sections with
-shared navigation and style: **Deals**, **Price now**, **Estimates**, **Workbench**, **Review** and
-**Tags**. Each section
-reads a folder under the site root, written by a publish step of the model.
+The site shows the served drift model ([model/drift.md](model/drift.md)) in seven sections with
+shared navigation and style: **Deals**, **Price now**, **Neighborhoods**, **Estimates**,
+**Workbench**, **Review** and **Tags**. Each section but Neighborhoods, which draws a file kept in
+the repo, reads a folder under the site root, written by a publish step of the model.
 
 Each estimate comes from a fit that never saw the ask it is compared with: the newest ad of each
 apartment is held out of the fit on the latest split, and the ads on the market out of the fit on
@@ -76,6 +76,20 @@ ran. The log and the container's record land in `/data1/apartments/modal/today/R
 
 The section is called Price now, and its routes avoid the word "today", because the
 Workbench's prose test forbids that word on every page the navigation appears on.
+
+### Neighborhoods
+
+- **Neighborhoods** (`/neighborhoods`): StreetEasy's own boundaries over the Deals map's Esri
+  tiles, with a list to search and a link for each area (`/neighborhoods#115` is Chelsea). An area
+  can lie inside another (West Chelsea in Chelsea): the page paints the inner one on top, and
+  StreetEasy labels a listing with the innermost area. Checked on 2026-12-28, the innermost
+  polygon matches the label of 99.6% of the site's 67,735 buildings; most of the rest are labeled
+  Chelsea and lie in West Chelsea.
+  The page reads `static/streeteasy-areas.json`, which `ops/streeteasy-areas.py` writes from the
+  `areas` query of StreetEasy's API (fetched through Oxylabs on 2026-12-28; the script's
+  docstring has the query). It leaves out search groupings such as "All Downtown". Nothing
+  refreshes the file on a schedule: fetch again and rerun the script when StreetEasy changes its
+  areas.
 
 ### Estimates
 

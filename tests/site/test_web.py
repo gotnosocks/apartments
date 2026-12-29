@@ -100,6 +100,7 @@ def test_not_found(client):
     [
         ("/", "Deals"),
         ("/deals", "Deals"),
+        ("/neighborhoods", "Neighborhoods"),
         ("/estimates", "Estimates"),
         ("/listings", "Estimates"),
         ("/listings/1004", "Deals"),
@@ -121,6 +122,7 @@ def test_each_page_marks_its_section_current(published, path, section):
     assert re.findall(r">([^<]+)</a>", nav) == [
         "Deals",
         "Price now",
+        "Neighborhoods",
         "Estimates",
         "Workbench",
         "Review",
